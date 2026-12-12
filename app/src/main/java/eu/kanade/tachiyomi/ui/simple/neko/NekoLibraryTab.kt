@@ -7,6 +7,18 @@
 package eu.kanade.tachiyomi.ui.simple.neko
 
 import androidx.compose.foundation.background
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.library.components.AnimeCompactGridItem
+import eu.kanade.presentation.library.components.AnimeListItem
+import eu.kanade.presentation.library.components.EntryCompactGridItem
+import eu.kanade.presentation.library.components.EntryListItem
+import eu.kanade.presentation.library.manga.MangaLibrarySettingsDialog
+import eu.kanade.tachiyomi.ui.library.manga.MangaLibrarySettingsViewModel
+import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.i18n.MR
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +101,11 @@ internal data class NekoLibraryRow(
     val hasBookmarks: Boolean,
     val categoryName: String,
     val downloads: Int,
+    val lastRead: Long = 0L,
+    val lastUpdate: Long = 0L,
+    val latestUpload: Long = 0L,
+    val fetchedAt: Long = 0L,
+    val dateAdded: Long = 0L,
 )
 
 /** The type switch on the filter row. [ALL] shows every enabled type. */
@@ -184,6 +201,11 @@ fun NekoLibraryTab() {
                             hasBookmarks = item.hasBookmarks,
                             categoryName = mangaCategoryNames[item.category].orEmpty(),
                             downloads = mangaDownloads.getDownloadCount(manga),
+                            lastRead = item.lastRead,
+                            lastUpdate = manga.lastUpdate,
+                            latestUpload = item.latestUpload,
+                            fetchedAt = item.chapterFetchedAt,
+                            dateAdded = manga.dateAdded,
                         ),
                     )
                 }
@@ -211,6 +233,11 @@ fun NekoLibraryTab() {
                             hasBookmarks = item.hasBookmarks,
                             categoryName = animeCategoryNames[item.category].orEmpty(),
                             downloads = animeDownloads.getDownloadCount(anime),
+                            lastRead = item.lastSeen,
+                            lastUpdate = anime.lastUpdate,
+                            latestUpload = item.latestUpload,
+                            fetchedAt = item.episodeFetchedAt,
+                            dateAdded = anime.dateAdded,
                         ),
                     )
                 }
@@ -218,13 +245,39 @@ fun NekoLibraryTab() {
         }
     }
 
-    val visible = remember(rows, query, picked, activeType) {
+    // The filter / sort / display sheet is the one Advanced uses, so its choices come from the same preferences
+    val libraryPreferences = remember { graph.libraryPreferences }
+    val settingsViewModel = metroViewModel<MangaLibrarySettingsViewModel>()
+    var showSheet by rememberSaveable { mutableStateOf(false) }
+    val sort by libraryPreferences.mangaSortingMode.collectPref()
+    val randomSeed by libraryPreferences.randomMangaSortSeed.collectPref()
+    val filterDownloaded by libraryPreferences.filterDownloadedManga.collectPref()
+    val filterUnread by libraryPreferences.filterUnread.collectPref()
+    val filterStarted by libraryPreferences.filterStarted.collectPref()
+    val filterBookmarked by libraryPreferences.filterBookmarked.collectPref()
+    val filterCompleted by libraryPreferences.filterCompleted.collectPref()
+    val displayMode by libraryPreferences.displayMode.collectPref()
+    val downloadBadge by libraryPreferences.downloadBadge.collectPref()
+    val unreadBadge by libraryPreferences.unreadBadge.collectPref()
+    val columnPreference = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        libraryPreferences.mangaLandscapeColumns
+    } else {
+        libraryPreferences.mangaPortraitColumns
+    }
+    val columns by columnPreference.collectPref()
+
+    val visible = remember(
+        rows, query, picked, activeType, sort, randomSeed,
+        filterDownloaded, filterUnread, filterStarted, filterBookmarked, filterCompleted,
+    ) {
         val filters = picked.map { NekoLibraryFilter.valueOf(it) }
+        val sheetFilters = NekoSheetFilters(filterDownloaded, filterUnread, filterStarted, filterBookmarked, filterCompleted)
         rows.filter { item ->
             (activeType == NekoLibraryType.ALL || item.kind == activeType) &&
                 (query.isBlank() || item.title.contains(query.trim(), ignoreCase = true)) &&
-                filters.all { it.matches(item) }
-        }
+                filters.all { it.matches(item) } &&
+                sheetFilters.matches(item)
+        }.sortedForLibrary(sort, randomSeed)
     }
 
     val open: (NekoLibraryRow) -> Unit = { row ->
@@ -242,8 +295,8 @@ fun NekoLibraryTab() {
             placeholder = stringResource(TLMR.strings.neko_library_search),
             actions = {
                 var menu by remember { mutableStateOf(false) }
-                IconButton(onClick = { groupByCategory = !groupByCategory }) {
-                    Icon(Icons.Outlined.Tune, contentDescription = stringResource(TLMR.strings.neko_group_by))
+                IconButton(onClick = { showSheet = true }) {
+                    Icon(Icons.Outlined.Tune, contentDescription = stringResource(MR.strings.action_filter))
                 }
                 Box {
                     IconButton(onClick = { menu = true }) {
@@ -282,51 +335,107 @@ fun NekoLibraryTab() {
         if (visible.isEmpty()) {
             EmptyScreen(message = stringResource(TLMR.strings.neko_library_empty))
         } else {
-            LazyLibraryGrid(columns = 0, contentPadding = PaddingValues(0.dp)) {
+            val uncategorized = stringResource(TLMR.strings.neko_group_uncategorized)
+            val isList = displayMode == LibraryDisplayMode.List
+            LazyLibraryGrid(columns = if (isList) 1 else columns, contentPadding = PaddingValues(0.dp)) {
                 if (groupByCategory) {
-                    visible.groupBy { it.categoryName }.forEach { (name, group) ->
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(
-                                text = name.ifBlank { stringResource(TLMR.strings.neko_group_none) },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
-                            )
+                    val groups = visible.groupBy { it.categoryName }
+                    groups.forEach { (name, group) ->
+                        groupHeading(name, groups.size, uncategorized)?.let { heading ->
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = heading,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                )
+                            }
                         }
-                        items(group, key = { "c$name-${it.kind}-${it.id}" }) { NekoLibraryItem(it) { open(it) } }
+                        items(group.distinctEntries(), key = { "c$name-${it.gridKey}" }) {
+                            NekoLibraryItem(it, displayMode, downloadBadge, unreadBadge) { open(it) }
+                        }
                     }
                 } else {
-                    items(visible.distinctBy { it.animeCover != null to it.id }, key = { "${it.animeCover != null}-${it.id}" }) {
-                        NekoLibraryItem(it) { open(it) }
+                    items(visible.distinctEntries(), key = { it.gridKey }) {
+                        NekoLibraryItem(it, displayMode, downloadBadge, unreadBadge) { open(it) }
                     }
                 }
             }
         }
     }
+
+    if (showSheet) {
+        MangaLibrarySettingsDialog(
+            onDismissRequest = { showSheet = false },
+            viewModel = settingsViewModel,
+            // No category here: -1 is not a stored one, so a sort picked in the sheet is the library-wide sort
+            category = Category(id = -1L, name = "", order = 0L, flags = sort.flag, hidden = false),
+            hasCategories = false,
+            showGroupTab = false,
+        )
+    }
 }
 
 @Composable
-private fun NekoLibraryItem(item: NekoLibraryRow, onClick: () -> Unit) {
+private fun NekoLibraryItem(
+    item: NekoLibraryRow,
+    displayMode: LibraryDisplayMode,
+    downloadBadge: Boolean,
+    unreadBadge: Boolean,
+    onClick: () -> Unit,
+) {
     val badges: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        DownloadsBadge(count = item.downloads)
-        UnviewedBadge(count = item.unread)
+        if (downloadBadge) DownloadsBadge(count = item.downloads)
+        if (unreadBadge) UnviewedBadge(count = item.unread)
     }
     if (item.animeCover != null) {
-        AnimeComfortableGridItem(
-            title = item.title,
-            coverData = item.animeCover,
-            coverBadgeStart = badges,
-            onClick = onClick,
-            onLongClick = {},
-        )
+        when (displayMode) {
+            LibraryDisplayMode.List -> AnimeListItem(
+                title = item.title,
+                coverData = item.animeCover,
+                badge = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+            LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> AnimeCompactGridItem(
+                title = item.title.takeIf { displayMode == LibraryDisplayMode.CompactGrid },
+                coverData = item.animeCover,
+                coverBadgeStart = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+            else -> AnimeComfortableGridItem(
+                title = item.title,
+                coverData = item.animeCover,
+                coverBadgeStart = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+        }
     } else {
-        EntryComfortableGridItem(
-            title = item.title,
-            coverData = item.mangaCover!!,
-            coverBadgeStart = badges,
-            onClick = onClick,
-            onLongClick = {},
-        )
+        when (displayMode) {
+            LibraryDisplayMode.List -> EntryListItem(
+                title = item.title,
+                coverData = item.mangaCover!!,
+                badge = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+            LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> EntryCompactGridItem(
+                title = item.title.takeIf { displayMode == LibraryDisplayMode.CompactGrid },
+                coverData = item.mangaCover!!,
+                coverBadgeStart = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+            else -> EntryComfortableGridItem(
+                title = item.title,
+                coverData = item.mangaCover!!,
+                coverBadgeStart = badges,
+                onClick = onClick,
+                onLongClick = {},
+            )
+        }
     }
 }
 
