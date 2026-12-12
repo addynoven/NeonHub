@@ -615,6 +615,7 @@
     <string name="neko_library_empty">Nothing here yet. Add series from the Browse tab.</string>
     <string name="neko_group_by">Group by</string>
     <string name="neko_group_none">No grouping</string>
+    <string name="neko_group_uncategorized">Library</string>
     <string name="neko_group_category">Category</string>
     <string name="neko_type_all">All</string>
     <string name="neko_type_manga">Manga</string>

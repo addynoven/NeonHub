@@ -61,6 +61,7 @@ fun MangaLibrarySettingsDialog(
     hasCategories: Boolean,
     // SY <--
     reorderItems: List<Pair<Long, String>> = emptyList(),
+    showGroupTab: Boolean = true,
 ) {
     TabbedDialog(
         onDismissRequest = onDismissRequest,
@@ -68,8 +69,9 @@ fun MangaLibrarySettingsDialog(
             stringResource(MR.strings.action_filter),
             stringResource(MR.strings.action_sort),
             stringResource(MR.strings.action_display),
+        ) + listOfNotNull(
             // SY -->
-            stringResource(TLMR.strings.group),
+            stringResource(TLMR.strings.group).takeIf { showGroupTab },
             // SY <--
         ),
     ) { page ->
