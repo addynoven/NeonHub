@@ -82,7 +82,7 @@ internal class ModeStep(
                         icon = Icons.Outlined.AutoStories,
                         title = stringResource(TLMR.strings.onboarding_mode_simple_title),
                         description = stringResource(TLMR.strings.onboarding_mode_simple_description),
-                        badge = stringResource(TLMR.strings.onboarding_mode_recommended),
+                        badge = null,
                         useTertiary = false,
                         modifier = m,
                     )
@@ -94,7 +94,7 @@ internal class ModeStep(
                         icon = Icons.Outlined.Tune,
                         title = stringResource(TLMR.strings.onboarding_mode_advanced_title),
                         description = stringResource(TLMR.strings.onboarding_mode_advanced_description),
-                        badge = null,
+                        badge = stringResource(TLMR.strings.onboarding_mode_recommended),
                         useTertiary = true,
                         modifier = m,
                     )
