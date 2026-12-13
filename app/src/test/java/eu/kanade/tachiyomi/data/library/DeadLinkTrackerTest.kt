@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class DeadLinkTrackerTest {
     private val tracker = DeadLinkTracker()
@@ -120,5 +121,84 @@ class DeadLinkTrackerTest {
         tracker.recordSuccess(other, source)
         assertFalse(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(403) })
         assertFalse(tracker.isDead(entry))
+    }
+
+    @Test
+    fun refreshOkButRetryNotFoundMarksDeadWithoutAnyOtherEntry() = runTest {
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw HttpException(404) }))
+        assertTrue(tracker.isDead(entry))
+        assertTrue(tracker.consumePrompt(entry))
+        assertFalse(tracker.consumePrompt(entry))
+    }
+
+    @Test
+    fun refreshOkAndRetryOkIsNotDead() = runTest {
+        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = {}))
+        assertFalse(tracker.isDead(entry))
+        assertFalse(tracker.consumePrompt(entry))
+    }
+
+    @Test
+    fun refreshOkButRetryTimeoutOrCloudflareNeverMarksDead() = runTest {
+        listOf<Throwable>(SocketTimeoutException(), HttpException(403), HttpException(503), IOException("x"))
+            .forEach { err ->
+                assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw err }))
+            }
+        assertFalse(tracker.isDead(entry))
+    }
+
+    @Test
+    fun refreshNotFoundAfterPageListNotFoundMarksDeadButOtherRefreshErrorsDoNot() = runTest {
+        assertFalse(
+            tracker.confirmAfterRefresh(entry, source, refresh = { throw SocketTimeoutException() }, retry = {}),
+        )
+        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(503) }, retry = {}))
+        assertFalse(tracker.isDead(entry))
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
+        assertTrue(tracker.isDead(entry))
+    }
+
+    @Test
+    fun unknownHostIsFoundInTheCauseChainAndHostsParse() {
+        assertTrue(DeadLinkTracker.isUnknownHost(IOException(null, UnknownHostException())))
+        assertFalse(DeadLinkTracker.isUnknownHost(SocketTimeoutException()))
+        assertTrue(DeadLinkTracker.hostOf("https://Old.Example.com/manga/x") == "old.example.com")
+        assertTrue(DeadLinkTracker.hostOf("/manga/x") == null)
+    }
+
+    @Test
+    fun unresolvedOldHostMarksDeadOnlyWhenCurrentHostResolves() = runTest {
+        assertTrue(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { true })
+        assertTrue(tracker.isDead(entry))
+    }
+
+    @Test
+    fun unresolvedHostNeverMarksDeadOfflineOrWhenItIsTheCurrentHost() = runTest {
+        // Offline / DNS outage: the current host does not resolve either
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { false })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { throw UnknownHostException() })
+        // Relative URL or the source's own host: the site itself is down, not moved
+        assertFalse(tracker.confirmUnresolvedHost(entry, null, "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "new.site", "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "www.new.site", "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", null) { true })
+        assertFalse(tracker.isDead(entry))
+    }
+
+    @Test
+    fun deadEntryAsksForTheDialogOnEveryFailedOpenUntilASuccessClearsIt() = runTest {
+        assertFalse(tracker.reportFailureOnDead(entry))
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw HttpException(404) }))
+
+        val events = mutableListOf<DeadLinkTracker.Key>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        repeat(3) { assertTrue(tracker.reportFailureOnDead(entry)) }
+        assertTrue(events == listOf(entry, entry, entry))
+        assertTrue(tracker.isDead(entry))
+
+        tracker.recordSuccess(entry, source)
+        assertFalse(tracker.reportFailureOnDead(entry))
+        assertTrue(events.size == 3)
+        job.cancel()
     }
 }

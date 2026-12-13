@@ -7,6 +7,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.episode.model.NoEpisodesException
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
+import java.net.URI
+import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -55,16 +59,101 @@ class DeadLinkTracker {
             throw e
         } catch (e: Throwable) {
             if (!isNotFound(e, hadChapters) || !hasOtherEntryOk(key, sourceId)) return false
-            dead.add(key)
-            markedDead.tryEmit(key)
+            markDead(key)
             return true
         }
         recordSuccess(key, sourceId)
         return false
     }
 
+    /**
+     * Confirmation for a failure on one chapter's page list (reader). [refresh] re-fetches details and chapters
+     * fresh, [retry] loads the chapter again; both throw on failure. The page list already answered not-found,
+     * so a second not-found, from the refresh or from the retry, means the server is up and the title is gone:
+     * the entry is marked dead without needing another entry of the source. Timeouts, Cloudflare/403 and 5xx on
+     * either step never mark it. Returns true if the entry was marked dead.
+     */
+    suspend fun confirmAfterRefresh(
+        key: Key,
+        sourceId: Long,
+        refresh: suspend () -> Unit,
+        retry: suspend () -> Unit,
+    ): Boolean {
+        try {
+            refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logcat(LogPriority.WARN, tag = "DeadLink") { "refresh failed: ${e::class.java.name}: ${e.message}" }
+            if (!isNotFound(e, hadChapters = false)) return false
+            markDead(key)
+            return true
+        }
+        try {
+            retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logcat(LogPriority.WARN, tag = "DeadLink") { "retry failed: ${e::class.java.name}: ${e.message}" }
+            if (!isNotFound(e, hadChapters = false)) return false
+            markDead(key)
+            return true
+        }
+        recordSuccess(key, sourceId)
+        return false
+    }
+
+    /**
+     * Confirmation for a request that failed because a host did not resolve. Only counts when the stored URL
+     * points at another host than the source's current one ([failingHost] != [currentHost], so the source moved
+     * domains) AND the current host resolves right now ([currentHostResolves]), which also proves the device is
+     * online. Offline, DNS outages, relative URLs (the failing host is the current one) never mark dead.
+     */
+    suspend fun confirmUnresolvedHost(
+        key: Key,
+        failingHost: String?,
+        currentHost: String?,
+        currentHostResolves: suspend () -> Boolean,
+    ): Boolean {
+        if (failingHost == null || currentHost == null || sameHost(failingHost, currentHost)) return false
+        val resolves = try {
+            currentHostResolves()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            false
+        }
+        if (!resolves) return false
+        markDead(key)
+        return true
+    }
+
+    /**
+     * A chapter open failed on an entry that is already dead: ask the entry screen for the dialog again, with no
+     * new confirmation. Returns false (and emits nothing) if the entry is not dead.
+     */
+    fun reportFailureOnDead(key: Key): Boolean {
+        if (key !in dead) return false
+        markedDead.tryEmit(key)
+        return true
+    }
+
+    private fun markDead(key: Key) {
+        logcat(LogPriority.WARN, tag = "DeadLink") { "marked dead $key" }
+        dead.add(key)
+        markedDead.tryEmit(key)
+    }
+
     companion object {
         val instance = DeadLinkTracker()
+
+        /** True when [e] or one of its causes is a failed DNS lookup. */
+        fun isUnknownHost(e: Throwable): Boolean = generateSequence(e) { it.cause }.any { it is UnknownHostException }
+
+        /** Lower-case host of an absolute [url], or null for a relative or unparsable one. */
+        fun hostOf(url: String?): String? = runCatching { URI(url!!.trim()).host?.lowercase() }.getOrNull()
+
+        private fun sameHost(a: String, b: String) = a.removePrefix("www.") == b.removePrefix("www.")
 
         /** Only "gone" answers count; timeouts, Cloudflare/403, 5xx and network errors never do. */
         fun isNotFound(e: Throwable, hadChapters: Boolean): Boolean = when (e) {

@@ -433,21 +433,54 @@ class ReaderViewModel(
         chapter: ReaderChapter,
         page: Int?,
     ): Boolean {
-        if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
-        var recovered = false
-        DeadLinkTracker.instance.confirm(deadLinkKey, manga.source, hadChapters = false) {
-            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
-            val update = source.getMangaUpdate(
-                manga.toSManga(),
-                chapters.map { it.toSChapter() },
-                fetchDetails = true,
-                fetchChapters = true,
-            )
-            updateManga.awaitUpdateFromSource(manga, update.manga, false)
-            syncChaptersWithSource.await(update.chapters, manga, source, false)
-            loadChapter(loader, chapter, page)
-            recovered = true
+        logcat(LogPriority.WARN, tag = "DeadLink") {
+            "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
         }
+        if ((DeadLinkTracker.isUnknownHost(e) || DeadLinkTracker.isNotFound(e, hadChapters = false)) &&
+            DeadLinkTracker.instance.reportFailureOnDead(deadLinkKey)
+        ) {
+            logcat(LogPriority.WARN, tag = "DeadLink") { "reader: entry already dead, asking for the dialog again" }
+            return false
+        }
+        if (DeadLinkTracker.isUnknownHost(e)) {
+            val failingHost = DeadLinkTracker.hostOf(chapter.chapter.url)
+            val currentHost = DeadLinkTracker.hostOf((source as? HttpSource)?.baseUrl)
+            logcat(LogPriority.WARN, tag = "DeadLink") {
+                "reader: host does not resolve, chapter host=$failingHost source host=$currentHost"
+            }
+            DeadLinkTracker.instance.confirmUnresolvedHost(deadLinkKey, failingHost, currentHost) {
+                withIOContext { java.net.InetAddress.getByName(currentHost) }
+                true
+            }
+            logcat(LogPriority.WARN, tag = "DeadLink") { "reader: dead=${DeadLinkTracker.instance.isDead(deadLinkKey)}" }
+            return false
+        }
+        if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
+        logcat(LogPriority.WARN, tag = "DeadLink") { "reader: not-found, starting confirmation for $deadLinkKey" }
+        var recovered = false
+        DeadLinkTracker.instance.confirmAfterRefresh(
+            deadLinkKey,
+            manga.source,
+            refresh = {
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: refresh start" }
+                val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
+                val update = source.getMangaUpdate(
+                    manga.toSManga(),
+                    chapters.map { it.toSChapter() },
+                    fetchDetails = true,
+                    fetchChapters = true,
+                )
+                updateManga.awaitUpdateFromSource(manga, update.manga, false)
+                syncChaptersWithSource.await(update.chapters, manga, source, false)
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: refresh ok" }
+            },
+            retry = {
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: retry start" }
+                loadChapter(loader, chapter, page)
+                recovered = true
+            },
+        )
+        logcat(LogPriority.WARN, tag = "DeadLink") { "reader: recovered=$recovered dead=${DeadLinkTracker.instance.isDead(deadLinkKey)}" }
         return recovered
     }
 

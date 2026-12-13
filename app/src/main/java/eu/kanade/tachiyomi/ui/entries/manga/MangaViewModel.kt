@@ -429,10 +429,12 @@ class MangaViewModel(
     private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
 
     init {
-        // The reader marks an entry dead after its own confirmation; show the dialog once it's back on screen
+        // A failed chapter open on a dead entry asks for the dialog every time; "Not now" only dismisses it
         viewModelScope.launch {
             deadLinks.markedDeadEvents.collect { key ->
-                if (key == deadLinkKey && deadLinks.consumePrompt(deadLinkKey)) {
+                logcat(LogPriority.WARN, tag = "DeadLink") { "entry: event $key mine=${key == deadLinkKey}" }
+                if (key == deadLinkKey) {
+                    logcat(LogPriority.WARN, tag = "DeadLink") { "entry: showing dialog" }
                     updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.DeadLink) else it }
                 }
             }
