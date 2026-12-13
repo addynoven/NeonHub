@@ -147,14 +147,13 @@ class DeadLinkTrackerTest {
     }
 
     @Test
-    fun failedRefreshStillNeedsAnotherOkEntry() = runTest {
-        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
-        tracker.recordSuccess(other, source)
-        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
+    fun refreshNotFoundAfterPageListNotFoundMarksDeadButOtherRefreshErrorsDoNot() = runTest {
         assertFalse(
-            tracker.confirmAfterRefresh(
-                DeadLinkTracker.Key(true, 3), source, refresh = { throw SocketTimeoutException() }, retry = {},
-            ),
+            tracker.confirmAfterRefresh(entry, source, refresh = { throw SocketTimeoutException() }, retry = {}),
         )
+        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(503) }, retry = {}))
+        assertFalse(tracker.isDead(entry))
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
+        assertTrue(tracker.isDead(entry))
     }
 }

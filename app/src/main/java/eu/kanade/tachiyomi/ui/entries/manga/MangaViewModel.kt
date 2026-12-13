@@ -432,7 +432,9 @@ class MangaViewModel(
         // The reader marks an entry dead after its own confirmation; show the dialog once it's back on screen
         viewModelScope.launch {
             deadLinks.markedDeadEvents.collect { key ->
+                logcat(LogPriority.WARN, tag = "DeadLink") { "entry: event $key mine=${key == deadLinkKey}" }
                 if (key == deadLinkKey && deadLinks.consumePrompt(deadLinkKey)) {
+                    logcat(LogPriority.WARN, tag = "DeadLink") { "entry: showing dialog" }
                     updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.DeadLink) else it }
                 }
             }

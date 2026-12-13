@@ -433,12 +433,17 @@ class ReaderViewModel(
         chapter: ReaderChapter,
         page: Int?,
     ): Boolean {
+        logcat(LogPriority.WARN, tag = "DeadLink") {
+            "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
+        }
         if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
+        logcat(LogPriority.WARN, tag = "DeadLink") { "reader: not-found, starting confirmation for $deadLinkKey" }
         var recovered = false
         DeadLinkTracker.instance.confirmAfterRefresh(
             deadLinkKey,
             manga.source,
             refresh = {
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: refresh start" }
                 val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
                 val update = source.getMangaUpdate(
                     manga.toSManga(),
@@ -448,12 +453,15 @@ class ReaderViewModel(
                 )
                 updateManga.awaitUpdateFromSource(manga, update.manga, false)
                 syncChaptersWithSource.await(update.chapters, manga, source, false)
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: refresh ok" }
             },
             retry = {
+                logcat(LogPriority.WARN, tag = "DeadLink") { "reader: retry start" }
                 loadChapter(loader, chapter, page)
                 recovered = true
             },
         )
+        logcat(LogPriority.WARN, tag = "DeadLink") { "reader: recovered=$recovered dead=${DeadLinkTracker.instance.isDead(deadLinkKey)}" }
         return recovered
     }
 

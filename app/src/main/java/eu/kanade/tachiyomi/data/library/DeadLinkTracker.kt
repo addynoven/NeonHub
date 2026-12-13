@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.episode.model.NoEpisodesException
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -64,9 +66,10 @@ class DeadLinkTracker {
 
     /**
      * Confirmation for a failure on one chapter's page list (reader). [refresh] re-fetches details and chapters
-     * fresh, [retry] loads the chapter again; both throw on failure. If the refresh itself works the site is
-     * proven up, so a retry that still answers not-found marks the entry dead without needing another entry
-     * of the source. A refresh that fails follows the [confirm] rule. Returns true if the entry was marked dead.
+     * fresh, [retry] loads the chapter again; both throw on failure. The page list already answered not-found,
+     * so a second not-found, from the refresh or from the retry, means the server is up and the title is gone:
+     * the entry is marked dead without needing another entry of the source. Timeouts, Cloudflare/403 and 5xx on
+     * either step never mark it. Returns true if the entry was marked dead.
      */
     suspend fun confirmAfterRefresh(
         key: Key,
@@ -79,7 +82,8 @@ class DeadLinkTracker {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (!isNotFound(e, hadChapters = false) || !hasOtherEntryOk(key, sourceId)) return false
+            logcat(LogPriority.WARN, tag = "DeadLink") { "refresh failed: ${e::class.java.name}: ${e.message}" }
+            if (!isNotFound(e, hadChapters = false)) return false
             markDead(key)
             return true
         }
@@ -88,6 +92,7 @@ class DeadLinkTracker {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
+            logcat(LogPriority.WARN, tag = "DeadLink") { "retry failed: ${e::class.java.name}: ${e.message}" }
             if (!isNotFound(e, hadChapters = false)) return false
             markDead(key)
             return true
@@ -97,6 +102,7 @@ class DeadLinkTracker {
     }
 
     private fun markDead(key: Key) {
+        logcat(LogPriority.WARN, tag = "DeadLink") { "marked dead $key" }
         dead.add(key)
         markedDead.tryEmit(key)
     }
