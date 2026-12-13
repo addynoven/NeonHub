@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.data.library
 
 import eu.kanade.tachiyomi.network.HttpException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.episode.model.NoEpisodesException
 import java.util.concurrent.ConcurrentHashMap
@@ -28,6 +31,11 @@ class DeadLinkTracker {
         prompted.remove(key)
     }
 
+    private val markedDead = MutableSharedFlow<Key>(extraBufferCapacity = 8)
+
+    /** Emits when an entry was just marked dead, so an open entry screen can show the dialog right away. */
+    val markedDeadEvents: SharedFlow<Key> = markedDead.asSharedFlow()
+
     fun isDead(key: Key) = key in dead
 
     /** True once per entry per session while the entry is dead. */
@@ -48,6 +56,7 @@ class DeadLinkTracker {
         } catch (e: Throwable) {
             if (!isNotFound(e, hadChapters) || !hasOtherEntryOk(key, sourceId)) return false
             dead.add(key)
+            markedDead.tryEmit(key)
             return true
         }
         recordSuccess(key, sourceId)
