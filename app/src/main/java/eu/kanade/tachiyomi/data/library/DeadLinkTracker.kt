@@ -66,42 +66,118 @@ class DeadLinkTracker {
         return false
     }
 
+    enum class PageListOutcome {
+        /** Transport/anti-bot/offline failure: nothing was refreshed, nothing marked, show the normal error. */
+        NotSuspect,
+
+        /** The entry was already dead: the dialog was requested again, nothing was refreshed. */
+        AlreadyDead,
+
+        /** The refresh and the retry worked: open the chapter silently. */
+        Recovered,
+
+        /** Dead evidence on the failure, the refresh or the retry: the entry was marked dead. */
+        Dead,
+
+        /** The refresh or the retry failed without dead evidence: show the normal error, not marked dead. */
+        Failed,
+    }
+
     /**
-     * Confirmation for a failure on one chapter's page list (reader). [refresh] re-fetches details and chapters
-     * fresh, [retry] loads the chapter again; both throw on failure. The page list already answered not-found,
-     * so a second not-found, from the refresh or from the retry, means the server is up and the title is gone:
-     * the entry is marked dead without needing another entry of the source. Timeouts, Cloudflare/403 and 5xx on
-     * either step never mark it. Returns true if the entry was marked dead.
+     * General rule for a failure while loading one chapter's page list (reader). Anything that is not a
+     * transport, offline, anti-bot or server (5xx) problem is a "stale suspect": the stored entry may simply be
+     * out of date (a 404, an extension saying "Refresh manga", a changed url...). A suspect is refreshed silently
+     * ([refresh] re-fetches details and chapters and throws on failure), then the chapter is loaded once more
+     * ([retry] re-resolves the chapter in the refreshed list and throws on failure). If that works nothing is
+     * shown. Only [deadEvidence] on the refresh or the retry marks the entry dead; any other failure there is
+     * reported as [PageListOutcome.Failed]. An unresolved host never refreshes: it follows the old-domain rule
+     * ([unresolvedHostIsDead]) alone. An already dead entry skips the refresh and asks for the dialog again.
      */
-    suspend fun confirmAfterRefresh(
+    suspend fun handlePageListFailure(
         key: Key,
         sourceId: Long,
+        error: Throwable,
+        isOnline: () -> Boolean,
+        unresolvedHostIsDead: suspend () -> Boolean,
         refresh: suspend () -> Unit,
         retry: suspend () -> Unit,
-    ): Boolean {
+        deadEvidence: suspend (Throwable) -> Boolean = { isNotFound(it, hadChapters = false) },
+    ): PageListOutcome {
+        val unknownHost = isUnknownHost(error)
+        if (!isOnline()) {
+            log { "decision: device offline, no refresh, not dead" }
+            return PageListOutcome.NotSuspect
+        }
+        if (!unknownHost && !isStaleSuspect(error)) {
+            log { "decision: ${failureClass(error)} is a transport/anti-bot/server error, no refresh, not dead" }
+            return PageListOutcome.NotSuspect
+        }
+        if (reportFailureOnDead(key)) {
+            log { "decision: entry already dead, dialog again without refresh" }
+            return PageListOutcome.AlreadyDead
+        }
+        if (unknownHost) {
+            val dead = try {
+                unresolvedHostIsDead()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                false
+            }
+            if (!dead) {
+                log { "decision: host does not resolve but is not proven moved, not dead" }
+                return PageListOutcome.NotSuspect
+            }
+            markDead(key)
+            log { "decision: host moved and the source host resolves, marked dead" }
+            return PageListOutcome.Dead
+        }
+
+        log { "stale suspect (${failureClass(error)}), refresh start" }
         try {
             refresh()
+            log { "refresh ok, retry start" }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            logcat(LogPriority.WARN, tag = "DeadLink") { "refresh failed: ${e::class.java.name}: ${e.message}" }
-            if (!isNotFound(e, hadChapters = false)) return false
-            markDead(key)
-            return true
+            log { "refresh failed: ${failureClass(e)}" }
+            return afterFailure(key, e, deadEvidence)
         }
         try {
             retry()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            logcat(LogPriority.WARN, tag = "DeadLink") { "retry failed: ${e::class.java.name}: ${e.message}" }
-            if (!isNotFound(e, hadChapters = false)) return false
-            markDead(key)
-            return true
+            log { "retry failed: ${failureClass(e)}" }
+            return afterFailure(key, e, deadEvidence)
         }
         recordSuccess(key, sourceId)
-        return false
+        log { "retry ok, decision: recovered silently, no dialog" }
+        return PageListOutcome.Recovered
     }
+
+    private suspend fun afterFailure(
+        key: Key,
+        e: Throwable,
+        deadEvidence: suspend (Throwable) -> Boolean,
+    ): PageListOutcome {
+        val dead = try {
+            deadEvidence(e)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+            false
+        }
+        if (!dead) {
+            log { "decision: not dead evidence, normal error, not marked dead" }
+            return PageListOutcome.Failed
+        }
+        markDead(key)
+        log { "decision: dead evidence, marked dead" }
+        return PageListOutcome.Dead
+    }
+
+    private fun log(message: () -> String) = logcat(LogPriority.WARN, tag = "DeadLink") { "reader: ${message()}" }
 
     /**
      * Confirmation for a request that failed because a host did not resolve. Only counts when the stored URL
@@ -115,17 +191,24 @@ class DeadLinkTracker {
         currentHost: String?,
         currentHostResolves: suspend () -> Boolean,
     ): Boolean {
+        if (!hostMovedAndSourceResolves(failingHost, currentHost, currentHostResolves)) return false
+        markDead(key)
+        return true
+    }
+
+    suspend fun hostMovedAndSourceResolves(
+        failingHost: String?,
+        currentHost: String?,
+        currentHostResolves: suspend () -> Boolean,
+    ): Boolean {
         if (failingHost == null || currentHost == null || sameHost(failingHost, currentHost)) return false
-        val resolves = try {
+        return try {
             currentHostResolves()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             false
         }
-        if (!resolves) return false
-        markDead(key)
-        return true
     }
 
     /**
@@ -154,6 +237,32 @@ class DeadLinkTracker {
         fun hostOf(url: String?): String? = runCatching { URI(url!!.trim()).host?.lowercase() }.getOrNull()
 
         private fun sameHost(a: String, b: String) = a.removePrefix("www.") == b.removePrefix("www.")
+
+        private fun causes(e: Throwable) = generateSequence(e) { it.cause }.take(8)
+
+        private fun failureClass(e: Throwable) = "${e::class.java.name}:${e.message}"
+
+        /**
+         * True for failures that say nothing about a stale entry: cancellation, timeouts, refused/reset
+         * connections, TLS errors, Cloudflare/anti-bot, 403/429 and 5xx. (Offline is checked by the caller.)
+         */
+        fun isTransportFailure(e: Throwable): Boolean = causes(e).any { t ->
+            when (t) {
+                is CancellationException, is java.io.InterruptedIOException, is java.net.SocketException,
+                is java.net.SocketTimeoutException, is java.net.NoRouteToHostException,
+                is javax.net.ssl.SSLException, is java.io.EOFException, is java.net.ProtocolException,
+                -> true
+                is HttpException -> t.code == 403 || t.code == 429 || t.code in 500..599
+                else -> {
+                    val text = (t::class.java.simpleName + " " + t.message).lowercase()
+                    "cloudflare" in text || "captcha" in text || "anti-bot" in text || "challenge" in text ||
+                        t.message == "Canceled"
+                }
+            }
+        }
+
+        /** Not a transport problem (and not an unresolved host): the stored entry may just be stale. */
+        fun isStaleSuspect(e: Throwable): Boolean = !isTransportFailure(e) && !isUnknownHost(e)
 
         /** Only "gone" answers count; timeouts, Cloudflare/403, 5xx and network errors never do. */
         fun isNotFound(e: Throwable, hadChapters: Boolean): Boolean = when (e) {
