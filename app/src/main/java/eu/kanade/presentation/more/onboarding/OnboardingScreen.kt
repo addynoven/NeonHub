@@ -48,7 +48,8 @@ fun OnboardingScreen(
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     var modeName by rememberSaveable {
-        mutableStateOf(if (alreadyOnboarded) modePreferences.appMode.get().name else null)
+        // First run nudges towards Full, so it starts selected
+        mutableStateOf(if (alreadyOnboarded) modePreferences.appMode.get().name else AppMode.ADVANCED.name)
     }
     val initial = remember {
         if (alreadyOnboarded) modePreferences.storedVisibility() else ContentVisibility()
