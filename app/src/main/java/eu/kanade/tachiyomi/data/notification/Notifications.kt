@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.util.system.buildNotificationChannelGroup
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 /**
  * Class to manage the basic information of all the notifications used in the app.
@@ -102,6 +103,12 @@ object Notifications {
     const val ID_UPDATES_TO_EXTS = -401
     const val ID_UPDATES_TO_ANIME_EXTS = -1401
     const val ID_EXTENSION_INSTALLER = -402
+
+    /**
+     * Notification channel and id used by the background app update check.
+     */
+    const val CHANNEL_APP_UPDATE = "app_update_available_channel"
+    const val ID_APP_UPDATE = -1801
 
     private val deprecatedChannels = listOf(
         "downloader_channel",
@@ -198,6 +205,10 @@ object Notifications {
                 // <-- AM (DISCORD)
                 buildNotificationChannel(CHANNEL_HTTP_SERVER, IMPORTANCE_LOW) {
                     setName(context.stringResource(AYMR.strings.pref_http_server_name))
+                    setShowBadge(false)
+                },
+                buildNotificationChannel(CHANNEL_APP_UPDATE, IMPORTANCE_LOW) {
+                    setName(context.stringResource(TLMR.strings.channel_app_update))
                     setShowBadge(false)
                 },
                 buildNotificationChannel(CHANNEL_EXTENSIONS_UPDATE, IMPORTANCE_DEFAULT) {

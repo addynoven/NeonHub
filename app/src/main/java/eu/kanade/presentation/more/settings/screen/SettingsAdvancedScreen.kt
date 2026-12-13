@@ -76,6 +76,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import eu.kanade.tachiyomi.data.updater.AppUpdateCheckJob
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
@@ -154,6 +155,15 @@ data object SettingsAdvancedScreen : SearchableSettings {
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_onboarding_guide),
                 onClick = { navigator.push(OnboardingRoute) },
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = basePreferences.backgroundUpdateCheck,
+                title = stringResource(TLMR.strings.pref_background_update_check),
+                subtitle = stringResource(TLMR.strings.pref_background_update_check_summary),
+                onValueChanged = {
+                    AppUpdateCheckJob.sync(context, it)
+                    true
+                },
             ),
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_manage_notifications),

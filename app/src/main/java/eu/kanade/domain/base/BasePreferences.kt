@@ -46,6 +46,16 @@ class BasePreferences(
 
     val installationId: Preference<String> = preferenceStore.getString(Preference.appStateKey("installation_id"), "")
 
+    val backgroundUpdateCheck: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_background_app_update_check",
+        true,
+    )
+
+    val lastNotifiedAppUpdate: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("last_notified_app_update"),
+        "",
+    )
+
     val donationCampaignShown: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("donation_campaign_shown"),
         false,
