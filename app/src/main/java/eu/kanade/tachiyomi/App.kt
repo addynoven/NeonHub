@@ -390,6 +390,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // initialised in the secondary processes (error handler)
         if (isMainProcess()) {
             eu.kanade.tachiyomi.ui.simple.DefaultSourcesJob.setupTask(this)
+            eu.kanade.tachiyomi.data.updater.AppUpdateCheckJob.sync(this, basePreferences.backgroundUpdateCheck.get())
             kotlinx.coroutines.flow.combine(
                 graph.modePreferences.appMode.changes(),
                 graph.modePreferences.visibilityFlow(),

@@ -209,6 +209,11 @@
     <string name="sync_library">Sync library</string>
 
 
+    <string name="channel_app_update">App updates</string>
+    <string name="notification_app_update_title">Neon Manga %1$s is available</string>
+    <string name="notification_app_update_text">Tap to see what\'s new and install it.</string>
+    <string name="pref_background_update_check">Check for app updates in the background</string>
+    <string name="pref_background_update_check_summary">Once a day, notify when a new version is out</string>
     <string name="extensions_page_need_refresh">Refresh extension page to update list.</string>
 
 

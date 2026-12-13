@@ -691,6 +691,22 @@ class MainActivity : BaseActivity() {
 
             Constants.SHORTCUT_UPDATES -> TabEvent.Updates
 
+            Constants.ACTION_APP_UPDATE -> {
+                val versionName = intent.getStringExtra(Constants.APP_UPDATE_VERSION_EXTRA) ?: return false
+                val downloadLink = intent.getStringExtra(Constants.APP_UPDATE_DOWNLOAD_LINK_EXTRA) ?: return false
+                if (navigator.routes.none { it is NewUpdateRoute }) {
+                    navigator.push(
+                        NewUpdateRoute(
+                            versionName = versionName,
+                            changelogInfo = intent.getStringExtra(Constants.APP_UPDATE_INFO_EXTRA).orEmpty(),
+                            releaseLink = intent.getStringExtra(Constants.APP_UPDATE_RELEASE_LINK_EXTRA).orEmpty(),
+                            downloadLink = downloadLink,
+                        ),
+                    )
+                }
+                null
+            }
+
             Constants.SHORTCUT_HISTORY -> TabEvent.History
 
             Constants.SHORTCUT_SOURCES -> TabEvent.Browse(false)
