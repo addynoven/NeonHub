@@ -436,6 +436,12 @@ class ReaderViewModel(
         logcat(LogPriority.WARN, tag = "DeadLink") {
             "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
         }
+        if ((DeadLinkTracker.isUnknownHost(e) || DeadLinkTracker.isNotFound(e, hadChapters = false)) &&
+            DeadLinkTracker.instance.reportFailureOnDead(deadLinkKey)
+        ) {
+            logcat(LogPriority.WARN, tag = "DeadLink") { "reader: entry already dead, asking for the dialog again" }
+            return false
+        }
         if (DeadLinkTracker.isUnknownHost(e)) {
             val failingHost = DeadLinkTracker.hostOf(chapter.chapter.url)
             val currentHost = DeadLinkTracker.hostOf((source as? HttpSource)?.baseUrl)

@@ -184,4 +184,21 @@ class DeadLinkTrackerTest {
         assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", null) { true })
         assertFalse(tracker.isDead(entry))
     }
+
+    @Test
+    fun deadEntryAsksForTheDialogOnEveryFailedOpenUntilASuccessClearsIt() = runTest {
+        assertFalse(tracker.reportFailureOnDead(entry))
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw HttpException(404) }))
+
+        val events = mutableListOf<DeadLinkTracker.Key>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        repeat(3) { assertTrue(tracker.reportFailureOnDead(entry)) }
+        assertTrue(events == listOf(entry, entry, entry))
+        assertTrue(tracker.isDead(entry))
+
+        tracker.recordSuccess(entry, source)
+        assertFalse(tracker.reportFailureOnDead(entry))
+        assertTrue(events.size == 3)
+        job.cancel()
+    }
 }

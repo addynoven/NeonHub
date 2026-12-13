@@ -128,6 +128,16 @@ class DeadLinkTracker {
         return true
     }
 
+    /**
+     * A chapter open failed on an entry that is already dead: ask the entry screen for the dialog again, with no
+     * new confirmation. Returns false (and emits nothing) if the entry is not dead.
+     */
+    fun reportFailureOnDead(key: Key): Boolean {
+        if (key !in dead) return false
+        markedDead.tryEmit(key)
+        return true
+    }
+
     private fun markDead(key: Key) {
         logcat(LogPriority.WARN, tag = "DeadLink") { "marked dead $key" }
         dead.add(key)
