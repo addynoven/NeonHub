@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.items.chapter.model.NoChaptersException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class DeadLinkTrackerTest {
     private val tracker = DeadLinkTracker()
@@ -155,5 +156,32 @@ class DeadLinkTrackerTest {
         assertFalse(tracker.isDead(entry))
         assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
         assertTrue(tracker.isDead(entry))
+    }
+
+    @Test
+    fun unknownHostIsFoundInTheCauseChainAndHostsParse() {
+        assertTrue(DeadLinkTracker.isUnknownHost(IOException(null, UnknownHostException())))
+        assertFalse(DeadLinkTracker.isUnknownHost(SocketTimeoutException()))
+        assertTrue(DeadLinkTracker.hostOf("https://Old.Example.com/manga/x") == "old.example.com")
+        assertTrue(DeadLinkTracker.hostOf("/manga/x") == null)
+    }
+
+    @Test
+    fun unresolvedOldHostMarksDeadOnlyWhenCurrentHostResolves() = runTest {
+        assertTrue(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { true })
+        assertTrue(tracker.isDead(entry))
+    }
+
+    @Test
+    fun unresolvedHostNeverMarksDeadOfflineOrWhenItIsTheCurrentHost() = runTest {
+        // Offline / DNS outage: the current host does not resolve either
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { false })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", "new.site") { throw UnknownHostException() })
+        // Relative URL or the source's own host: the site itself is down, not moved
+        assertFalse(tracker.confirmUnresolvedHost(entry, null, "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "new.site", "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "www.new.site", "new.site") { true })
+        assertFalse(tracker.confirmUnresolvedHost(entry, "old.site", null) { true })
+        assertFalse(tracker.isDead(entry))
     }
 }

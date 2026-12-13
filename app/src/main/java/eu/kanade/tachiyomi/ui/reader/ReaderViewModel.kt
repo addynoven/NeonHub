@@ -436,6 +436,19 @@ class ReaderViewModel(
         logcat(LogPriority.WARN, tag = "DeadLink") {
             "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
         }
+        if (DeadLinkTracker.isUnknownHost(e)) {
+            val failingHost = DeadLinkTracker.hostOf(chapter.chapter.url)
+            val currentHost = DeadLinkTracker.hostOf((source as? HttpSource)?.baseUrl)
+            logcat(LogPriority.WARN, tag = "DeadLink") {
+                "reader: host does not resolve, chapter host=$failingHost source host=$currentHost"
+            }
+            DeadLinkTracker.instance.confirmUnresolvedHost(deadLinkKey, failingHost, currentHost) {
+                withIOContext { java.net.InetAddress.getByName(currentHost) }
+                true
+            }
+            logcat(LogPriority.WARN, tag = "DeadLink") { "reader: dead=${DeadLinkTracker.instance.isDead(deadLinkKey)}" }
+            return false
+        }
         if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
         logcat(LogPriority.WARN, tag = "DeadLink") { "reader: not-found, starting confirmation for $deadLinkKey" }
         var recovered = false
