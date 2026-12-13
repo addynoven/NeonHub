@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.anime.isSourceForTorrents
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.isLoading
@@ -387,6 +388,10 @@ class AnimeViewModel(
                     downloadedOnly = basePreferences.downloadedOnly.get(),
                 )
             }
+            if (deadLinks.consumePrompt(deadLinkKey)) {
+                updateSuccessState { it.copy(dialog = Dialog.DeadLink) }
+            }
+
             // Start observe tracking since it only needs animeId
             observeTrackers()
 
@@ -438,6 +443,38 @@ class AnimeViewModel(
             )
             updateSuccessState { it.copy(isRefreshingData = false) }
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
+        }
+    }
+
+    private val deadLinks = DeadLinkTracker.instance
+    private val deadLinkKey = DeadLinkTracker.Key(isManga = false, entryId = animeId)
+
+    /** A not-found failure only becomes a prompt after a silent fresh refresh fails the same way. */
+    private suspend fun checkDeadLink(e: Throwable) {
+        val state = successState ?: return
+        val hadEpisodes = state.episodes.isNotEmpty()
+        if (!DeadLinkTracker.isNotFound(e, hadEpisodes)) return
+        val dead = deadLinks.confirm(deadLinkKey, state.anime.source, hadEpisodes) {
+            when (state.anime.fetchType) {
+                FetchType.Episodes -> updateAnimeFromRemote.awaitEpisodesUpdate(
+                    source = state.source,
+                    anime = state.anime,
+                    fetchDetails = true,
+                    fetchEpisodes = true,
+                    manualFetch = false,
+                ).getOrThrow()
+
+                FetchType.Seasons -> updateAnimeFromRemote.awaitSeasonsUpdate(
+                    source = state.source,
+                    anime = state.anime,
+                    fetchDetails = true,
+                    fetchSeasons = true,
+                    manualFetch = false,
+                ).getOrThrow()
+            }
+        }
+        if (dead && deadLinks.consumePrompt(deadLinkKey)) {
+            updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.DeadLink) else it }
         }
     }
 
@@ -494,9 +531,11 @@ class AnimeViewModel(
                     }
                 }
             }
+            deadLinks.recordSuccess(deadLinkKey, state.anime.source)
         } catch (_: CancellationException) {
             // ignore
         } catch (e: Throwable) {
+            checkDeadLink(e)
             withUIContext {
                 val message = when (e) {
                     is NoEpisodesException -> {
@@ -1966,6 +2005,7 @@ class AnimeViewModel(
 
         data class SetEpisodeDate(val episodes: List<Episode>) : Dialog
         data object RemoveFromLibrary : Dialog
+        data object DeadLink : Dialog
         data object ChangeAnimeSkipIntro : Dialog
         data class ChangeAnimeAudioLanguage(val originalLanguage: String?) : Dialog
         data object ChangeAnimeAutoDownload : Dialog

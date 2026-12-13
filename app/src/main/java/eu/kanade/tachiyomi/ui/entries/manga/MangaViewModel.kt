@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.ui.entries.manga.RelatedManga.Companion.isLoading
@@ -313,6 +314,10 @@ class MangaViewModel(
                 )
             }
 
+            if (deadLinks.consumePrompt(deadLinkKey)) {
+                updateSuccessState { it.copy(dialog = Dialog.DeadLink) }
+            }
+
             // Start observe tracking since it only needs mangaId
             observeTrackers()
             // KMK -->
@@ -420,6 +425,32 @@ class MangaViewModel(
 
     // Manga info - start
 
+    private val deadLinks = DeadLinkTracker.instance
+    private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
+
+    /** A not-found failure only becomes a prompt after a silent fresh refresh fails the same way. */
+    private suspend fun checkDeadLink(e: Throwable) {
+        val state = successState ?: return
+        val hadChapters = state.chapters.isNotEmpty()
+        if (!DeadLinkTracker.isNotFound(e, hadChapters)) return
+        val source = sourceManager.get(state.manga.source) ?: state.source
+        val dead = deadLinks.confirm(deadLinkKey, state.manga.source, hadChapters) {
+            withIOContext {
+                val update = source.getMangaUpdate(
+                    state.manga.toSManga(),
+                    state.chapters.map { it.chapter.toSChapter() },
+                    fetchDetails = true,
+                    fetchChapters = true,
+                )
+                updateManga.awaitUpdateFromSource(state.manga, update.manga, false)
+                syncChaptersWithSource.await(update.chapters, state.manga, source, false)
+            }
+        }
+        if (dead && deadLinks.consumePrompt(deadLinkKey)) {
+            updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.DeadLink) else it }
+        }
+    }
+
     /**
      * Fetch manga information and chapters from source using getMangaUpdate.
      */
@@ -449,9 +480,11 @@ class MangaViewModel(
                 if (manualFetch) {
                     downloadNewChapters(newChapters)
                 }
+                deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
             if (e is HttpException && e.code == 103) return
+            checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)
             } else {
@@ -872,8 +905,10 @@ class MangaViewModel(
                 if (manualFetch) {
                     downloadNewChapters(newChapters)
                 }
+                deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
+            checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)
             } else {
@@ -1421,6 +1456,7 @@ class MangaViewModel(
         data class Migrate(val newManga: Manga, val oldManga: Manga) : Dialog
         data class SetMangaFetchInterval(val manga: Manga) : Dialog
         data object RemoveFromLibrary : Dialog
+        data object DeadLink : Dialog
         data object SettingsSheet : Dialog
         data object TrackSheet : Dialog
         data object FullCover : Dialog

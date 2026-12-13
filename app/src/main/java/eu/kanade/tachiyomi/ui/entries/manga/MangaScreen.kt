@@ -29,6 +29,7 @@ import eu.kanade.domain.entries.manga.model.toSManga
 import eu.kanade.presentation.browse.RemoveEntryDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.entries.EditCoverAction
+import eu.kanade.presentation.entries.components.DeadLinkDialog
 import eu.kanade.presentation.entries.components.DeleteItemsDialog
 import eu.kanade.presentation.entries.components.SetDateDialog
 import eu.kanade.presentation.entries.components.SetIntervalDialog
@@ -236,6 +237,13 @@ fun MangaScreen(
                 onMigrate = {
                     viewModel.showMigrateDialog(dialog.duplicate)
                 },
+            )
+        }
+
+        MangaViewModel.Dialog.DeadLink -> {
+            DeadLinkDialog(
+                onDismissRequest = onDismissRequest,
+                onFindNewLink = { navigator.push(MangaMigrationConfigRoute(successState.manga.id)) },
             )
         }
 

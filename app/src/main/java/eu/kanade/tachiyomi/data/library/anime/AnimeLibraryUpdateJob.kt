@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorItem
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorStore
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -378,6 +379,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val newUpdates = CopyOnWriteArrayList<Pair<Anime, Array<Episode>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Anime, String?>>()
         val hasDownloads = AtomicBoolean(false)
+        val deadLinkSuspects = CopyOnWriteArrayList<LibraryAnime>()
         val fetchWindow = animeFetchInterval.getWindow(ZonedDateTime.now())
 
         coroutineScope {
@@ -403,6 +405,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     try {
                                         val newEpisodes = updateAnime(anime, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+                                        DeadLinkTracker.instance.recordSuccess(
+                                            DeadLinkTracker.Key(isManga = false, entryId = anime.id),
+                                            anime.source,
+                                        )
 
                                         if (newEpisodes.isNotEmpty()) {
                                             val episodesToDownload = filterEpisodesForDownload.await(anime, newEpisodes)
@@ -419,6 +425,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             newUpdates.add(anime to newEpisodes.toTypedArray())
                                         }
                                     } catch (e: Throwable) {
+                                        if (DeadLinkTracker.isNotFound(e, libraryAnime.totalCount > 0)) {
+                                            deadLinkSuspects.add(libraryAnime)
+                                        }
                                         val errorMessage = when (e) {
                                             is NoEpisodesException -> context.stringResource(
                                                 AYMR.strings.no_episodes_error,
@@ -442,6 +451,17 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         notifier.cancelProgressNotification()
+
+        // Silent confirmation refresh once the whole batch is done, so "other entries of this source are ok" is known
+        deadLinkSuspects.forEach { suspect ->
+            DeadLinkTracker.instance.confirm(
+                DeadLinkTracker.Key(isManga = false, entryId = suspect.anime.id),
+                suspect.anime.source,
+                hadChapters = suspect.totalCount > 0,
+            ) {
+                updateAnime(suspect.anime, fetchWindow, fetchDetails = true)
+            }
+        }
 
         if (newUpdates.isNotEmpty()) {
             // Entries in a secret category update quietly, their titles and covers would give them away
@@ -487,13 +507,17 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
      * @param anime the anime to update.
      * @return a pair of the inserted and removed episodes.
      */
-    private suspend fun updateAnime(anime: Anime, fetchWindow: Pair<Long, Long>): List<Episode> {
+    private suspend fun updateAnime(
+        anime: Anime,
+        fetchWindow: Pair<Long, Long>,
+        fetchDetails: Boolean = libraryPreferences.autoUpdateMetadata.get(),
+    ): List<Episode> {
         val source = sourceManager.getOrStub(anime.source)
 
         val update = updateAnimeFromRemote.awaitEpisodesUpdate(
             source = source,
             anime = anime,
-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
+            fetchDetails = fetchDetails,
             fetchEpisodes = true,
             fetchWindow = fetchWindow,
         )
