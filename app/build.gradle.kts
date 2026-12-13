@@ -28,8 +28,8 @@ android {
     defaultConfig {
         applicationId = "com.neonmanga.app"
 
-        versionCode = 156
-        versionName = "0.22.9.0"
+        versionCode = 157
+        versionName = "0.22.10.0"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")
