@@ -428,6 +428,17 @@ class MangaViewModel(
     private val deadLinks = DeadLinkTracker.instance
     private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
 
+    init {
+        // The reader marks an entry dead after its own confirmation; show the dialog once it's back on screen
+        viewModelScope.launch {
+            deadLinks.markedDeadEvents.collect { key ->
+                if (key == deadLinkKey && deadLinks.consumePrompt(deadLinkKey)) {
+                    updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.DeadLink) else it }
+                }
+            }
+        }
+    }
+
     /** A not-found failure only becomes a prompt after a silent fresh refresh fails the same way. */
     private suspend fun checkDeadLink(e: Throwable) {
         val state = successState ?: return

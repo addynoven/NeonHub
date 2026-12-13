@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.library
 
 import eu.kanade.tachiyomi.network.HttpException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -78,5 +80,45 @@ class DeadLinkTrackerTest {
         tracker.recordSuccess(entry, source)
         assertFalse(tracker.isDead(entry))
         assertFalse(tracker.consumePrompt(entry))
+    }
+
+    // Reader page-list failures use the same confirm: refresh, then retry the chapter, hadChapters = false
+    @Test
+    fun readerNotFoundOnPageListCountsButTimeoutAndCloudflareDoNot() {
+        assertTrue(DeadLinkTracker.isNotFound(HttpException(404), hadChapters = false))
+        assertTrue(DeadLinkTracker.isNotFound(HttpException(410), hadChapters = false))
+        assertFalse(DeadLinkTracker.isNotFound(SocketTimeoutException(), hadChapters = false))
+        assertFalse(DeadLinkTracker.isNotFound(HttpException(403), hadChapters = false))
+        assertFalse(DeadLinkTracker.isNotFound(HttpException(503), hadChapters = false))
+    }
+
+    @Test
+    fun readerRetrySuccessShowsNoDialog() = runTest {
+        tracker.recordSuccess(other, source)
+        var retried = false
+        assertFalse(tracker.confirm(entry, source, hadChapters = false) { retried = true })
+        assertTrue(retried)
+        assertFalse(tracker.isDead(entry))
+        assertFalse(tracker.consumePrompt(entry))
+    }
+
+    @Test
+    fun readerRetryFailingWithNotFoundMarksDeadAndEmitsOnce() = runTest {
+        tracker.recordSuccess(other, source)
+        val events = mutableListOf<DeadLinkTracker.Key>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        assertTrue(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(404) })
+        assertTrue(events == listOf(entry))
+        assertTrue(tracker.consumePrompt(entry))
+        assertFalse(tracker.consumePrompt(entry))
+        job.cancel()
+    }
+
+    @Test
+    fun readerRetryFailingWithCloudflareOrWithoutOkSiblingNeverMarksDead() = runTest {
+        assertFalse(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(404) })
+        tracker.recordSuccess(other, source)
+        assertFalse(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(403) })
+        assertFalse(tracker.isDead(entry))
     }
 }

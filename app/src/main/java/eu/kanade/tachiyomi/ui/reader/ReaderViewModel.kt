@@ -20,6 +20,10 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.entries.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
+import eu.kanade.domain.entries.manga.model.toSManga
+import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
+import eu.kanade.domain.items.chapter.model.toSChapter
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.domain.entries.manga.model.readingMode
 import eu.kanade.domain.entries.manga.model.webtoonVerdict
@@ -137,6 +141,7 @@ class ReaderViewModel(
     private val libraryPreferences: LibraryPreferences,
     private val coverManager: LocalMangaCoverManager,
     private val updateManga: UpdateManga,
+    private val syncChaptersWithSource: SyncChaptersWithSource,
     private val coverCache: MangaCoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: MangaDownloadCache,
@@ -395,7 +400,14 @@ class ReaderViewModel(
                     canLoadAhead = ::canLoadAhead,
                 )
 
-                loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id }, initialPage)
+                val initialChapter = chapterList.first { chapterId == it.chapter.id }
+                try {
+                    loadChapter(loader!!, initialChapter, initialPage)
+                } catch (e: Throwable) {
+                    if (e is CancellationException) throw e
+                    if (!recoverFromDeadLink(e, loader!!, manga, source, initialChapter, initialPage)) throw e
+                }
+                DeadLinkTracker.instance.recordSuccess(deadLinkKey, manga.source)
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -403,6 +415,40 @@ class ReaderViewModel(
                 mutableState.update { it.copy(initError = e) }
             }
         }
+    }
+
+    private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
+
+    /**
+     * A 404/410 on the page list may only mean the cached chapter list is stale. Re-fetches the details and
+     * chapters fresh and retries the chapter once; nothing is shown if that works. Only when the retry fails
+     * the same way (and the source is up for other entries) is the entry marked dead, which the entry screen
+     * answers with the dead-link dialog. Returns true if the chapter loaded after the retry.
+     */
+    private suspend fun recoverFromDeadLink(
+        e: Throwable,
+        loader: ChapterLoader,
+        manga: Manga,
+        source: MangaSource,
+        chapter: ReaderChapter,
+        page: Int?,
+    ): Boolean {
+        if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
+        var recovered = false
+        DeadLinkTracker.instance.confirm(deadLinkKey, manga.source, hadChapters = false) {
+            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
+            val update = source.getMangaUpdate(
+                manga.toSManga(),
+                chapters.map { it.toSChapter() },
+                fetchDetails = true,
+                fetchChapters = true,
+            )
+            updateManga.awaitUpdateFromSource(manga, update.manga, false)
+            syncChaptersWithSource.await(update.chapters, manga, source, false)
+            loadChapter(loader, chapter, page)
+            recovered = true
+        }
+        return recovered
     }
 
     /**
