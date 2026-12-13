@@ -55,12 +55,50 @@ class DeadLinkTracker {
             throw e
         } catch (e: Throwable) {
             if (!isNotFound(e, hadChapters) || !hasOtherEntryOk(key, sourceId)) return false
-            dead.add(key)
-            markedDead.tryEmit(key)
+            markDead(key)
             return true
         }
         recordSuccess(key, sourceId)
         return false
+    }
+
+    /**
+     * Confirmation for a failure on one chapter's page list (reader). [refresh] re-fetches details and chapters
+     * fresh, [retry] loads the chapter again; both throw on failure. If the refresh itself works the site is
+     * proven up, so a retry that still answers not-found marks the entry dead without needing another entry
+     * of the source. A refresh that fails follows the [confirm] rule. Returns true if the entry was marked dead.
+     */
+    suspend fun confirmAfterRefresh(
+        key: Key,
+        sourceId: Long,
+        refresh: suspend () -> Unit,
+        retry: suspend () -> Unit,
+    ): Boolean {
+        try {
+            refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (!isNotFound(e, hadChapters = false) || !hasOtherEntryOk(key, sourceId)) return false
+            markDead(key)
+            return true
+        }
+        try {
+            retry()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (!isNotFound(e, hadChapters = false)) return false
+            markDead(key)
+            return true
+        }
+        recordSuccess(key, sourceId)
+        return false
+    }
+
+    private fun markDead(key: Key) {
+        dead.add(key)
+        markedDead.tryEmit(key)
     }
 
     companion object {

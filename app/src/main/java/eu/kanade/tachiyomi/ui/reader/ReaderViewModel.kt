@@ -435,19 +435,25 @@ class ReaderViewModel(
     ): Boolean {
         if (!DeadLinkTracker.isNotFound(e, hadChapters = false)) return false
         var recovered = false
-        DeadLinkTracker.instance.confirm(deadLinkKey, manga.source, hadChapters = false) {
-            val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
-            val update = source.getMangaUpdate(
-                manga.toSManga(),
-                chapters.map { it.toSChapter() },
-                fetchDetails = true,
-                fetchChapters = true,
-            )
-            updateManga.awaitUpdateFromSource(manga, update.manga, false)
-            syncChaptersWithSource.await(update.chapters, manga, source, false)
-            loadChapter(loader, chapter, page)
-            recovered = true
-        }
+        DeadLinkTracker.instance.confirmAfterRefresh(
+            deadLinkKey,
+            manga.source,
+            refresh = {
+                val chapters = getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
+                val update = source.getMangaUpdate(
+                    manga.toSManga(),
+                    chapters.map { it.toSChapter() },
+                    fetchDetails = true,
+                    fetchChapters = true,
+                )
+                updateManga.awaitUpdateFromSource(manga, update.manga, false)
+                syncChaptersWithSource.await(update.chapters, manga, source, false)
+            },
+            retry = {
+                loadChapter(loader, chapter, page)
+                recovered = true
+            },
+        )
         return recovered
     }
 

@@ -121,4 +121,40 @@ class DeadLinkTrackerTest {
         assertFalse(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(403) })
         assertFalse(tracker.isDead(entry))
     }
+
+    @Test
+    fun refreshOkButRetryNotFoundMarksDeadWithoutAnyOtherEntry() = runTest {
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw HttpException(404) }))
+        assertTrue(tracker.isDead(entry))
+        assertTrue(tracker.consumePrompt(entry))
+        assertFalse(tracker.consumePrompt(entry))
+    }
+
+    @Test
+    fun refreshOkAndRetryOkIsNotDead() = runTest {
+        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = {}))
+        assertFalse(tracker.isDead(entry))
+        assertFalse(tracker.consumePrompt(entry))
+    }
+
+    @Test
+    fun refreshOkButRetryTimeoutOrCloudflareNeverMarksDead() = runTest {
+        listOf<Throwable>(SocketTimeoutException(), HttpException(403), HttpException(503), IOException("x"))
+            .forEach { err ->
+                assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = {}, retry = { throw err }))
+            }
+        assertFalse(tracker.isDead(entry))
+    }
+
+    @Test
+    fun failedRefreshStillNeedsAnotherOkEntry() = runTest {
+        assertFalse(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
+        tracker.recordSuccess(other, source)
+        assertTrue(tracker.confirmAfterRefresh(entry, source, refresh = { throw HttpException(404) }, retry = {}))
+        assertFalse(
+            tracker.confirmAfterRefresh(
+                DeadLinkTracker.Key(true, 3), source, refresh = { throw SocketTimeoutException() }, retry = {},
+            ),
+        )
+    }
 }
