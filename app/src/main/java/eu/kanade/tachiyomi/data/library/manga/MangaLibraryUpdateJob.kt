@@ -27,6 +27,7 @@ import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorItem
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorStore
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
@@ -375,6 +376,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
         val hasDownloads = AtomicBoolean(false)
+        val deadLinkSuspects = CopyOnWriteArrayList<LibraryManga>()
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = mangaFetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
 
@@ -401,6 +403,10 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     try {
                                         val newChapters = updateManga(manga, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+                                        DeadLinkTracker.instance.recordSuccess(
+                                            DeadLinkTracker.Key(isManga = true, entryId = manga.id),
+                                            manga.source,
+                                        )
 
                                         if (newChapters.isNotEmpty()) {
                                             val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
@@ -415,6 +421,9 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             newUpdates.add(manga to newChapters.toTypedArray())
                                         }
                                     } catch (e: Throwable) {
+                                        if (DeadLinkTracker.isNotFound(e, libraryManga.totalChapters > 0)) {
+                                            deadLinkSuspects.add(libraryManga)
+                                        }
                                         val errorMessage = when (e) {
                                             is NoChaptersException -> context.stringResource(
                                                 MR.strings.no_chapters_error,
@@ -438,6 +447,17 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         }
 
         notifier.cancelProgressNotification()
+
+        // Silent confirmation refresh once the whole batch is done, so "other entries of this source are ok" is known
+        deadLinkSuspects.forEach { suspect ->
+            DeadLinkTracker.instance.confirm(
+                DeadLinkTracker.Key(isManga = true, entryId = suspect.manga.id),
+                suspect.manga.source,
+                hadChapters = suspect.totalChapters > 0,
+            ) {
+                updateManga(suspect.manga, fetchWindow, fetchDetails = true)
+            }
+        }
 
         if (newUpdates.isNotEmpty()) {
             // Entries in a secret category update quietly, their titles and covers would give them away
@@ -483,14 +503,18 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
      * @param manga the manga to update.
      * @return a pair of the inserted and removed chapters.
      */
-    private suspend fun updateManga(manga: Manga, fetchWindow: Pair<Long, Long>): List<Chapter> {
+    private suspend fun updateManga(
+        manga: Manga,
+        fetchWindow: Pair<Long, Long>,
+        fetchDetails: Boolean = libraryPreferences.autoUpdateMetadata.get(),
+    ): List<Chapter> {
         val source = sourceManager.getOrStub(manga.source)
         val currentChapters = getChaptersByMangaId.await(manga.id).map { it.toSChapter() }
 
         val mangaUpdate = source.getMangaUpdate(
             manga = manga.toSManga(),
             chapters = currentChapters,
-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
+            fetchDetails = fetchDetails,
             fetchChapters = true,
         )
 

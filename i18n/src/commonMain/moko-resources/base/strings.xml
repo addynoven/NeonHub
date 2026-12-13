@@ -1135,4 +1135,6 @@
     <string name="migrationListScreen.migrateDialog.cancelLabel">Cancel</string>
     <string name="migrationListScreen.progressDialog.cancelLabel">Cancel</string>
     <string name="migrationListScreen.matchWithoutChapterToast">No updates found, this entry cannot be used for migration</string>
+    <string name="dead_link_message">This link looks dead. The source may have moved this title to a new address.</string>
+    <string name="dead_link_find_new">Find new link</string>
 </resources>

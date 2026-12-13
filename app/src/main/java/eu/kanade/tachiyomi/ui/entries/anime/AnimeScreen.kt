@@ -41,6 +41,7 @@ import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.entries.anime.EpisodeSettingsDialog
 import eu.kanade.presentation.entries.anime.SeasonSettingsDialog
 import eu.kanade.presentation.entries.anime.components.AnimeImagesDialog
+import eu.kanade.presentation.entries.components.DeadLinkDialog
 import eu.kanade.presentation.entries.components.DeleteItemsDialog
 import eu.kanade.presentation.entries.components.SetDateDialog
 import eu.kanade.presentation.entries.components.SetIntervalDialog
@@ -449,6 +450,13 @@ private fun AnimeDetailContent(
                 onMigrate = {
                     viewModel.showMigrateDialog(dialog.duplicate)
                 },
+            )
+        }
+
+        AnimeViewModel.Dialog.DeadLink -> {
+            DeadLinkDialog(
+                onDismissRequest = onDismissRequest,
+                onFindNewLink = { navigator.push(AnimeMigrationConfigRoute(successState.anime.id)) },
             )
         }
 
