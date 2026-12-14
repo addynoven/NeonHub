@@ -40,7 +40,7 @@ class SourcePreferences(
     )
 
     // KMK -->
-    val showNsfwSource: Preference<Boolean> = preferenceStore.getBoolean("show_nsfw_source", true)
+    val hideNsfwSource: Preference<Boolean> = preferenceStore.getBoolean("hide_nsfw_source", false)
     // KMK <--
 
     val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(

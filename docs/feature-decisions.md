@@ -24,7 +24,7 @@ Verdicts below are the user's, not inferred.
 | # | Feature | Why (user's reasoning) |
 |---|---|---|
 | **G2** | Lewd/NSFW library filter | Duplicates what extensions already provide; filters stacked on top of extension filters cause conflicts — precisely why Mihon stays clean and users stick with it. |
-| ~~G11~~ | ~~NSFW quick-filter chips in Extensions/Browse~~ | **Reversed 2026-12-14: owner asked for the Komikku-style toggle, so it is built.** Settings > Browse > "NSFW (18+) sources" > "Show in sources and extensions lists" (default on, needs authentication to change) plus a "Toggle NSFW only" action in the Sources and Extensions tabs, manga and anime. It relies on extension content-warning metadata, so extensions that do not flag themselves are not caught. G2 (library filter) stays rejected. |
+| ~~G11~~ | ~~NSFW quick-filter chips in Extensions/Browse~~ | **Reversed 2026-12-14: owner asked for the Komikku-style toggle, so it is built.** Settings > Browse > "Hide NSFW (18+) sources" (default off, so NSFW is shown; needs authentication to change; ON hides NSFW sources and extensions) plus a "Show only NSFW" action in the Sources and Extensions tabs, manga and anime. It relies on extension content-warning metadata, so extensions that do not flag themselves are not caught. G2 (library filter) stays rejected. |
 | G15 | Staggered library grid | "Worst looking thing ever." |
 | G16 | Floating search bar | Worse than Mihon's normal search; Mihon's approach is the best of the group. |
 | — | TachiyomiJ2K as a design reference | Overall disliked. Fine as a *feature* source, not a UI one. |

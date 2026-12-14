@@ -81,13 +81,13 @@ class AnimeSourcesViewModel(
             combine(
                 sources,
                 nsfwOnly,
-                sourcePreferences.showNsfwSource.changes(),
+                sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-            ) { list, nsfwOnly, showNsfw, loadedExtensions ->
+            ) { list, nsfwOnly, hideNsfw, loadedExtensions ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, showNsfw, nsfwOnly) }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw, nsfwOnly) }
             }
         }
         // KMK <--
