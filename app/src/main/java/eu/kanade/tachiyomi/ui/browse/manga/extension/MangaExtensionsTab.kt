@@ -1,6 +1,9 @@
 package eu.kanade.tachiyomi.ui.browse.manga.extension
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined._18UpRating
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +36,7 @@ fun mangaExtensionsTab(
 
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
     val state by extensionsViewModel.state.collectAsStateWithLifecycle()
+    val nsfwOnly by extensionsViewModel.nsfwOnly.collectAsStateWithLifecycle()
     val untrustedCount = state.untrustedCount
     var privateExtensionToUninstall by remember { mutableStateOf<MangaExtension.Installed?>(null) }
     var showTrustAllDialog by remember { mutableStateOf(false) }
@@ -50,6 +54,16 @@ fun mangaExtensionsTab(
                     ),
                 )
             }
+            // KMK -->
+            add(
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_toggle_nsfw_only),
+                    icon = Icons.Outlined._18UpRating,
+                    iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
+                    onClick = extensionsViewModel::toggleNsfwOnly,
+                ),
+            )
+            // KMK <--
             add(
                 AppBar.OverflowAction(
                     title = stringResource(MR.strings.action_filter),
