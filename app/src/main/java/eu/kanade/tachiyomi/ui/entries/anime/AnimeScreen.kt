@@ -748,11 +748,13 @@ private fun performGenreSearch(
     genreName: String,
     source: AnimeSource,
 ) {
-    if (navigator.previous is BrowseAnimeSourceRoute && source is AnimeHttpSource) {
+    val previous = navigator.previous
+    if (previous is BrowseAnimeSourceRoute && previous.sourceId == source.id && source is AnimeHttpSource) {
         navigator.pop()
         resultEventBus.sendResult(BrowseAnimeSearchEvent(genreName, genre = true))
     } else {
-        performSearch(navigator, resultEventBus, genreName, global = false)
+        // Search the genre inside the source this entry came from, whatever screen opened the entry.
+        navigator.push(BrowseAnimeSourceRoute(source.id, genreName))
     }
 }
 
