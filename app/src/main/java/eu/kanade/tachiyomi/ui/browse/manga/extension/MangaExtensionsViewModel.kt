@@ -12,6 +12,8 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.manga.interactor.GetMangaExtensionsByType
+import eu.kanade.domain.source.isNsfw
+import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.InstallStep
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
@@ -63,15 +65,33 @@ class MangaExtensionsViewModel(
 
     private val isRefreshing = MutableStateFlow(false)
 
+    // KMK -->
+    val nsfwOnly: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    fun toggleNsfwOnly() {
+        nsfwOnly.update { !it }
+    }
+    // KMK <--
+
     private fun extensionMapper(map: Map<String, InstallStep>): (MangaExtension) -> MangaExtensionUiModel.Item = {
         MangaExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
     }
 
     @Suppress("LocalVariableName")
     private val items = combine(
-        searchQuery
-            .debounce(0.25.seconds)
-            .map { searchQueryPredicate(it ?: "") },
+        combine(
+            searchQuery.debounce(0.25.seconds),
+            nsfwOnly,
+            preferences.showNsfwSource.changes(),
+        ) { query, nsfwOnly, showNsfw ->
+            val searchPredicate = searchQueryPredicate(query ?: "")
+            val predicate: (MangaExtension) -> Boolean = { extension ->
+                searchPredicate(extension) &&
+                    isNsfwVisible(extension.contentWarning.isNsfw(), showNsfw, nsfwOnly)
+            }
+            predicate
+        },
         currentDownloads,
         getExtensions.subscribe(),
     ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->

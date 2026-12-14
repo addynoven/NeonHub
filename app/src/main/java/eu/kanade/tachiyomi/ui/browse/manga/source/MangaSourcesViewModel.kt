@@ -13,7 +13,10 @@ import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
 import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
+import eu.kanade.domain.source.isNsfw
+import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.tachiyomi.util.system.LAST_USED_KEY
@@ -44,6 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 class MangaSourcesViewModel(
     private val preferences: BasePreferences,
     private val sourcePreferences: SourcePreferences,
+    private val extensionManager: MangaExtensionManager,
     private val getEnabledSources: GetEnabledMangaSources,
     private val toggleSource: ToggleMangaSource,
     private val toggleSourcePin: ToggleMangaSourcePin,
@@ -57,11 +61,35 @@ class MangaSourcesViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
 
+    // KMK -->
+    val nsfwOnly: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    fun toggleNsfwOnly() {
+        nsfwOnly.update { !it }
+    }
+    // KMK <--
+
     private val enabledSources = getEnabledSources.subscribe()
         .catch {
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
         }
+        // KMK -->
+        .let { sources ->
+            combine(
+                sources,
+                nsfwOnly,
+                sourcePreferences.showNsfwSource.changes(),
+                extensionManager.loadedExtensionsFlow,
+            ) { list, nsfwOnly, showNsfw, loadedExtensions ->
+                val nsfwSourceIds = loadedExtensions
+                    .filter { it.contentWarning.isNsfw() }
+                    .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, showNsfw, nsfwOnly) }
+            }
+        }
+        // KMK <--
         .map(::toSourceUiModels)
 
     val state: StateFlow<State> = combine(

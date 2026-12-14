@@ -200,6 +200,23 @@ data object SettingsBrowseScreen : SearchableSettings {
                     ),
                 ),
             ),
+            // KMK -->
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_category_nsfw_content),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.showNsfwSource,
+                        title = stringResource(MR.strings.pref_show_nsfw_source),
+                        onValueChanged = {
+                            (context as FragmentActivity).authenticate(
+                                title = context.stringResource(MR.strings.pref_category_nsfw_content),
+                            )
+                        },
+                    ),
+                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
+                ),
+            ),
+            // KMK <--
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.pref_category_extensions),
                 preferenceItems = listOf(
