@@ -39,6 +39,10 @@ class SourcePreferences(
         setOf(ContentWarning.SAFE, ContentWarning.MIXED, ContentWarning.NSFW),
     )
 
+    // KMK -->
+    val showNsfwSource: Preference<Boolean> = preferenceStore.getBoolean("show_nsfw_source", true)
+    // KMK <--
+
     val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(
         "apply_content_warnings_to_installed",
         true,

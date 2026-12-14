@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined._18UpRating
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +34,7 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<MangaSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val nsfwOnly by viewModel.nsfwOnly.collectAsStateWithLifecycle()
     val filteredState = remember(state, novelsOnly) {
         val kept = mutableListOf<MangaSourceUiModel>()
         var pendingHeader: MangaSourceUiModel.Header? = null
@@ -59,6 +63,14 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
                 icon = MaterialSymbols.Rounded.TravelExplore,
                 onClick = { navigator.push(GlobalMangaSearchRoute()) },
             ),
+            // KMK -->
+            AppBar.Action(
+                title = stringResource(MR.strings.action_toggle_nsfw_only),
+                icon = Icons.Outlined._18UpRating,
+                iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
+                onClick = viewModel::toggleNsfwOnly,
+            ),
+            // KMK <--
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
                 icon = MaterialSymbols.Rounded.FilterList,

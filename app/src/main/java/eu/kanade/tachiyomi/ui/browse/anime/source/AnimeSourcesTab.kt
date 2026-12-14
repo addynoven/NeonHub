@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.ui.browse.anime.source
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined._18UpRating
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +32,7 @@ fun animeSourcesTab(): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<AnimeSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val nsfwOnly by viewModel.nsfwOnly.collectAsStateWithLifecycle()
 
     return TabContent(
         titleRes = AYMR.strings.label_anime_sources,
@@ -39,6 +42,14 @@ fun animeSourcesTab(): TabContent {
                 icon = Icons.Outlined.TravelExplore,
                 onClick = { navigator.push(GlobalAnimeSearchRoute()) },
             ),
+            // KMK -->
+            AppBar.Action(
+                title = stringResource(MR.strings.action_toggle_nsfw_only),
+                icon = Icons.Outlined._18UpRating,
+                iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
+                onClick = viewModel::toggleNsfwOnly,
+            ),
+            // KMK <--
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
                 icon = Icons.Outlined.FilterList,
