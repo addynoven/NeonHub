@@ -83,12 +83,12 @@ class AnimeExtensionsViewModel(
         combine(
             searchQuery.debounce(0.25.seconds),
             nsfwOnly,
-            preferences.showNsfwSource.changes(),
-        ) { query, nsfwOnly, showNsfw ->
+            preferences.hideNsfwSource.changes(),
+        ) { query, nsfwOnly, hideNsfw ->
             val searchPredicate = searchQueryPredicate(query ?: "")
             val predicate: (AnimeExtension) -> Boolean = { extension ->
                 searchPredicate(extension) &&
-                    isNsfwVisible(extension.contentWarning.isNsfw(), showNsfw, nsfwOnly)
+                    isNsfwVisible(extension.contentWarning.isNsfw(), hideNsfw, nsfwOnly)
             }
             predicate
         },

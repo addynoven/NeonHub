@@ -205,8 +205,9 @@ data object SettingsBrowseScreen : SearchableSettings {
                 title = stringResource(MR.strings.pref_category_nsfw_content),
                 preferenceItems = listOf(
                     Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.showNsfwSource,
-                        title = stringResource(MR.strings.pref_show_nsfw_source),
+                        preference = sourcePreferences.hideNsfwSource,
+                        title = stringResource(MR.strings.pref_hide_nsfw_source),
+                        subtitle = stringResource(MR.strings.pref_hide_nsfw_source_summary),
                         onValueChanged = {
                             (context as FragmentActivity).authenticate(
                                 title = context.stringResource(MR.strings.pref_category_nsfw_content),

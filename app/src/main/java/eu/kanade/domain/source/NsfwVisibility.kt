@@ -3,11 +3,12 @@ package eu.kanade.domain.source
 import mihon.domain.extension.model.ContentWarning
 
 /**
- * Komikku-style NSFW toggle: the "show NSFW sources" preference hides 18+ entries from the
- * Sources and Extensions lists, and the "NSFW only" action narrows the lists to 18+ entries.
+ * Komikku-style NSFW switch: the "hide NSFW sources" preference (off by default, so NSFW is shown)
+ * removes 18+ entries from the Sources and Extensions lists, and the "Show only NSFW" action
+ * narrows the lists to 18+ entries.
  */
-fun isNsfwVisible(isNsfw: Boolean, showNsfw: Boolean, nsfwOnly: Boolean): Boolean {
-    if (isNsfw && !showNsfw) return false
+fun isNsfwVisible(isNsfw: Boolean, hideNsfw: Boolean, nsfwOnly: Boolean): Boolean {
+    if (isNsfw && hideNsfw) return false
     return !nsfwOnly || isNsfw
 }
 
