@@ -34,7 +34,6 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<MangaSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val nsfwOnly by viewModel.nsfwOnly.collectAsStateWithLifecycle()
     val filteredState = remember(state, novelsOnly) {
         val kept = mutableListOf<MangaSourceUiModel>()
         var pendingHeader: MangaSourceUiModel.Header? = null
@@ -65,10 +64,10 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
             ),
             // KMK -->
             AppBar.Action(
-                title = stringResource(MR.strings.action_toggle_nsfw_only),
+                title = stringResource(MR.strings.action_hide_nsfw),
                 icon = Icons.Outlined._18UpRating,
-                iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
-                onClick = viewModel::toggleNsfwOnly,
+                iconTint = if (viewModel.hideNsfw) MaterialTheme.colorScheme.error else null,
+                onClick = viewModel::toggleHideNsfw,
             ),
             // KMK <--
             AppBar.Action(

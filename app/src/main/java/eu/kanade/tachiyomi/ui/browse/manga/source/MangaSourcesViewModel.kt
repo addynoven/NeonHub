@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
 import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import logcat.LogPriority
+import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Source
@@ -62,11 +65,10 @@ class MangaSourcesViewModel(
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     // KMK -->
-    val nsfwOnly: StateFlow<Boolean>
-        field = MutableStateFlow(false)
+    val hideNsfw by sourcePreferences.hideNsfwSource.asState(viewModelScope)
 
-    fun toggleNsfwOnly() {
-        nsfwOnly.update { !it }
+    fun toggleHideNsfw() {
+        sourcePreferences.hideNsfwSource.toggle()
     }
     // KMK <--
 
@@ -79,14 +81,13 @@ class MangaSourcesViewModel(
         .let { sources ->
             combine(
                 sources,
-                nsfwOnly,
-                sourcePreferences.hideNsfwSource.changes(),
+                    sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-            ) { list, nsfwOnly, hideNsfw, loadedExtensions ->
+            ) { list, hideNsfw, loadedExtensions ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw, nsfwOnly) }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }
             }
         }
         // KMK <--

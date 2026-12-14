@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import logcat.LogPriority
+import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.Pin
@@ -63,11 +64,10 @@ class AnimeSourcesViewModel(
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     // KMK -->
-    val nsfwOnly: StateFlow<Boolean>
-        field = MutableStateFlow(false)
+    val hideNsfw by sourcePreferences.hideNsfwSource.asState(viewModelScope)
 
-    fun toggleNsfwOnly() {
-        nsfwOnly.update { !it }
+    fun toggleHideNsfw() {
+        sourcePreferences.hideNsfwSource.toggle()
     }
     // KMK <--
 
@@ -80,14 +80,13 @@ class AnimeSourcesViewModel(
         .let { sources ->
             combine(
                 sources,
-                nsfwOnly,
-                sourcePreferences.hideNsfwSource.changes(),
+                    sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-            ) { list, nsfwOnly, hideNsfw, loadedExtensions ->
+            ) { list, hideNsfw, loadedExtensions ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw, nsfwOnly) }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }
             }
         }
         // KMK <--

@@ -423,7 +423,7 @@
     <string name="pref_hide_nsfw_source">Hide NSFW (18+) sources</string>
     <string name="pref_hide_nsfw_source_summary">Hide NSFW sources and extensions from the Sources and Extensions lists</string>
     <string name="parental_controls_info">This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing NSFW (18+) content within the app.</string>
-    <string name="action_toggle_nsfw_only">Show only NSFW</string>
+    <string name="action_hide_nsfw">Hide NSFW (18+)</string>
     <string name="ext_content_warning_nsfw">18+</string>
     <string name="ext_content_warning_mixed_description">Sources from this extension might contain both safe and 18+ content.</string>
     <string name="ext_content_warning_nsfw_description">Sources from this extension are primarily focused on 18+ content.</string>

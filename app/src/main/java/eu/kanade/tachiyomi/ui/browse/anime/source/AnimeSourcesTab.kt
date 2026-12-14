@@ -32,7 +32,6 @@ fun animeSourcesTab(): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<AnimeSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val nsfwOnly by viewModel.nsfwOnly.collectAsStateWithLifecycle()
 
     return TabContent(
         titleRes = AYMR.strings.label_anime_sources,
@@ -44,10 +43,10 @@ fun animeSourcesTab(): TabContent {
             ),
             // KMK -->
             AppBar.Action(
-                title = stringResource(MR.strings.action_toggle_nsfw_only),
+                title = stringResource(MR.strings.action_hide_nsfw),
                 icon = Icons.Outlined._18UpRating,
-                iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
-                onClick = viewModel::toggleNsfwOnly,
+                iconTint = if (viewModel.hideNsfw) MaterialTheme.colorScheme.error else null,
+                onClick = viewModel::toggleHideNsfw,
             ),
             // KMK <--
             AppBar.Action(
