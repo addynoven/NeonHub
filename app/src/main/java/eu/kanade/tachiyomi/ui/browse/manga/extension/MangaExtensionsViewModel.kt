@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.extension
 
+import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -10,6 +11,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.manga.interactor.GetMangaExtensionsByType
 import eu.kanade.domain.source.isNsfw
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
@@ -66,11 +69,10 @@ class MangaExtensionsViewModel(
     private val isRefreshing = MutableStateFlow(false)
 
     // KMK -->
-    val nsfwOnly: StateFlow<Boolean>
-        field = MutableStateFlow(false)
+    val hideNsfw by preferences.hideNsfwSource.asState(viewModelScope)
 
-    fun toggleNsfwOnly() {
-        nsfwOnly.update { !it }
+    fun toggleHideNsfw() {
+        preferences.hideNsfwSource.toggle()
     }
     // KMK <--
 
@@ -82,13 +84,12 @@ class MangaExtensionsViewModel(
     private val items = combine(
         combine(
             searchQuery.debounce(0.25.seconds),
-            nsfwOnly,
             preferences.hideNsfwSource.changes(),
-        ) { query, nsfwOnly, hideNsfw ->
+        ) { query, hideNsfw ->
             val searchPredicate = searchQueryPredicate(query ?: "")
             val predicate: (MangaExtension) -> Boolean = { extension ->
                 searchPredicate(extension) &&
-                    isNsfwVisible(extension.contentWarning.isNsfw(), hideNsfw, nsfwOnly)
+                    isNsfwVisible(extension.contentWarning.isNsfw(), hideNsfw)
             }
             predicate
         },

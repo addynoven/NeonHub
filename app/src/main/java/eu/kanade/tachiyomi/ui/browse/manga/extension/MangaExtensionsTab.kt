@@ -36,7 +36,6 @@ fun mangaExtensionsTab(
 
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
     val state by extensionsViewModel.state.collectAsStateWithLifecycle()
-    val nsfwOnly by extensionsViewModel.nsfwOnly.collectAsStateWithLifecycle()
     val untrustedCount = state.untrustedCount
     var privateExtensionToUninstall by remember { mutableStateOf<MangaExtension.Installed?>(null) }
     var showTrustAllDialog by remember { mutableStateOf(false) }
@@ -57,10 +56,10 @@ fun mangaExtensionsTab(
             // KMK -->
             add(
                 AppBar.Action(
-                    title = stringResource(MR.strings.action_toggle_nsfw_only),
+                    title = stringResource(MR.strings.action_hide_nsfw),
                     icon = Icons.Outlined._18UpRating,
-                    iconTint = if (nsfwOnly) MaterialTheme.colorScheme.error else null,
-                    onClick = extensionsViewModel::toggleNsfwOnly,
+                    iconTint = if (extensionsViewModel.hideNsfw) MaterialTheme.colorScheme.error else null,
+                    onClick = extensionsViewModel::toggleHideNsfw,
                 ),
             )
             // KMK <--
