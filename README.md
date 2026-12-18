@@ -2,9 +2,9 @@
 
 <a href="https://github.com/addynoven/NeonManga/releases/latest">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/icon-dark.png" />
-        <source media="(prefers-color-scheme: light)" srcset="./.github/assets/icon.png" />
-        <img src="./.github/assets/icon.png" alt="Neon Hub logo" title="Neon Hub logo" width="140"/>
+        <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/neon-hub-logo-dark.png" />
+        <source media="(prefers-color-scheme: light)" srcset="./.github/assets/neon-hub-logo-light.png" />
+        <img src="./.github/assets/neon-hub-logo-light.png" alt="Neon Hub logo" title="Neon Hub logo" width="140"/>
     </picture>
 </a>
 
