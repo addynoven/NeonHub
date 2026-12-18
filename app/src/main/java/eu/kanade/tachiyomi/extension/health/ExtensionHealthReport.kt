@@ -107,7 +107,7 @@ object ExtensionHealthReport {
     fun markdown(results: List<ExtensionResult>, meta: ReportMeta): String = buildString {
         appendLine("# Extension health report")
         appendLine()
-        appendLine("- App: Neon Manga ${meta.appVersion}")
+        appendLine("- App: Neon Hub ${meta.appVersion}")
         appendLine("- Android API: ${meta.apiLevel}")
         appendLine("- Generated: ${meta.generatedAt}")
         appendLine("- Extensions tested: ${results.size}")
@@ -172,7 +172,7 @@ object ExtensionHealthReport {
             }
 
     fun issueBody(results: List<ExtensionResult>, meta: ReportMeta, lines: List<String>, omitted: Int): String = buildString {
-        appendLine("Neon Manga ${meta.appVersion}, Android API ${meta.apiLevel}")
+        appendLine("Neon Hub ${meta.appVersion}, Android API ${meta.apiLevel}")
         appendLine()
         appendLine("**Result:** ${countsLine(results)}")
         appendLine()
