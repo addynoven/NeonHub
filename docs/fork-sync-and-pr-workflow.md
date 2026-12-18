@@ -14,7 +14,7 @@ Source of truth for the automation: `.github/workflows/sync-upstream.yml`.
 | Branch | Lives on | Purpose | Who writes to it |
 |---|---|---|---|
 | `master` | fork + upstream | **Pure mirror of upstream `master`.** Never carries fork-only commits. | Only the sync workflow (fast-forward). Never by hand. |
-| `custom` | fork (default branch) | **Our product branch.** Upstream + fork-only commits (Neon Manga branding, fork CI, release signing, docs, fork-only features like novel support). Release APKs are built from here. | Sync workflow (merge of `master`) and merged feature PRs. |
+| `custom` | fork (default branch) | **Our product branch.** Upstream + fork-only commits (Neon Hub branding, fork CI, release signing, docs, fork-only features like novel support). Release APKs are built from here. | Sync workflow (merge of `master`) and merged feature PRs. |
 | `feat/*` | fork | Feature work. | Us. |
 
 Git remotes in a local checkout:
@@ -81,7 +81,7 @@ only **or** meant for upstream, decided by what it was branched from.
 
 `feat/novel-support` sits 7 commits on top of `custom`. A compare against upstream
 `master` (`Animetailapp/Animetail/compare/master...addynoven:feat/novel-support`) shows
-29 commits because it drags along the Neon Manga rebrand, the removed upstream CI
+29 commits because it drags along the Neon Hub rebrand, the removed upstream CI
 workflows, release signing changes and the sync workflow itself. **Do not open that as an
 upstream PR.** Upstream cannot and should not take those.
 

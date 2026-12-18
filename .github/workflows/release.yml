@@ -91,7 +91,7 @@ jobs:
           [ -n "$APKS" ] || { echo "No release APKs found"; exit 1; }
           gh release create "${{ steps.ver.outputs.tag }}" $APKS \
             --target "${{ github.sha }}" \
-            --title "Neon Manga ${{ steps.ver.outputs.name }}" \
+            --title "Neon Hub ${{ steps.ver.outputs.name }}" \
             --generate-notes \
             $( [ -f .github/release-notes.md ] && echo --notes-file .github/release-notes.md ) \
             --latest

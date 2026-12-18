@@ -4,14 +4,14 @@
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/icon-dark.png" />
         <source media="(prefers-color-scheme: light)" srcset="./.github/assets/icon.png" />
-        <img src="./.github/assets/icon.png" alt="Neon Manga logo" title="Neon Manga logo" width="140"/>
+        <img src="./.github/assets/icon.png" alt="Neon Hub logo" title="Neon Hub logo" width="140"/>
     </picture>
 </a>
 
-# Neon Manga
+# Neon Hub
 
-**Read manga and novels, watch anime and series, in one Android app.**
-An easy app for your favourite manga, novels and anime. Pick what you like, and it sets everything up for you.
+**Read manga and novels, watch anime, movies, TV and live TV, in one Android app.**
+An easy app for manga, novels, anime, movies, TV and live TV. Pick what you like, and it sets everything up for you.
 
 <p>
   <a href="https://github.com/addynoven/NeonManga/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2FNeonManga%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
@@ -35,7 +35,7 @@ Not working? Try `app-universal-release.apk` instead. It fits every phone, it is
 
 ## What you get
 
-- **Two modes.** The first time you open the app, pick what you want: manga, novels, anime. **Simple** mode is a clean manga reader with Library, Feed and Browse, and rows like Popular, Latest and Seasonal. **Advanced** mode is everything the app can do. You can switch any time in Settings, and switching never deletes your library.
+- **Two modes.** The first time you open the app, pick what you want: manga, novels, anime, movies, TV, live TV. **Simple** mode is a clean reader and player with Library, Feed and Browse, and rows like Popular, Latest and Seasonal. **Advanced** mode is everything the app can do. You can switch any time in Settings, and switching never deletes your library.
 - **Sources set up for you.** No hunting for websites or extensions. The app installs a working set and quietly switches to the next one if a site is down.
 - **Novels.** Read web novels and light novels right in the app.
 - **Better title pages.** See what to read or watch next, and in what order.

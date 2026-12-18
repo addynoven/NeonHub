@@ -74,9 +74,9 @@
     <string name="special_services">Special Services</string>
     <string name="pref_category_connections">Connections</string>
     <string name="pref_connections_summary">Discord, more to come..</string>
-    <string name="connections_info">Special Services that are unique to Neon Manga and enhance the way you use the app</string>
+    <string name="connections_info">Special Services that are unique to Neon Hub and enhance the way you use the app</string>
     <string name="connections_discord">Discord</string>
-    <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and Neon Manga does not share it anywhere else</string>
+    <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and Neon Hub does not share it anywhere else</string>
     <string name="pref_discord_rpc">Discord Rich Presence</string>
     <string name="show_chapters_titles_title">Show Episodes/Chapters Titles</string>
     <string name="show_chapters_titles_subtitle">Show the title of the episode/chapter you are reading</string>
@@ -210,7 +210,7 @@
 
 
     <string name="channel_app_update">App updates</string>
-    <string name="notification_app_update_title">Neon Manga %1$s is available</string>
+    <string name="notification_app_update_title">Neon Hub %1$s is available</string>
     <string name="notification_app_update_text">Tap to see what\'s new and install it.</string>
     <string name="pref_background_update_check">Check for app updates in the background</string>
     <string name="pref_background_update_check_summary">Once a day, notify when a new version is out</string>
@@ -578,7 +578,7 @@
     <string name="live_refresh_failed">Could not load: %1$s</string>
     <string name="label_novels">Novels</string>
     <!-- Onboarding modes -->
-    <string name="onboarding_mode_heading">How do you want to use Neon Manga?</string>
+    <string name="onboarding_mode_heading">How do you want to use Neon Hub?</string>
     <string name="onboarding_mode_advanced_title">Standard</string>
     <string name="onboarding_mode_advanced_description">Every setting and screen, for people who like control.</string>
     <string name="onboarding_mode_simple_title">Simple</string>

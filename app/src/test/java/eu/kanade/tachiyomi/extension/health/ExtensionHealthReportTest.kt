@@ -89,7 +89,7 @@ class ExtensionHealthReportTest {
     @Test
     fun `markdown lists the problems and not the working ones`() {
         val md = ExtensionHealthReport.markdown(sample, meta)
-        assertTrue(md.contains("Neon Manga 1.2.3"))
+        assertTrue(md.contains("Neon Hub 1.2.3"))
         assertTrue(md.contains("Android API: 34"))
         assertTrue(md.contains("| Bad |"))
         assertTrue(md.contains("| Slow |"))

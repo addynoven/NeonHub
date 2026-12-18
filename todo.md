@@ -1,4 +1,4 @@
-# Neon Manga — TODO / Batch Work Queue
+# Neon Hub — TODO / Batch Work Queue
 
 > **How we work here:** items pile up in this file first, then we implement them **as one batch**,
 > build **once**, install on the test device **once**, and test everything in a single session.
@@ -38,9 +38,9 @@ Status legend: 📋 Planned · 🚧 In progress · ✅ Verified on device · ❌
 
 ---
 
-## Platform & New Media Queue (`Neon Manga`)
+## Platform & New Media Queue (`Neon Hub`)
 
-> **Goal:** Turn Neon Manga into a modular platform where users control every media mode (Manga / Anime / Live TV / Audio) from Settings, and third-party devs can build extensions for any of them. Each item below gets its own sub-branch off `custom`.
+> **Goal:** Turn Neon Hub into a modular platform where users control every media mode (Manga / Anime / Live TV / Audio) from Settings, and third-party devs can build extensions for any of them. Each item below gets its own sub-branch off `custom`.
 
 | ID | Title | Area | Branch | Default | Status |
 |---|---|---|---|---|---|
