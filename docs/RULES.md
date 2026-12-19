@@ -9,7 +9,7 @@ Shipped features: `docs/feature-decisions.md`. Backlog: `todo.md`.
 "Neon Hub": a personal, solo-maintained fork `addynoven/NeonHub` of
 `Animetailapp/Animetail` (an Aniyomi/Mihon derivative). Reads manga, watches anime, reads
 novels (LNReader JS plugins), with TachiyomiSY / Komikku / J2K features ported in.
-Package `com.neonmanga.app`. Architecture and build commands are in `CLAUDE.md`.
+Package `com.neonhub.app`. Architecture and build commands are in `CLAUDE.md`.
 
 ## 2. Remotes and branches
 

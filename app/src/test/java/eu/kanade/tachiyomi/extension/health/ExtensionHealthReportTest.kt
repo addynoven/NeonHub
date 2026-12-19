@@ -46,7 +46,7 @@ class ExtensionHealthReportTest {
 
     @Test
     fun `error text loses url queries and local paths`() {
-        val e = "HTTP 500 for https://site.example/api/list?token=SECRET&page=1 reading /data/user/0/com.neonmanga.app/files/x.json"
+        val e = "HTTP 500 for https://site.example/api/list?token=SECRET&page=1 reading /data/user/0/com.neonhub.app/files/x.json"
         val clean = ExtensionHealthReport.sanitizeError(e)!!
         assertFalse(clean.contains("SECRET"))
         assertFalse(clean.contains("/data/user"))

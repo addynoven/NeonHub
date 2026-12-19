@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ext_ui_lib as lib  # noqa: E402
 
 SERIAL = "127.0.0.1:5556"
-PKG = "com.neonmanga.app.dev"
+PKG = "com.neonhub.app.dev"
 MAIN = f"{PKG}/eu.kanade.tachiyomi.ui.main.MainActivity"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE_JSON = "/home/neon/vault/ext-site-check.json"

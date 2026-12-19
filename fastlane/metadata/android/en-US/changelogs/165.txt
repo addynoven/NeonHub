@@ -1,0 +1,1 @@
+Neon Hub is now a new app id (com.neonhub.app). The old Neon Manga install stays separate and does not update into it. In the old app go to Settings, Data and storage, Create backup, then restore it in Neon Hub and uninstall the old app.

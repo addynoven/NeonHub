@@ -10,11 +10,11 @@
 # --limit N   only the first N extensions per kind (shortlist run).   --reset  forget earlier results.
 # --build     build and install the debug APK first (scripts/dev-install.sh, safe-build).
 # --pull-only skip the run, just pull the JSON and rewrite the board.
-# Never uses adb root. Package com.neonmanga.app.dev on 127.0.0.1:5556.
+# Never uses adb root. Package com.neonhub.app.dev on 127.0.0.1:5556.
 set -uo pipefail
 
 SERIAL="127.0.0.1:5556"
-PKG="com.neonmanga.app.dev"
+PKG="com.neonhub.app.dev"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MODE=all CONC=8 KINDS="manga,anime,movies,novels" LIMIT=0 ONLY="" RESET=0 BUILD=0 PULL_ONLY=0
 OUT="/home/neon/vault/Extension Health.md"
