@@ -33,6 +33,15 @@ Not working? Try `app-universal-release.apk` instead. It fits every phone, it is
 
 **Updating:** download the newest release and install it over the old one. Your library stays.
 
+## Installing
+
+Android may show a Google Play Protect warning such as "Harmful app blocked" or "App not installed as app isn't certified". This happens to many apps you download outside the Play Store, because Play Protect has not seen the app on many phones yet. It does not mean anything is wrong with the file.
+
+- Tap **More details**, then **Install anyway**.
+- If there is no such button: open **Play Store > your profile picture > Play Protect > Settings (gear)**, turn off **Scan apps with Play Protect**, install Neon Hub, then turn it back on.
+
+Why does the app ask to install apps? Only so you can add and update sources (extensions) from inside the app, and to update Neon Hub itself. Every install always shows Android's own install screen first, the app never installs anything on its own.
+
 ## What you get
 
 - **Two modes.** The first time you open the app, pick what you want: manga, novels, anime, movies, TV, live TV. **Simple** mode is a clean reader and player with Library, Feed and Browse, and rows like Popular, Latest and Seasonal. **Advanced** mode is everything the app can do. You can switch any time in Settings, and switching never deletes your library.

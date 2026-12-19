@@ -97,11 +97,6 @@ class PackageInstallerInstallerManga(private val service: Service) : InstallerMa
             if (!pkgName.isNullOrEmpty()) {
                 installParams.setAppPackageName(pkgName)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !pkgName.isNullOrEmpty()) {
-                installParams.setRequireUserAction(
-                    PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED,
-                )
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 installParams.setPackageSource(PackageInstaller.PACKAGE_SOURCE_STORE)
             }
