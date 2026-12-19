@@ -17,7 +17,7 @@ const val RICH_PRESENCE_TAG = "discord_rpc"
 const val RICH_PRESENCE_APPLICATION_ID = "1173423931865170070"
 
 const val DOWNLOAD_BUTTON_LABEL = "Download"
-const val DOWNLOAD_BUTTON_URL = "https://github.com/addynoven/NeonManga/releases"
+const val DOWNLOAD_BUTTON_URL = "https://github.com/addynoven/NeonHub/releases"
 
 data class PlayerData(
     val incognitoMode: Boolean = false,

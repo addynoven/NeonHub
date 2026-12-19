@@ -14,7 +14,7 @@ import java.time.Instant
 /** Writes the report files into the app's cache and hands them to the share sheet or the browser. */
 object ExtensionHealthReportFiles {
 
-    const val REPO = "addynoven/NeonManga"
+    const val REPO = "addynoven/NeonHub"
     private const val MD_NAME = "ext-health-report.md"
     private const val JSON_NAME = "ext-health-report.json"
 

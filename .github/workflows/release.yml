@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.repository == 'addynoven/NeonManga'
+    if: github.repository == 'addynoven/NeonHub'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

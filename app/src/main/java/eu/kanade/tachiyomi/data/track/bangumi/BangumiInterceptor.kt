@@ -37,7 +37,7 @@ class BangumiInterceptor(
         return originalRequest.newBuilder()
             .header(
                 "User-Agent",
-                "addynoven/NeonManga/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/addynoven/NeonManga)",
+                "addynoven/NeonHub/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/addynoven/NeonHub)",
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()

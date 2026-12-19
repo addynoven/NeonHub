@@ -6,7 +6,7 @@ Shipped features: `docs/feature-decisions.md`. Backlog: `todo.md`.
 
 ## 1. What this project is
 
-"Neon Hub": a personal, solo-maintained fork `addynoven/NeonManga` of
+"Neon Hub": a personal, solo-maintained fork `addynoven/NeonHub` of
 `Animetailapp/Animetail` (an Aniyomi/Mihon derivative). Reads manga, watches anime, reads
 novels (LNReader JS plugins), with TachiyomiSY / Komikku / J2K features ported in.
 Package `com.neonmanga.app`. Architecture and build commands are in `CLAUDE.md`.
@@ -16,7 +16,7 @@ Package `com.neonmanga.app`. Architecture and build commands are in `CLAUDE.md`.
 | Name | Meaning |
 |---|---|
 | remote `origin` | `Animetailapp/Animetail` (upstream) |
-| remote `fork` | `addynoven/NeonManga` (ours) |
+| remote `fork` | `addynoven/NeonHub` (ours) |
 | `master` | Mirror of upstream. **Never commit or push to it.** Only the sync workflow touches it (`--ff-only`). |
 | `custom` | **Our product branch and the fork's default.** Upstream + fork-only work. Releases are built from it. |
 | `feat/*` | Optional short-lived work branches. |
@@ -96,7 +96,7 @@ the same spot; keep both blocks. Verify with `xmllint --noout`.
 git fetch origin fork
 git rev-list --left-right --count origin/master...fork/master   # expect 0 0
 git rev-list --left-right --count origin/master...fork/custom   # left = behind upstream (aim 0), right = our commits
-gh run list -R addynoven/NeonManga --limit 5
+gh run list -R addynoven/NeonHub --limit 5
 ```
 
 ## 6. Current state (update when it changes)
