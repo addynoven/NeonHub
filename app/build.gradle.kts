@@ -26,10 +26,10 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "com.neonmanga.app"
+        applicationId = "com.neonhub.app"
 
-        versionCode = 164
-        versionName = "0.22.17.0"
+        versionCode = 165
+        versionName = "0.22.18.0"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")

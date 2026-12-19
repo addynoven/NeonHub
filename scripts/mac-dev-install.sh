@@ -23,7 +23,7 @@ set -uo pipefail
 MAC="${MAC_HOST:-neon@macbook-air}"
 MAC_ADB="/opt/homebrew/share/android-commandlinetools/platform-tools/adb"
 MAC_APKSIGNER="/opt/homebrew/share/android-commandlinetools/build-tools/37.0.0/apksigner"
-PKG="com.neonmanga.app.dev"
+PKG="com.neonhub.app.dev"
 APK_REL="app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
 TASK=":app:assembleDebug"
 NO_BUILD=0
