@@ -1,0 +1,3 @@
+Install-permission hardening to reduce Google Play Protect warnings.
+Removed: silent (no-prompt) extension updates, the Shizuku installer, all-files storage access and the microphone permission.
+Extensions and app updates still install through Android's normal install screen.

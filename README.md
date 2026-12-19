@@ -23,6 +23,26 @@ An easy app for manga, novels, anime, movies, TV and live TV. Pick what you like
 
 </div>
 
+## Install
+
+- **GitHub Releases:** <https://github.com/addynoven/NeonManga/releases/latest>. Pick `app-arm64-v8a-release.apk` for almost every phone.
+- **Obtainium** (gets you updates automatically, installs straight from the GitHub releases): on your phone tap [obtainium://add/https://github.com/addynoven/NeonManga](obtainium://add/https://github.com/addynoven/NeonManga), or open Obtainium, tap **Add App** and paste `https://github.com/addynoven/NeonManga`. Then open the app's options and set:
+  - **Version regex** (under *Version*): `\d+(\.\d+)+`. Release tags look like `v0.22.17.0-custom` but the installed version is `0.22.17.0`; this trims the tag so Obtainium does not show a permanent update.
+  - **Filter links by regex** (under *APK selection*): `arm64-v8a`. This picks `app-arm64-v8a-release.apk` and skips the huge universal APK. Use `universal` instead if your phone is not arm64.
+
+  See [Obtainium: how apps are tracked](https://wiki.obtainium.imranr.dev/app_tracking/).
+
+**Verify your download.** Each APK has a `.sha256` file next to it on the release page. Compare it with your download:
+
+```
+sha256sum app-arm64-v8a-release.apk     # Linux / Termux
+cat app-arm64-v8a-release.apk.sha256    # the value to match
+```
+
+The two hashes must be identical. The APK is signed with a certificate whose SHA-256 fingerprint is `1dc8e688aad1288413c2ab19fbbf673a1ebd5e0d80acbe614c0749c1babe7fab` (check with `apksigner verify --print-certs`, or the app info in Obtainium).
+
+**Google Play Protect.** Android may show "Harmful app blocked" or "App not installed as app isn't certified" for apps installed outside the Play Store. Play Protect scans apps on the phone and judges them by reputation, so a new app gets flagged often. It is not a verdict on the file. Tap **More details**, then **Install anyway**. If there is no such button, turn off **Play Store > profile picture > Play Protect > Settings > Scan apps with Play Protect**, install, then turn it back on. More detail: [docs/play-protect.md](docs/play-protect.md).
+
 ## Download
 
 1. Open the **[latest release](https://github.com/addynoven/NeonManga/releases/latest)**.
