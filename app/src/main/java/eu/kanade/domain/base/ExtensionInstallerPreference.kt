@@ -3,7 +3,6 @@ package eu.kanade.domain.base
 import android.content.Context
 import eu.kanade.domain.base.BasePreferences.ExtensionInstaller
 import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
-import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import kotlinx.coroutines.CoroutineScope
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -18,7 +17,8 @@ class ExtensionInstallerPreference(
 
     override fun key() = "extension_installer"
 
-    val entries get() = ExtensionInstaller.entries.run {
+    // The Shizuku (silent install) option is not offered: see docs/play-protect.md
+    val entries get() = ExtensionInstaller.entries.filter { it != ExtensionInstaller.SHIZUKU }.run {
         if (context.hasMiuiPackageInstaller) {
             filter { it != ExtensionInstaller.PACKAGEINSTALLER }
         } else {
@@ -38,9 +38,7 @@ class ExtensionInstallerPreference(
                 if (context.hasMiuiPackageInstaller) return ExtensionInstaller.LEGACY
             }
 
-            ExtensionInstaller.SHIZUKU -> {
-                if (!context.isShizukuInstalled) return defaultValue()
-            }
+            ExtensionInstaller.SHIZUKU -> return defaultValue()
 
             else -> {}
         }
