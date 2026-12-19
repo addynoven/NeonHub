@@ -99,8 +99,8 @@ class ExtensionHealthReportTest {
 
     @Test
     fun `issue url is a new-issue link with the label, title and body`() {
-        val url = ExtensionHealthReport.issueUrl("addynoven/NeonManga", sample, meta)
-        assertTrue(url.startsWith("https://github.com/addynoven/NeonManga/issues/new?"))
+        val url = ExtensionHealthReport.issueUrl("addynoven/NeonHub", sample, meta)
+        assertTrue(url.startsWith("https://github.com/addynoven/NeonHub/issues/new?"))
         assertTrue(url.contains("labels=extension-health"))
         val body = URLDecoder.decode(url.substringAfter("&body="), "UTF-8")
         assertTrue(body.contains("[Broken] Bad 1.0 (pkg.Bad) at popular: HTTP error 404"))
@@ -111,7 +111,7 @@ class ExtensionHealthReportTest {
     @Test
     fun `issue url is cut to the limit and says how many were left out`() {
         val many = (1..400).map { result("Extension number $it", Health.BROKEN, "popular", "HTTP error 503 service unavailable somewhere") }
-        val url = ExtensionHealthReport.issueUrl("addynoven/NeonManga", many, meta, maxLength = 4000)
+        val url = ExtensionHealthReport.issueUrl("addynoven/NeonHub", many, meta, maxLength = 4000)
         assertTrue(url.length <= 4000, "length ${url.length}")
         val body = URLDecoder.decode(url.substringAfter("&body="), "UTF-8")
         assertTrue(Regex("and (\\d+) more, see the attached file").containsMatchIn(body))
@@ -121,7 +121,7 @@ class ExtensionHealthReportTest {
 
     @Test
     fun `a short list is not cut`() {
-        val url = ExtensionHealthReport.issueUrl("addynoven/NeonManga", sample, meta)
+        val url = ExtensionHealthReport.issueUrl("addynoven/NeonHub", sample, meta)
         assertTrue(url.length <= ExtensionHealthReport.MAX_URL_LENGTH)
         assertFalse(URLDecoder.decode(url, "UTF-8").contains("more, see the attached file"))
     }

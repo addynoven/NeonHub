@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/addynoven/NeonManga/releases/latest">
+<a href="https://github.com/addynoven/NeonHub/releases/latest">
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/neon-hub-logo-dark.png" />
         <source media="(prefers-color-scheme: light)" srcset="./.github/assets/neon-hub-logo-light.png" />
@@ -14,19 +14,19 @@
 An easy app for manga, novels, anime, movies, TV and live TV. Pick what you like, and it sets everything up for you.
 
 <p>
-  <a href="https://github.com/addynoven/NeonManga/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2FNeonManga%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
-  <a href="https://github.com/addynoven/NeonManga/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/addynoven/NeonManga?style=for-the-badge&label=latest" /></a>
+  <a href="https://github.com/addynoven/NeonHub/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2FNeonHub%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
+  <a href="https://github.com/addynoven/NeonHub/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/addynoven/NeonHub?style=for-the-badge&label=latest" /></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
 </p>
 
-[**⬇ Download the app**](https://github.com/addynoven/NeonManga/releases/latest) · [Report a problem](https://github.com/addynoven/NeonManga/issues)
+[**⬇ Download the app**](https://github.com/addynoven/NeonHub/releases/latest) · [Report a problem](https://github.com/addynoven/NeonHub/issues)
 
 </div>
 
 ## Install
 
-- **GitHub Releases:** <https://github.com/addynoven/NeonManga/releases/latest>. Pick `app-arm64-v8a-release.apk` for almost every phone.
-- **Obtainium** (gets you updates automatically, installs straight from the GitHub releases): on your phone tap [obtainium://add/https://github.com/addynoven/NeonManga](obtainium://add/https://github.com/addynoven/NeonManga), or open Obtainium, tap **Add App** and paste `https://github.com/addynoven/NeonManga`. Then open the app's options and set:
+- **GitHub Releases:** <https://github.com/addynoven/NeonHub/releases/latest>. Pick `app-arm64-v8a-release.apk` for almost every phone.
+- **Obtainium** (gets you updates automatically, installs straight from the GitHub releases): on your phone tap [obtainium://add/https://github.com/addynoven/NeonHub](obtainium://add/https://github.com/addynoven/NeonHub), or open Obtainium, tap **Add App** and paste `https://github.com/addynoven/NeonHub`. Then open the app's options and set:
   - **Version regex** (under *Version*): `\d+(\.\d+)+`. Release tags look like `v0.22.17.0-custom` but the installed version is `0.22.17.0`; this trims the tag so Obtainium does not show a permanent update.
   - **Filter links by regex** (under *APK selection*): `arm64-v8a`. This picks `app-arm64-v8a-release.apk` and skips the huge universal APK. Use `universal` instead if your phone is not arm64.
 
@@ -45,7 +45,7 @@ The two hashes must be identical. The APK is signed with a certificate whose SHA
 
 ## Download
 
-1. Open the **[latest release](https://github.com/addynoven/NeonManga/releases/latest)**.
+1. Open the **[latest release](https://github.com/addynoven/NeonHub/releases/latest)**.
 2. Scroll to **Assets** and tap **`app-arm64-v8a-release.apk`**. This is the right one for almost every phone.
 3. Open the downloaded file and tap **Install**. Android may ask you to allow installs from your browser, just allow it.
 
@@ -86,7 +86,7 @@ The app comes with no content of its own. Sources are provided by third parties.
 
 ## Something broken or missing?
 
-[Open an issue](https://github.com/addynoven/NeonManga/issues) and tell us what happened and which phone you have. Screenshots help a lot.
+[Open an issue](https://github.com/addynoven/NeonHub/issues) and tell us what happened and which phone you have. Screenshots help a lot.
 
 ## Credits
 

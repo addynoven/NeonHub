@@ -272,7 +272,7 @@ class SimklApi internal constructor(
         private const val REDIRECT_URL = "animetail://simkl-auth"
         const val APP_NAME = "neonmanga"
         val APP_VERSION: String = BuildConfig.VERSION_NAME
-        val USER_AGENT = "NeonManga/${BuildConfig.VERSION_NAME}"
+        val USER_AGENT = "NeonHub/${BuildConfig.VERSION_NAME}"
 
         fun authUrl(codeChallenge: String, state: String): Uri {
             return LOGIN_URL.toUri().buildUpon()

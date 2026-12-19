@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sync:
-    if: github.repository == 'addynoven/NeonManga'
+    if: github.repository == 'addynoven/NeonHub'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

@@ -19,7 +19,7 @@ env:
 
 jobs:
   badge:
-    if: github.repository == 'addynoven/NeonManga'
+    if: github.repository == 'addynoven/NeonHub'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
