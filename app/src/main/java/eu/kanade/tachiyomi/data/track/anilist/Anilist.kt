@@ -383,6 +383,9 @@ class Anilist(
         return track
     }
 
+    /** For the list import. */
+    internal suspend fun postListQuery(body: String): String = api.postListQuery(body)
+
     override suspend fun updateUserConfig() {
         val currentUser = api.getCurrentUser()
         scorePreference.set(currentUser.scoreFormat)

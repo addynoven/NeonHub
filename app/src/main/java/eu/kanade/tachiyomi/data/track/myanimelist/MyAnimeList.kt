@@ -270,6 +270,9 @@ class MyAnimeList(
         saveDisplayUsername(username)
     }
 
+    /** For the list import. */
+    internal suspend fun getListPage(url: String): String = api.getListPage(url)
+
     override fun logout() {
         super.logout()
         trackPreferences.trackToken(this).delete()

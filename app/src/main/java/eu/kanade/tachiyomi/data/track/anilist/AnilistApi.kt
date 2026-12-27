@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import eu.kanade.tachiyomi.network.awaitSuccess
 import android.net.Uri
 import androidx.core.net.toUri
 import com.apollographql.apollo.ApolloClient
@@ -216,6 +220,15 @@ class AnilistApi(
                 }
             }
             ?: throw Exception("Failed to delete anime")
+    }
+
+    /** A raw GraphQL request as the signed-in user, for the list import. */
+    suspend fun postListQuery(body: String): String {
+        val request = Request.Builder()
+            .url("https://graphql.anilist.co")
+            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        return authClient.newCall(request).awaitSuccess().use { it.body.string() }
     }
 
     suspend fun search(search: String): List<MangaTrackSearch> {
