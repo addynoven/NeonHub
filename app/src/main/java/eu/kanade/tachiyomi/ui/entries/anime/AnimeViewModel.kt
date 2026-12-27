@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
@@ -312,10 +313,9 @@ class AnimeViewModel(
                 .collectLatest { (animeAndEpisodesAndSeasons, downloadedOnly) ->
                     val (anime, baseEpisodes, seasons) = animeAndEpisodesAndSeasons
                     val mergedIds = MergedEntryStore.getMergedIds(context, isManga = false, primaryId = anime.id)
-                    val episodes = if (mergedIds.isEmpty()) {
-                        baseEpisodes
-                    } else {
-                        baseEpisodes + mergedIds.flatMap { id -> getEpisodesByAnimeId.await(id) }
+                    mergedOwners = mergedIds.associateWith { getAnimeAndEpisodesAndSeasons.awaitAnime(it) }
+                    val episodes = MergedChapters.loadEpisodes(anime.id, baseEpisodes, mergedIds) {
+                        getEpisodesByAnimeId.await(it)
                     }
                     // Preserve any cast we previously fetched and cached in memory so the UI
                     // doesn't flash when the DB flow emits an anime without cast.
@@ -887,9 +887,14 @@ class AnimeViewModel(
         }
     }
 
-    private fun List<Episode>.toEpisodeListItems(anime: Anime): List<EpisodeList.Item> {
-        val isLocal = anime.isLocal()
+    /** The entries merged into this one, by id. Their episodes are downloaded and deleted as their own. */
+    @Volatile
+    private var mergedOwners: Map<Long, Anime> = emptyMap()
+
+    private fun List<Episode>.toEpisodeListItems(entry: Anime): List<EpisodeList.Item> {
         return map { episode ->
+            val anime = mergedOwners[episode.animeId] ?: entry
+            val isLocal = anime.isLocal()
             val activeDownload = if (isLocal) {
                 null
             } else {
@@ -1295,7 +1300,8 @@ class AnimeViewModel(
         video: Video? = null,
     ) {
         val anime = successState?.anime ?: return
-        downloadManager.downloadEpisodes(anime, episodes, true, alt, video)
+        episodes.groupBy { mergedOwners[it.animeId] ?: anime }
+            .forEach { (owner, own) -> downloadManager.downloadEpisodes(owner, own, true, alt, video) }
         toggleAllSelection(false)
     }
 
@@ -1349,11 +1355,14 @@ class AnimeViewModel(
         viewModelScope.launchNonCancellable {
             try {
                 successState?.let { state ->
-                    downloadManager.deleteEpisodes(
-                        episodes,
-                        state.anime,
-                        state.source,
-                    )
+                    episodes.groupBy { mergedOwners[it.animeId] ?: state.anime }.forEach { (owner, own) ->
+                        val source = if (owner.id == state.anime.id) {
+                            state.source
+                        } else {
+                            sourceManager.getOrStub(owner.source)
+                        }
+                        downloadManager.deleteEpisodes(own, owner, source)
+                    }
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)

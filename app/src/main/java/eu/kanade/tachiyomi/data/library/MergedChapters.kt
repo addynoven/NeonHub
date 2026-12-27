@@ -1,9 +1,10 @@
 package eu.kanade.tachiyomi.data.library
 
 import tachiyomi.domain.items.chapter.model.Chapter
+import tachiyomi.domain.items.episode.model.Episode
 
 /*
- * One chapter list for merged manga entries.
+ * One chapter list for merged entries.
  * dedupeByPriority is adapted from Komikku's GetMergedChaptersByMangaId
  * (https://github.com/komikku-app/komikku, Apache-2.0).
  */
@@ -25,32 +26,52 @@ object MergedChapters {
      * Keeps one chapter per number, taken from the earliest entry in [priority] that has it. Extra chapters
      * slot in after their neighbours, and [Chapter.sourceOrder] is renumbered to match.
      */
-    fun dedupeByPriority(chapters: List<Chapter>, priority: List<Long>): List<Chapter> {
-        val result = mutableListOf<Chapter>()
-        chapters.groupBy { it.mangaId }
+    fun dedupeByPriority(chapters: List<Chapter>, priority: List<Long>): List<Chapter> =
+        dedupe(chapters, priority, { it.mangaId }, { it.chapterNumber }, { it.sourceOrder })
+            .mapIndexed { i, chapter -> chapter.copy(sourceOrder = i.toLong()) }
+
+    /** The same for the episodes of merged video entries. */
+    suspend fun loadEpisodes(
+        primaryId: Long,
+        primaryEpisodes: List<Episode>,
+        mergedIds: List<Long>,
+        episodesOf: suspend (Long) -> List<Episode>,
+    ): List<Episode> {
+        if (mergedIds.isEmpty()) return primaryEpisodes
+        val all = primaryEpisodes + mergedIds.flatMap { episodesOf(it) }
+        return dedupe(all, listOf(primaryId) + mergedIds, { it.animeId }, { it.episodeNumber }, { it.sourceOrder })
+            .mapIndexed { i, episode -> episode.copy(sourceOrder = i.toLong()) }
+    }
+
+    /** A negative number means the number couldn't be read; those items are never treated as duplicates. */
+    private fun <T> dedupe(
+        items: List<T>,
+        priority: List<Long>,
+        owner: (T) -> Long,
+        number: (T) -> Double,
+        order: (T) -> Long,
+    ): List<T> {
+        val result = mutableListOf<T>()
+        items.groupBy(owner)
             .entries
-            .sortedBy { (mangaId) -> priority.indexOf(mangaId).takeIf { it >= 0 } ?: Int.MAX_VALUE }
-            .forEach { (_, ownChapters) ->
+            .sortedBy { (id) -> priority.indexOf(id).takeIf { it >= 0 } ?: Int.MAX_VALUE }
+            .forEach { (id, own) ->
                 var index = -1
-                ownChapters.sortedBy { it.sourceOrder }.forEach { chapter ->
-                    val existing = if (chapter.isRecognizedNumber) {
-                        result.indexOfFirst {
-                            it.isRecognizedNumber &&
-                                it.chapterNumber == chapter.chapterNumber &&
-                                // several chapters with one number from the same entry are all kept
-                                it.mangaId != chapter.mangaId
-                        }
+                own.sortedBy(order).forEach { item ->
+                    val existing = if (number(item) >= 0) {
+                        // several items with one number from the same entry are all kept
+                        result.indexOfFirst { number(it) == number(item) && owner(it) != id }
                     } else {
                         -1
                     }
                     if (existing == -1) {
-                        result.add(index + 1, chapter)
+                        result.add(index + 1, item)
                         index += 1
                     } else {
                         index = existing
                     }
                 }
             }
-        return result.mapIndexed { i, chapter -> chapter.copy(sourceOrder = i.toLong()) }
+        return result
     }
 }

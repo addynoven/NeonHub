@@ -41,6 +41,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import eu.kanade.tachiyomi.data.library.MergedChapters
+import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import neonmanga.feature.mpvfiles.MpvConfig
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
@@ -489,8 +491,8 @@ class PlayerViewModel(
     }
 
     fun isEpisodeOnline(): Boolean? {
-        val anime = currentAnime.value ?: return null
         val episode = currentEpisode.value ?: return null
+        val anime = ownerOf(episode.anime_id) ?: return null
         val source = currentSource.value ?: return null
         return source is AnimeHttpSource &&
             !EpisodeLoader.isDownload(
@@ -502,6 +504,17 @@ class PlayerViewModel(
 
     fun updateIsLoadingEpisode(value: Boolean) {
         _isLoadingEpisode.update { _ -> value }
+    }
+
+    private val owners = java.util.concurrent.ConcurrentHashMap<Long, Anime>()
+
+    /** The entry an episode belongs to: the open one, or one merged into it. */
+    private fun ownerOf(episodeAnimeId: Long?): Anime? {
+        val open = currentAnime.value ?: return null
+        if (episodeAnimeId == null || episodeAnimeId == open.id) return open
+        return owners[episodeAnimeId]
+            ?: runBlocking { getAnime.await(episodeAnimeId) }?.also { owners[episodeAnimeId] = it }
+            ?: open
     }
 
     private fun updateEpisodeList(episodeList: List<Episode>) {
@@ -1430,8 +1443,8 @@ class PlayerViewModel(
                             it.name,
                             it.scanlator,
                             it.url,
-                            anime.title,
-                            anime.source,
+                            ownerOf(it.anime_id)!!.title,
+                            ownerOf(it.anime_id)!!.source,
                         )
                     ) ||
                 (
@@ -1440,8 +1453,8 @@ class PlayerViewModel(
                             it.name,
                             it.scanlator,
                             it.url,
-                            anime.title,
-                            anime.source,
+                            ownerOf(it.anime_id)!!.title,
+                            ownerOf(it.anime_id)!!.source,
                         )
                     ) ||
                 (
@@ -1562,7 +1575,8 @@ class PlayerViewModel(
                 updateEpisodeList(initEpisodeList(anime))
 
                 val episode = currentPlaylist.value.first { it.id == episodeId }
-                val source = sourceManager.getOrStub(anime.source)
+                val owner = ownerOf(episode.anime_id)!!
+                val source = sourceManager.getOrStub(owner.source)
 
                 _currentEpisode.update { _ -> episode }
                 _currentSource.update { _ -> source }
@@ -1597,7 +1611,7 @@ class PlayerViewModel(
                     }
                     qualityIndex = Pair(hostIndex, vidIndex)
                 } else {
-                    EpisodeLoader.getHosters(context, currentEp.toDomainEpisode()!!, anime, source)
+                    EpisodeLoader.getHosters(context, currentEp.toDomainEpisode()!!, owner, source)
                         .takeIf { it.isNotEmpty() }
                         ?.also { currentHosterList = it }
                         ?: run {
@@ -1701,13 +1715,21 @@ class PlayerViewModel(
     }
 
     private fun initEpisodeList(anime: Anime): List<Episode> {
-        val episodes = runBlocking { getEpisodesByAnimeId.await(anime.id) }
+        val episodes = runBlocking {
+            MergedChapters.loadEpisodes(
+                primaryId = anime.id,
+                primaryEpisodes = getEpisodesByAnimeId.await(anime.id),
+                mergedIds = MergedEntryStore.getMergedIds(context, isManga = false, primaryId = anime.id),
+            ) { getEpisodesByAnimeId.await(it) }
+        }
 
         return episodes
             .sortedWith(getEpisodeSort(anime, sortDescending = false))
             .run {
                 if (basePreferences.downloadedOnly.get()) {
-                    filterDownloadedEpisodes(anime, downloadCache)
+                    groupBy { it.animeId }
+                        .flatMap { (id, own) -> own.filterDownloadedEpisodes(ownerOf(id)!!, downloadCache) }
+                        .sortedWith(getEpisodeSort(anime, sortDescending = false))
                 } else {
                     this
                 }
@@ -2243,7 +2265,7 @@ class PlayerViewModel(
     // Videos sent with the hosters only get new links by fetching the episode's hosters again.
     private suspend fun refetchedHoster(source: AnimeSource, hoster: Hoster): Hoster? {
         val episode = currentEpisode.value?.toDomainEpisode() ?: return null
-        val anime = currentAnime.value ?: return null
+        val anime = ownerOf(episode.animeId) ?: return null
         return EpisodeLoader.getHosters(context, episode, anime, source, useCache = false)
             .firstOrNull { it.hosterName == hoster.hosterName }
     }
@@ -2296,7 +2318,7 @@ class PlayerViewModel(
     // list is started.
     private fun reloadHosters(useCache: Boolean) {
         val episode = currentEpisode.value?.toDomainEpisode() ?: return
-        val anime = currentAnime.value ?: return
+        val anime = ownerOf(episode.animeId) ?: return
         val source = currentSource.value ?: return
         val keepPlayback = currentVideo.value != null && !isLoadingEpisode.value
         selectionToRestore = if (keepPlayback) selectedVideo() else null
@@ -2354,8 +2376,8 @@ class PlayerViewModel(
      * downloader pick one.
      */
     fun onVideoDownloadClicked(hosterIndex: Int, videoIndex: Int) {
-        val anime = currentAnime.value ?: return
         val episode = currentEpisode.value?.toDomainEpisode() ?: return
+        val anime = ownerOf(episode.animeId) ?: return
         val video = (_hosterState.value.getOrNull(hosterIndex) as? HosterState.Ready)
             ?.videoList?.getOrNull(videoIndex)
             ?: return
@@ -2424,7 +2446,7 @@ class PlayerViewModel(
 
     private suspend fun playDownloadedVideo() {
         val episode = currentEpisode.value?.toDomainEpisode() ?: return
-        val anime = currentAnime.value ?: return
+        val anime = ownerOf(episode.animeId) ?: return
         val source = currentSource.value ?: return
         val hosters = EpisodeLoader.getHosters(context, episode, anime, source)
         if (hosters.isEmpty()) return
@@ -2512,10 +2534,11 @@ class PlayerViewModel(
         videoBeforeManualPick = null
         // Segments listed for the episode being left aren't needed anymore.
         VideoCacheProxy.stopPrefetching()
-        val anime = currentAnime.value ?: return null
-        val source = sourceManager.getOrStub(anime.source)
-
+        val entry = currentAnime.value ?: return null
         val chosenEpisode = currentPlaylist.value.firstOrNull { ep -> ep.id == episodeId } ?: return null
+        val anime = ownerOf(chosenEpisode.anime_id) ?: return null
+        val source = sourceManager.getOrStub(anime.source)
+        _currentSource.update { _ -> source }
 
         currentEpisode.value?.takeIf { it.id != chosenEpisode.id }?.let(::clearVideoCacheIfSeen)
         _currentEpisode.update { _ -> chosenEpisode }
@@ -2543,7 +2566,7 @@ class PlayerViewModel(
 
             EpisodeLoadResult(
                 hosterList = currentHosterList,
-                episodeTitle = anime.title + " - " + chosenEpisode.name,
+                episodeTitle = entry.title + " - " + chosenEpisode.name,
                 source = source,
             )
         }
@@ -2645,16 +2668,17 @@ class PlayerViewModel(
 
         val nextEpisode = currentPlaylist.value[getCurrentEpisodeIndex() + 1]
         val episodesAreDownloaded =
-            EpisodeLoader.isDownload(context, currentEpisode.toDomainEpisode()!!, anime) &&
-                EpisodeLoader.isDownload(context, nextEpisode.toDomainEpisode()!!, anime)
+            EpisodeLoader.isDownload(context, currentEpisode.toDomainEpisode()!!, ownerOf(currentEpisode.anime_id)!!) &&
+                EpisodeLoader.isDownload(context, nextEpisode.toDomainEpisode()!!, ownerOf(nextEpisode.anime_id)!!)
 
         viewModelScope.launchIO {
             if (!episodesAreDownloaded) {
                 return@launchIO
             }
-            val episodesToDownload = getNextEpisodes.await(anime.id, nextEpisode.id!!)
+            val owner = ownerOf(nextEpisode.anime_id) ?: anime
+            val episodesToDownload = getNextEpisodes.await(owner.id, nextEpisode.id!!)
                 .take(downloadAheadAmount)
-            downloadManager.downloadEpisodesByPriority(anime, episodesToDownload, autoStart = true, automatic = false)
+            downloadManager.downloadEpisodesByPriority(owner, episodesToDownload, autoStart = true, automatic = false)
         }
     }
 
@@ -2899,7 +2923,7 @@ class PlayerViewModel(
      */
     private fun enqueueDeleteSeenEpisodes(episode: Episode) {
         if (!episode.seen) return
-        val anime = currentAnime.value ?: return
+        val anime = ownerOf(episode.anime_id) ?: return
         viewModelScope.launchNonCancellable {
             downloadManager.enqueueEpisodesToDelete(listOf(episode.toDomainEpisode()!!), anime)
         }

@@ -233,7 +233,7 @@ private fun AnimeDetailContent(
                         TorrentServerService.start(context)
                     }
                     val extPlayer = viewModel.alwaysUseExternalPlayer != alt
-                    openEpisode(context, episode, extPlayer)
+                    openEpisode(context, successState.anime.id, episode, extPlayer)
                 }
             }
         },
@@ -279,7 +279,7 @@ private fun AnimeDetailContent(
                 cast.send(successState.anime, listOf(nextEpisode))
             } else {
                 scope.launchIO {
-                    continueWatching(context, nextEpisode, viewModel.alwaysUseExternalPlayer)
+                    continueWatching(context, successState.anime.id, nextEpisode, viewModel.alwaysUseExternalPlayer)
                 }
             }
         },
@@ -348,7 +348,7 @@ private fun AnimeDetailContent(
             scope.launchIO {
                 val episode = viewModel.getNextUnseenEpisode(it.anime)
                 episode?.let { ep ->
-                    openEpisode(context, ep, viewModel.alwaysUseExternalPlayer)
+                    openEpisode(context, it.anime.id, ep, viewModel.alwaysUseExternalPlayer)
                 }
             }
         },
@@ -652,17 +652,19 @@ private fun AnimeDetailContent(
 
 private suspend fun continueWatching(
     context: Context,
+    animeId: Long,
     unseenEpisode: Episode?,
     useExternalPlayer: Boolean,
 ) {
-    if (unseenEpisode != null) openEpisode(context, unseenEpisode, useExternalPlayer)
+    if (unseenEpisode != null) openEpisode(context, animeId, unseenEpisode, useExternalPlayer)
 }
 
-private suspend fun openEpisode(context: Context, episode: Episode, useExternalPlayer: Boolean) {
+private suspend fun openEpisode(context: Context, animeId: Long, episode: Episode, useExternalPlayer: Boolean) {
     withIOContext {
         MainActivity.startPlayerActivity(
             context,
-            episode.animeId,
+            // Our player keeps the merged list under the open entry; an external one needs the episode's own
+            if (useExternalPlayer) episode.animeId else animeId,
             episode.id,
             useExternalPlayer,
         )
