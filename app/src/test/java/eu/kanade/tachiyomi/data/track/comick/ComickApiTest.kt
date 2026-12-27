@@ -128,11 +128,11 @@ class ComickApiTest {
     }
 
     @Test
-    fun `userAgent identifies Animetail repository instead of Mihon`() {
+    fun `userAgent identifies NeonHub repository instead of Mihon`() {
         val ua = ComickApi.userAgent()
 
-        assertTrue(ua.startsWith("Animetail/v"))
-        assertTrue(ua.contains("https://github.com/Animetailapp/Animetail"))
+        assertTrue(ua.startsWith("NeonHub/v"))
+        assertTrue(ua.contains("https://github.com/addynoven/NeonHub"))
         assertFalse(ua.contains("Mihon"))
         assertFalse(ua.contains("mihonapp"))
     }
