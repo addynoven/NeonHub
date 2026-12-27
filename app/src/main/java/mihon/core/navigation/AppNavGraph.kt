@@ -6,7 +6,6 @@ import eu.kanade.presentation.entries.RecommendsScreen
 import eu.kanade.tachiyomi.ui.browse.smartsearch.FindInSourceScreen
 import eu.kanade.tachiyomi.ui.browse.smartsearch.SmartSearchScreen
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
-import eu.kanade.presentation.more.LibraryUpdateErrorScreen
 import eu.kanade.presentation.more.settings.screen.DiscordAccountsScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
@@ -317,9 +316,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<StorageRoute> {
         StorageTab()
-    }
-    entry<LibraryUpdateErrorRoute> {
-        LibraryUpdateErrorScreen()
     }
     entry<RecommendsRoute> { route ->
         RecommendsScreen(title = route.title, isManga = route.isManga, sourceId = route.sourceId)

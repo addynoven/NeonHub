@@ -29,8 +29,6 @@ import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.library.DeadLinkTracker
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorItem
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorStore
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateError
@@ -527,18 +525,6 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         recordErrors(checkedIds, visibleFailures)
 
         if (visibleFailures.isNotEmpty()) {
-            LibraryUpdateErrorStore.record(
-                context,
-                visibleFailures.map { (manga, err) ->
-                    LibraryUpdateErrorItem(
-                        entryId = manga.id,
-                        isManga = true,
-                        title = manga.title,
-                        sourceName = sourceManager.getOrStub(manga.source).name,
-                        error = err.orEmpty(),
-                    )
-                },
-            )
             val errorFile = writeErrorFile(visibleFailures)
             notifier.showUpdateErrorNotification(
                 visibleFailures.size,

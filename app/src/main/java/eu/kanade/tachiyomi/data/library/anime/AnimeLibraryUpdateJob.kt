@@ -30,9 +30,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateError
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorItem
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorStore
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
@@ -543,18 +541,6 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         recordErrors(checkedIds, visibleFailures)
 
         if (visibleFailures.isNotEmpty()) {
-            LibraryUpdateErrorStore.record(
-                context,
-                visibleFailures.map { (anime, err) ->
-                    LibraryUpdateErrorItem(
-                        entryId = anime.id,
-                        isManga = false,
-                        title = anime.title,
-                        sourceName = sourceManager.getOrStub(anime.source).name,
-                        error = err.orEmpty(),
-                    )
-                },
-            )
             val errorFile = writeErrorFile(visibleFailures)
             notifier.showUpdateErrorNotification(
                 visibleFailures.size,
