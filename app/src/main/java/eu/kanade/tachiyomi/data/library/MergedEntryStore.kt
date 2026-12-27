@@ -23,6 +23,12 @@ object MergedEntryStore {
         return _merges.asStateFlow()
     }
 
+    /** Every merge, by [key]. */
+    fun all(context: Context): Map<String, List<Long>> {
+        ensureLoaded(context)
+        return _merges.value
+    }
+
     fun key(isManga: Boolean, primaryId: Long): String = "${if (isManga) "manga" else "anime"}:$primaryId"
 
     fun getMergedIds(context: Context, isManga: Boolean, primaryId: Long): List<Long> {

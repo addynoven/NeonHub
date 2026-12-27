@@ -9,6 +9,7 @@ import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.BackupWriter
+import eu.kanade.tachiyomi.data.backup.MergeBackup
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeCategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeExtensionStoresBackupCreator
@@ -75,6 +76,7 @@ class BackupCreator(
     private val animeSourcesBackupCreator: AnimeSourcesBackupCreator,
     private val mangaSourcesBackupCreator: MangaSourcesBackupCreator,
     private val extensionsBackupCreator: ExtensionsBackupCreator,
+    private val mergeBackup: MergeBackup,
     private val backupFileValidator: BackupFileValidator,
 ) {
     @AssistedFactory
@@ -109,13 +111,19 @@ class BackupCreator(
             } else {
                 emptyList()
             }
-            val backupAnime = backupAnimes(getAnimeFavorites.await() + nonFavoriteAnime, options)
+            val backupAnime = backupAnimes(
+                (getAnimeFavorites.await() + nonFavoriteAnime + mergeBackup.mergedAnime()).distinctBy { it.id },
+                options,
+            )
             val nonFavoriteManga = if (options.readEntries) {
                 mangaRepository.getReadMangaNotInLibrary()
             } else {
                 emptyList()
             }
-            val backupManga = backupMangas(getMangaFavorites.await() + nonFavoriteManga, options)
+            val backupManga = backupMangas(
+                (getMangaFavorites.await() + nonFavoriteManga + mergeBackup.mergedManga()).distinctBy { it.id },
+                options,
+            )
 
             file.openOutputStream()
                 .also {
@@ -150,6 +158,7 @@ class BackupCreator(
                             backupExtensions = backupExtensions(options),
                             backupAnimeExtensionStore = backupAnimeExtensionStores(options),
                             backupCustomButton = backupCustomButtons(options),
+                            backupMergedEntries = if (options.libraryEntries) mergeBackup.create() else emptyList(),
                         ),
                     )
                     if (writer.isEmpty) {

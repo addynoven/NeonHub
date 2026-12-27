@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.MergeBackup
 import eu.kanade.tachiyomi.data.backup.models.BackupAnime
 import eu.kanade.tachiyomi.data.backup.models.BackupAnimeSource
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
@@ -72,6 +73,7 @@ class BackupRestorer(
     private val mangaStubSourceRepository: MangaStubSourceRepository,
     private val animeStubSourceRepository: AnimeStubSourceRepository,
     private val backupDecoder: BackupDecoder,
+    private val mergeBackup: MergeBackup,
 ) {
 
     @AssistedFactory
@@ -191,6 +193,11 @@ class BackupRestorer(
             }
 
             // TODO: optionally trigger online library + tracker update
+        }
+
+        // Only now are all the entries in the database
+        if (options.libraryEntries) {
+            mergeBackup.restore(backup.backupMergedEntries)
         }
     }
 
