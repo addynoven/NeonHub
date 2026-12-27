@@ -42,7 +42,8 @@ class ReleaseServiceImpl(
     }
 
     private fun getDownloadLink(release: GithubRelease): String? {
-        val map = release.assets.associate { asset ->
+        // Only APKs: a checksum such as "app-arm64-v8a-release.apk.sha256" would otherwise replace the APK's link
+        val map = release.assets.filter { it.name.endsWith(".apk") }.associate { asset ->
             BUILD_TYPES.find { "-$it" in asset.name } to asset.downloadLink
         }
 

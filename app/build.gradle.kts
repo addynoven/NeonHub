@@ -28,8 +28,8 @@ android {
     defaultConfig {
         applicationId = "com.neonhub.app"
 
-        versionCode = 167
-        versionName = "0.23.1.0"
+        versionCode = 168
+        versionName = "0.23.1.1"
 
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")
