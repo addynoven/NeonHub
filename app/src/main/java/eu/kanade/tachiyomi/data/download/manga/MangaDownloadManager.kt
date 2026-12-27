@@ -162,6 +162,18 @@ class MangaDownloadManager(
             }
     }
 
+    /** The text of a downloaded novel chapter, or null if it isn't downloaded. */
+    fun readNovelChapter(source: MangaSource, manga: Manga, chapter: Chapter): String? {
+        val chapterDir = provider.findChapterDir(
+            chapterName = chapter.name,
+            chapterScanlator = chapter.scanlator,
+            chapterUrl = chapter.url,
+            mangaTitle = manga.title,
+            source = source,
+        )
+        return chapterDir?.let(::readNovelChapterFile)
+    }
+
     /**
      * Returns true if the chapter is downloaded.
      *

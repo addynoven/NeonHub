@@ -112,9 +112,11 @@ import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import org.jsoup.Jsoup
@@ -471,7 +473,15 @@ class NovelReaderActivity : BaseActivity() {
                     name = chapter.name
                     chapter_number = chapter.chapterNumber.toFloat()
                 }
-                val html = source.getChapterText(sChapter)
+                val downloaded = withContext(Dispatchers.IO) {
+                    val manga = graph.getManga.await(mangaId) ?: return@withContext null
+                    graph.mangaDownloadManager.readNovelChapter(
+                        graph.mangaSourceManager.getOrStub(manga.source),
+                        manga,
+                        chapter,
+                    )
+                }
+                val html = downloaded ?: source.getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
             }.onSuccess { parsed ->
                 paragraphs = parsed
