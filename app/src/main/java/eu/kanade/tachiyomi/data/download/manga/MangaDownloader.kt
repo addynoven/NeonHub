@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
@@ -431,6 +432,20 @@ class MangaDownloader(
         val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
 
         try {
+            // Novels have no page images: save the chapter text instead
+            val novelSource = download.source as? NovelSource
+            if (novelSource != null) {
+                pagesStarted.complete(Unit)
+                download.status = MangaDownload.State.DOWNLOADING
+                saveNovelChapter(novelSource, download.chapter.toSChapter(), tmpDir)
+                val chapterDir = tmpDir.renameToOrCopy(chapterDirname)
+                    ?: throw IOException("Failed to move ${tmpDir.name} to $chapterDirname")
+                cache.addChapter(chapterDirname, mangaDir, download.manga)
+                DiskUtil.createNoMediaFile(chapterDir, context)
+                download.status = MangaDownload.State.DOWNLOADED
+                return
+            }
+
             // If the page list already exists, start from the file
             val pageList = download.pages ?: run {
                 // Otherwise, pull page list from network and add them to download object
