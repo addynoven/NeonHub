@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -250,10 +251,9 @@ class MangaViewModel(
                 .collectLatest { (mangaAndChapters, downloadedOnly) ->
                     val (manga, baseChapters) = mangaAndChapters
                     val mergedIds = MergedEntryStore.getMergedIds(context, isManga = true, primaryId = manga.id)
-                    val chapters = if (mergedIds.isEmpty()) {
-                        baseChapters
-                    } else {
-                        baseChapters + mergedIds.flatMap { id -> getChaptersByMangaId.await(id) }
+                    mergedOwners = mergedIds.associateWith { getMangaAndChapters.awaitManga(it) }
+                    val chapters = MergedChapters.load(manga.id, baseChapters, mergedIds) {
+                        getChaptersByMangaId.await(it, applyScanlatorFilter = true)
                     }
                     updateSuccessState {
                         it.copy(
@@ -857,9 +857,14 @@ class MangaViewModel(
         }
     }
 
-    private fun List<Chapter>.toChapterListItems(manga: Manga): List<ChapterList.Item> {
-        val isLocal = manga.isLocal()
+    /** The entries merged into this one, by id. Their chapters are downloaded and deleted as their own. */
+    @Volatile
+    private var mergedOwners: Map<Long, Manga> = emptyMap()
+
+    private fun List<Chapter>.toChapterListItems(entry: Manga): List<ChapterList.Item> {
         return map { chapter ->
+            val manga = mergedOwners[chapter.mangaId] ?: entry
+            val isLocal = manga.isLocal()
             val activeDownload = if (isLocal) {
                 null
             } else {
@@ -1172,7 +1177,8 @@ class MangaViewModel(
      */
     private suspend fun downloadChapters(chapters: List<Chapter>) {
         val manga = successState?.manga ?: return
-        downloadManager.downloadChapters(manga, chapters)
+        chapters.groupBy { mergedOwners[it.mangaId] ?: manga }
+            .forEach { (owner, own) -> downloadManager.downloadChapters(owner, own) }
         toggleAllSelection(false)
     }
 
@@ -1212,11 +1218,14 @@ class MangaViewModel(
         viewModelScope.launchNonCancellable {
             try {
                 successState?.let { state ->
-                    downloadManager.deleteChapters(
-                        chapters,
-                        state.manga,
-                        state.source,
-                    )
+                    chapters.groupBy { mergedOwners[it.mangaId] ?: state.manga }.forEach { (owner, own) ->
+                        val source = if (owner.id == state.manga.id) {
+                            state.source
+                        } else {
+                            sourceManager.getOrStub(owner.source)
+                        }
+                        downloadManager.deleteChapters(own, owner, source)
+                    }
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)

@@ -106,6 +106,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import eu.kanade.presentation.util.formattedMessage
+import eu.kanade.tachiyomi.data.library.MergedChapters
+import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
@@ -471,15 +473,19 @@ class NovelReaderActivity : BaseActivity() {
                     name = chapter.name
                     chapter_number = chapter.chapterNumber.toFloat()
                 }
+                // A merged chapter is read through its own entry's source
+                val owner = graph.getManga.await(chapter.mangaId)
                 val downloaded = withContext(Dispatchers.IO) {
-                    val manga = graph.getManga.await(mangaId) ?: return@withContext null
-                    graph.mangaDownloadManager.readNovelChapter(
-                        graph.mangaSourceManager.getOrStub(manga.source),
-                        manga,
-                        chapter,
-                    )
+                    owner?.let {
+                        graph.mangaDownloadManager.readNovelChapter(
+                            graph.mangaSourceManager.getOrStub(it.source),
+                            it,
+                            chapter,
+                        )
+                    }
                 }
-                val html = downloaded ?: source.getChapterText(sChapter)
+                val ownerSource = owner?.let { graph.mangaSourceManager.get(it.source) as? NovelSource }
+                val html = downloaded ?: (ownerSource ?: source).getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
             }.onSuccess { parsed ->
                 paragraphs = parsed
@@ -576,7 +582,11 @@ class NovelReaderActivity : BaseActivity() {
             mangaTitle = manga.title
             novelSource = graph.mangaSourceManager.get(manga.source) as? NovelSource
             incognito = graph.getMangaIncognitoState.await(manga.source)
-            val allChapters = graph.getChaptersByMangaId.await(mangaId)
+            val allChapters = MergedChapters.load(
+                primaryId = mangaId,
+                primaryChapters = graph.getChaptersByMangaId.await(mangaId),
+                mergedIds = MergedEntryStore.getMergedIds(this@NovelReaderActivity, isManga = true, primaryId = mangaId),
+            ) { graph.getChaptersByMangaId.await(it) }
                 .sortedWith(compareBy({ it.chapterNumber }, { it.sourceOrder }))
             chapters = allChapters
 
