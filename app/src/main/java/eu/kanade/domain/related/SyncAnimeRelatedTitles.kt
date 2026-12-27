@@ -82,7 +82,9 @@ class SyncAnimeRelatedTitles(
             logcat(LogPriority.ERROR, e) { "Failed to fetch related anime from the source" }
         }
         val groups = getRelatedAnime.subscribe(anime.id).first()
-        val typedRecommendations = groups.filter { it.isRecommendation }.flatMap { it.anime }
+        val typedRecommendations = groups.flatMap { group ->
+            group.anime - group.orderEntries(listOf(anime.title, anime.ogTitle)).toSet()
+        }
 
         val catalogue = source.takeIf { it !is StubAnimeSource } as? AnimeCatalogueSource
         // What the source searches found a moment ago for this entry: sent again only on a refresh.
@@ -109,7 +111,8 @@ class SyncAnimeRelatedTitles(
             now = Instant.now().toEpochMilli(),
             forceRefresh = forceRefresh,
             sections = sections,
-            extensionHasOrder = groups.any { !it.isRecommendation },
+            // A plain "Related" list gives no order, so the providers are still asked.
+            extensionHasOrder = groups.any { !it.isRecommendation && !it.isGeneric },
             extensionRecommendations = {
                 try {
                     // The source website's own suggestions, not the keyword job.

@@ -697,6 +697,7 @@ private fun AnimeScreenSmallImpl(
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
                         RelatedTitlesSection(
+                            currentTitles = listOf(state.anime.title, state.anime.ogTitle),
                             relations = state.relatedAnime,
                             sourceRecommendations = state.relatedSourceRecommendations,
                             titles = state.relatedTitles,
@@ -1125,6 +1126,7 @@ fun AnimeScreenLargeImpl(
                                 span = { GridItemSpan(maxLineSpan) },
                             ) {
                                 RelatedTitlesSection(
+                                    currentTitles = listOf(state.anime.title, state.anime.ogTitle),
                                     relations = state.relatedAnime,
                                     sourceRecommendations = state.relatedSourceRecommendations,
                                     titles = state.relatedTitles,
