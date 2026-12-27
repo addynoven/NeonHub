@@ -238,6 +238,16 @@ class MangaViewModel(
         }
     }
 
+    // Must stay above init: init starts background work that uses these, and later fields are still null then
+    private var relatedTitlesJob: Job? = null
+
+    private val deadLinks = DeadLinkTracker.instance
+    private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
+
+    /** The entries merged into this one, by id. Their chapters are downloaded and deleted as their own. */
+    @Volatile
+    private var mergedOwners: Map<Long, Manga> = emptyMap()
+
     init {
         viewModelScope.launchIO {
             combine(
@@ -370,8 +380,6 @@ class MangaViewModel(
         }
     }
 
-    private var relatedTitlesJob: Job? = null
-
     /**
      * Fills the Reading order and Recommendations, tier by tier (extension, AniList, keyword search as the last
      * resort), see [SyncMangaRelatedTitles]. Called when the entry opens and by "Refresh related". A running
@@ -425,9 +433,6 @@ class MangaViewModel(
     // KMK <--
 
     // Manga info - start
-
-    private val deadLinks = DeadLinkTracker.instance
-    private val deadLinkKey = DeadLinkTracker.Key(isManga = true, entryId = mangaId)
 
     init {
         // A failed chapter open on a dead entry asks for the dialog every time; "Not now" only dismisses it
@@ -852,10 +857,6 @@ class MangaViewModel(
             successState.copy(chapters = newChapters)
         }
     }
-
-    /** The entries merged into this one, by id. Their chapters are downloaded and deleted as their own. */
-    @Volatile
-    private var mergedOwners: Map<Long, Manga> = emptyMap()
 
     private fun List<Chapter>.toChapterListItems(entry: Manga): List<ChapterList.Item> {
         return map { chapter ->
