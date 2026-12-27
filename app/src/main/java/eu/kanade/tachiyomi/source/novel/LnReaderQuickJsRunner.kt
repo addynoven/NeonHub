@@ -147,7 +147,7 @@ class LnReaderQuickJsRunner(
             qjs.evaluate(wrapped)
             val err = qjs.evaluate("__err") as? String
             if (!err.isNullOrBlank()) {
-                throw IllegalStateException(err)
+                throw pluginError(err)
             }
             val out = qjs.evaluate("__out") as? String
                 ?: throw IllegalStateException("LNReader plugin returned null/pending promise")
