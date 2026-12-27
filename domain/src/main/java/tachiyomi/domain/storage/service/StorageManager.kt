@@ -82,6 +82,10 @@ class StorageManager(
         return baseDir?.createDirectory(LOCAL_SOURCE_PATH)
     }
 
+    fun getLocalNovelSourceDirectory(): UniFile? {
+        return baseDir?.createDirectory(LOCAL_NOVELSOURCE_PATH)
+    }
+
     fun getLocalAnimeSourceDirectory(): UniFile? {
         return baseDir?.createDirectory(LOCAL_ANIMESOURCE_PATH)
     }
@@ -111,6 +115,7 @@ private const val AUTOMATIC_BACKUPS_PATH = "autobackup"
 private const val DOWNLOADS_PATH = "downloads"
 private const val LOCAL_SOURCE_PATH = "local"
 private const val LOCAL_ANIMESOURCE_PATH = "localanime"
+private const val LOCAL_NOVELSOURCE_PATH = "localnovels"
 private const val MPV_CONFIG_PATH = "mpv-config"
 private const val FONTS_PATH = "fonts"
 const val SCRIPTS_PATH = "scripts"
