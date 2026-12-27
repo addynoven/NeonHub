@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,14 +40,19 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.SwipeableSnackbar
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
+import eu.kanade.presentation.library.DeleteRemovedDownloadsDialog
 import eu.kanade.presentation.library.components.LibraryToolbar
+import eu.kanade.presentation.library.components.NothingDueSnackbarEffect
 import eu.kanade.presentation.library.manga.MangaLibraryContent
 import eu.kanade.presentation.library.manga.MangaLibrarySettingsDialog
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
+import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.domain.ui.model.ReadSubTab
@@ -59,6 +66,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -72,6 +80,7 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.library.manga.model.MangaLibraryGroup
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -80,6 +89,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.manga.isLocal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,7 +107,14 @@ fun MangaLibraryTab() {
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val onClickRefresh: (Category?) -> Boolean = { category ->
+    val libraryPreferences = context.appGraph.libraryPreferences
+    val updateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
+    val manualUpdateChecksEverything by libraryPreferences.manualUpdateIgnoresReleasePeriod.collectAsState()
+
+    var lastUpdatedCategory by remember { mutableStateOf<Category?>(null) }
+
+    fun startUpdate(category: Category?, checkEveryEntry: Boolean): Boolean {
+        lastUpdatedCategory = category
         // SY -->
         val started = MangaLibraryUpdateJob.startNow(
             context = context,
@@ -114,13 +131,23 @@ fun MangaLibraryTab() {
 
                 else -> null
             },
+            checkEveryEntry = checkEveryEntry,
         )
         // SY <--
         scope.launch {
-            val msgRes = if (started) MR.strings.updating_category else MR.strings.update_already_running
+            val msgRes = when {
+                !started -> MR.strings.update_already_running
+                category == null -> MR.strings.updating_library
+                else -> MR.strings.updating_category
+            }
             snackbarHostState.showSnackbar(context.stringResource(msgRes))
         }
-        started
+        return started
+    }
+    val onClickRefresh: (Category?) -> Boolean = { startUpdate(it, checkEveryEntry = false) }
+
+    NothingDueSnackbarEffect(LibraryUpdateKind.MANGA, snackbarHostState) {
+        startUpdate(lastUpdatedCategory, checkEveryEntry = true)
     }
 
     val fromMore = currentNavigationStyle() == NavStyle.MOVE_MANGA_TO_MORE
@@ -153,12 +180,28 @@ fun MangaLibraryTab() {
                     )
                 },
                 onClickFilter = viewModel::showSettingsDialog,
+                onClickReshuffle = if (state.isRandomSortActive(viewModel.activeCategoryIndex)) {
+                    viewModel::reshuffle
+                } else {
+                    null
+                },
+                categoryName = state.categories.takeIf { it.size > 1 }
+                    ?.getOrNull(viewModel.activeCategoryIndex)
+                    ?.visualName,
                 onClickRefresh = {
                     onClickRefresh(
                         state.categories[viewModel.activeCategoryIndex],
                     )
                 },
                 onClickGlobalUpdate = { onClickRefresh(null) },
+                // Only offered while plain updates skip the entries not predicted to release today
+                onClickCheckEveryEntry = if (
+                    ENTRY_OUTSIDE_RELEASE_PERIOD in updateRestrictions && !manualUpdateChecksEverything
+                ) {
+                    { startUpdate(null, checkEveryEntry = true) }
+                } else {
+                    null
+                },
                 onClickOpenRandomEntry = {
                     scope.launch {
                         val randomItem = viewModel.getRandomLibraryItemForCurrentCategory()
@@ -171,12 +214,20 @@ fun MangaLibraryTab() {
                         }
                     }
                 },
-                onClickSyncNow = {
-                    if (!SyncDataJob.isRunning(context)) {
-                        SyncDataJob.startNow(context)
-                    } else {
-                        context.toast(TLMR.strings.sync_in_progress)
+                onClickSyncNow = if (context.appGraph.syncPreferences.isSyncEnabled()) {
+                    {
+                        if (!SyncDataJob.isRunning(context)) {
+                            SyncDataJob.startNow(context)
+                        } else {
+                            context.toast(TLMR.strings.sync_in_progress)
+                        }
                     }
+                } else {
+                    null
+                },
+                onClickReindexDownloads = {
+                    context.appGraph.mangaDownloadCache.invalidateCache()
+                    context.toast(MR.strings.download_cache_invalidated)
                 },
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
@@ -213,7 +264,11 @@ fun MangaLibraryTab() {
                 isManga = true,
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(horizontal = 8.dp)) {
+                SwipeableSnackbar(it)
+            }
+        },
     ) { contentPadding ->
         when {
             state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
@@ -368,6 +423,16 @@ fun MangaLibraryTab() {
                 onConfirm = { include, exclude ->
                     viewModel.clearSelection()
                     viewModel.setMangaCategories(dialog.manga, include, exclude)
+                },
+            )
+        }
+
+        is MangaLibraryViewModel.Dialog.DeleteDownloads -> {
+            DeleteRemovedDownloadsDialog(
+                onDismissRequest = onDismissRequest,
+                onConfirm = { deleteDownloads ->
+                    viewModel.removeMangas(dialog.manga, deleteFromLibrary = true, deleteChapters = deleteDownloads)
+                    viewModel.clearSelection()
                 },
             )
         }

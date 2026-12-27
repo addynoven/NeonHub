@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.SecretCategoryPage
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
+import eu.kanade.tachiyomi.util.episode.getUnseenInWatchOrder
 import eu.kanade.tachiyomi.util.removeBackgrounds
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -180,7 +181,11 @@ class AnimeLibraryViewModel(
                 // SY -->
                 combine<Int, AnimeLibrarySort, Pair<Int, AnimeLibrarySort>>(
                     state.map { it.groupType }.distinctUntilChanged(),
-                    libraryPreferences.animeSortingMode.changes(),
+                    combine(
+                        libraryPreferences.animeSortingMode.changes(),
+                        libraryPreferences.randomAnimeSortSeed.changes(),
+                        libraryPreferences.randomAnimeCategorySeeds.changes(),
+                    ) { sort, _, _ -> sort },
                     ::Pair,
                 ),
                 // SY <--
@@ -447,7 +452,7 @@ class AnimeLibraryViewModel(
 
         return mapValues { (key, value) ->
             if (key.sort.type == AnimeLibrarySort.Type.Random) {
-                return@mapValues value.shuffled(Random(libraryPreferences.randomAnimeSortSeed.get()))
+                return@mapValues value.shuffled(Random(libraryPreferences.animeRandomSeedFor(key.id)))
             }
             if (key.sort.type == AnimeLibrarySort.Type.DragAndDrop) {
                 return@mapValues LibraryCustomOrderStore.sort(
@@ -639,6 +644,14 @@ class AnimeLibraryViewModel(
             .getNextUnseen(anime, preferences.downloadedOnly.get(), downloadManager)
     }
 
+    /** Every episode left to watch of each selected anime, anime in selection order. */
+    suspend fun unseenEpisodesOfSelection(): List<Pair<Anime, Episode>> =
+        state.value.selection.flatMap { item ->
+            getEpisodesByAnimeId.await(item.anime.id)
+                .getUnseenInWatchOrder(item.anime, preferences.downloadedOnly.get(), downloadManager)
+                .map { item.anime to it }
+        }
+
     /**
      * Returns the mix (non-common) categories for the given list of anime.
      *
@@ -828,6 +841,11 @@ class AnimeLibraryViewModel(
         state.update { it.copy(dialog = Dialog.SettingsSheet) }
     }
 
+    fun reshuffle() {
+        val category = state.value.categories.getOrNull(activeCategoryIndex) ?: return
+        libraryPreferences.reshuffleAnimeCategory(category.id)
+    }
+
     fun clearSelection() {
         state.update { it.copy(selection = persistentListOf()) }
     }
@@ -942,7 +960,21 @@ class AnimeLibraryViewModel(
 
     fun openDeleteAnimeDialog() {
         val nimeList = state.value.selection.map { it.anime }
-        state.update { it.copy(dialog = Dialog.DeleteAnime(nimeList)) }
+        val dialog = when {
+            libraryPreferences.confirmLibraryRemoval.get() -> Dialog.DeleteAnime(nimeList)
+
+            nimeList.any {
+                !it.isLocal() && downloadManager.getDownloadCount(it) > 0
+            } -> Dialog.DeleteDownloads(nimeList)
+
+            else -> null
+        }
+        if (dialog != null) {
+            state.update { it.copy(dialog = dialog) }
+        } else {
+            removeAnimes(nimeList, deleteFromLibrary = true, deleteEpisodes = false)
+            clearSelection()
+        }
     }
 
     fun closeDialog() {
@@ -956,6 +988,7 @@ class AnimeLibraryViewModel(
             val initialSelection: ImmutableList<CheckboxState<Category>>,
         ) : Dialog
         data class DeleteAnime(val anime: List<Anime>) : Dialog
+        data class DeleteDownloads(val anime: List<Anime>) : Dialog
     }
 
     // SY -->
@@ -1132,6 +1165,9 @@ class AnimeLibraryViewModel(
             selection = persistentListOf(),
             dialog = dialog.takeIf { it == Dialog.SettingsSheet },
         )
+
+        fun isRandomSortActive(page: Int): Boolean =
+            categories.getOrNull(page)?.sort?.type == AnimeLibrarySort.Type.Random
 
         private val libraryCount by lazy {
             library.values

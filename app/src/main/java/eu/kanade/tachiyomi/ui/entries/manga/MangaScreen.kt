@@ -254,7 +254,9 @@ fun MangaScreen(
                 screenModel = metroViewModel<MigrateMangaDialogScreenModel>(),
                 onDismissRequest = onDismissRequest,
                 onClickTitle = { navigator.push(MangaRoute(dialog.oldManga.id)) },
-                onPopScreen = { navigator.replace(MangaRoute(dialog.newManga.id)) },
+                // The migration target is the entry on screen: replacing the route with an equal one would keep this
+                // screen and its loading dialog.
+                onPopScreen = onDismissRequest,
             )
         }
 
@@ -381,7 +383,7 @@ private fun MangaDetailContent(
         downloadProgressProvider = viewModel::getDownloadProgress,
         onAddToLibraryClicked = {
             if (successState.manga.favorite) {
-                viewModel.showRemoveFromLibraryDialog()
+                viewModel.requestRemoval()
             } else {
                 viewModel.toggleFavorite()
             }
@@ -474,7 +476,7 @@ private fun MangaDetailContent(
                     topPadding = topPadding,
                     onFavoriteClick = {
                         if (successState.manga.favorite) {
-                            viewModel.showRemoveFromLibraryDialog()
+                            viewModel.requestRemoval()
                         } else {
                             viewModel.toggleFavorite()
                         }

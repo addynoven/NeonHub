@@ -77,6 +77,7 @@ fun EntryToolbar(
     sourceId: Long? = null,
     castConnected: Boolean = false,
     onClickCast: (() -> Unit)? = null,
+    onClickHosterPriority: (() -> Unit)? = null,
 ) {
     val navigator = LocalNavigator.current
     var showMergeDialog by remember { mutableStateOf(false) }
@@ -273,6 +274,14 @@ fun EntryToolbar(
                             AppBar.OverflowAction(
                                 title = stringResource(TLMR.strings.action_merge),
                                 onClick = { showMergeDialog = true },
+                            ),
+                        )
+                    }
+                    if (onClickHosterPriority != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(AYMR.strings.pref_hosters_priority),
+                                onClick = onClickHosterPriority,
                             ),
                         )
                     }

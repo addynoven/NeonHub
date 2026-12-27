@@ -3,13 +3,12 @@ package eu.kanade.tachiyomi.ui.player.cast
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import eu.kanade.tachiyomi.animesource.model.HttpServer
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
-import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -20,43 +19,39 @@ import java.net.NetworkInterface
  */
 object CastVideoUrl {
 
-    private var sourceServer: HttpServer? = null
-
     /**
      * URL of [video] through the cast proxy, which adds [video]'s headers or the ones of [source],
      * or null when it isn't a web URL or the phone isn't on a local network the device can reach.
      */
+    @Synchronized
     fun proxied(context: Context, video: Video, source: AnimeHttpSource?): String? {
-        val playable = withSourceServer(video, source) ?: return null
+        val playable = withSourceServer(video, source, this) ?: return null
         if (!playable.videoUrl.startsWith("http")) return null
         val lanAddress = localIpAddress(context) ?: return null
         return VideoCacheProxy.castProxy(context, lanAddress)
             .proxyUrl(playable.videoUrl, requiredHeaders = playable.headers ?: source?.headers)
+            ?.also { CastProxyService.start(context) }
     }
 
     /** Stops the servers started for casting, once the session ends. */
     @Synchronized
-    fun stop() {
-        sourceServer?.stop()
-        sourceServer = null
+    fun stop(context: Context? = null) {
+        SourceServerLeases.release(this)
         VideoCacheProxy.stopCastProxy()
+        context?.let(CastProxyService::stop)
     }
 
     // Some sources serve their videos from a server of their own on the phone. The player starts it
     // for what it plays; a video cast from elsewhere needs it started here.
-    @Synchronized
-    private fun withSourceServer(video: Video, source: AnimeHttpSource?): Video? {
+    internal fun withSourceServer(video: Video, source: AnimeHttpSource?, owner: Any): Video? {
         if (!video.usesHttpServer()) return video
         val server = source?.createHttpServer() ?: return null
-        sourceServer?.takeIf { it !== server }?.stop()
-        return try {
-            if (!server.isAlive) server.start()
-            sourceServer = server
-            video.copyHttpServer(server.listeningPort)
-        } catch (e: IOException) {
-            logcat(LogPriority.ERROR, e) { "Couldn't start the source's server for casting" }
-            null
+        val port = SourceServerLeases.acquire(owner, server)
+        if (port == null) {
+            logcat(LogPriority.ERROR) { "Couldn't start the source's server for casting" }
+            return null
         }
+        return video.copyHttpServer(port)
     }
 
     /**

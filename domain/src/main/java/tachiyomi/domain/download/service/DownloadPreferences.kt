@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.preference.getEnum
 
 @Inject
 @SingleIn(AppScope::class)
@@ -22,6 +23,20 @@ class DownloadPreferences(
     val externalDownloaderSelection: Preference<String> = preferenceStore.getString(
         "external_downloader_selection",
         "",
+    )
+
+    val downloadedEpisodeColumns: Preference<Int> = preferenceStore.getInt("downloaded_episode_columns", 1)
+
+    val downloadedEpisodeCardOverlay: Preference<Boolean> = preferenceStore.getBoolean(
+        "downloaded_episode_card_overlay",
+        true,
+    )
+
+    val downloadedChapterColumns: Preference<Int> = preferenceStore.getInt("downloaded_chapter_columns", 1)
+
+    val downloadedChapterCardOverlay: Preference<Boolean> = preferenceStore.getBoolean(
+        "downloaded_chapter_card_overlay",
+        true,
     )
 
     val saveChaptersAsCBZ: Preference<Boolean> = preferenceStore.getBoolean("save_chapter_as_cbz", true)
@@ -90,6 +105,57 @@ class DownloadPreferences(
         "download_parallel_any_source",
         true,
     )
+
+    val retryWithFreshLink: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_retry_fresh_link",
+        true,
+    )
+
+    val tryOtherServers: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_try_other_servers",
+        true,
+    )
+
+    val downloadReadAhead: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_read_ahead",
+        true,
+    )
+
+    val convertDownloads: Preference<Boolean> = preferenceStore.getBoolean("download_convert", false)
+
+    val conversionPreset: Preference<DownloadConversionPreset> = preferenceStore.getEnum(
+        "download_convert_preset",
+        DownloadConversionPreset.AUTOMATIC,
+    )
+
+    val convertedContainer: Preference<DownloadContainer> = preferenceStore.getEnum(
+        "download_convert_container",
+        DownloadContainer.MP4,
+    )
+
+    val convertedVideoCodec: Preference<DownloadVideoCodec> = preferenceStore.getEnum(
+        "download_convert_video_codec",
+        DownloadVideoCodec.ORIGINAL,
+    )
+
+    /** Highest height a converted video keeps, 0 for its own. Videos are never upscaled. */
+    val convertedMaxHeight: Preference<Int> = preferenceStore.getInt("download_convert_max_height", 0)
+
+    val convertedQuality: Preference<DownloadConversionQuality> = preferenceStore.getEnum(
+        "download_convert_quality",
+        DownloadConversionQuality.BALANCED,
+    )
+
+    val convertedAudio: Preference<DownloadAudioFormat> = preferenceStore.getEnum(
+        "download_convert_audio",
+        DownloadAudioFormat.ORIGINAL,
+    )
+
+    val deleteOriginalAfterConverting: Preference<Boolean> = preferenceStore.getBoolean(
+        "download_convert_delete_original",
+        true,
+    )
+
     val downloadSpeedLimit: Preference<Int> = preferenceStore.getInt("download_speed_limit", 0)
 
     val parallelSourceLimit: Preference<Int> = preferenceStore.getInt("download_parallel_source_limit", 5)

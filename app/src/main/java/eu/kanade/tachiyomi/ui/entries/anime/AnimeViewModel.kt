@@ -66,11 +66,14 @@ import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
+import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.network.HttpException
@@ -276,7 +279,7 @@ class AnimeViewModel(
 
     // Declared before init: observeDownloads() is called from init and its collectors run on
     // another thread, so they can write to it before the rest of the constructor has run.
-    private val downloadProgress = mutableStateMapOf<Long, Int>()
+    private val downloadProgress = mutableStateMapOf<Long, EpisodeDownloadProgress>()
 
     internal var isFromChangeCategory: Boolean = false
 
@@ -754,12 +757,7 @@ class AnimeViewModel(
 
     fun setFetchInterval(anime: Anime, interval: Int) {
         viewModelScope.launchIO {
-            if (
-                updateAnime.awaitUpdateFetchInterval(
-                    // Custom intervals are negative
-                    anime.copy(fetchInterval = -interval),
-                )
-            ) {
+            if (updateAnime.awaitSetCustomFetchInterval(anime, interval)) {
                 val updatedAnime = animeRepository.getAnimeById(anime.id)
                 val updatedWithCast = updatedAnime.copy(cast = updatedAnime.cast ?: castCache[updatedAnime.id])
                 updateSuccessState { it.copy(anime = updatedWithCast) }
@@ -841,8 +839,8 @@ class AnimeViewModel(
 
     // Episodes list - start
 
-    fun getDownloadProgress(episodeId: Long): Int {
-        return downloadProgress[episodeId] ?: 0
+    fun getDownloadProgress(episodeId: Long): EpisodeDownloadProgress {
+        return downloadProgress[episodeId] ?: EpisodeDownloadProgress()
     }
 
     private fun observeDownloads() {
@@ -862,14 +860,14 @@ class AnimeViewModel(
                 .filter { it.anime.id == animeId }
                 .catch { error -> logcat(LogPriority.ERROR, error) }
                 .collect {
-                    downloadProgress[it.episode.id] = it.progress
+                    downloadProgress[it.episode.id] = it.episodeProgress
                 }
         }
     }
 
     private fun updateDownloadState(download: AnimeDownload) {
         if (download.status == AnimeDownload.State.DOWNLOADING) {
-            downloadProgress[download.episode.id] = download.progress
+            downloadProgress[download.episode.id] = download.episodeProgress
         } else {
             downloadProgress.remove(download.episode.id)
         }
@@ -1105,10 +1103,9 @@ class AnimeViewModel(
     ) {
         when (action) {
             EpisodeDownloadAction.START -> {
-                startDownload(items.map { it.episode }, false)
-                if (items.any { it.downloadState == AnimeDownload.State.ERROR }) {
-                    downloadManager.startDownloads()
-                }
+                val (failed, notQueued) = items.partition { it.downloadState == AnimeDownload.State.ERROR }
+                if (notQueued.isNotEmpty()) startDownload(notQueued.map { it.episode }, false)
+                if (failed.isNotEmpty()) downloadManager.retryEpisodeDownloads(failed.map { it.id })
             }
 
             EpisodeDownloadAction.START_NOW -> {
@@ -1947,9 +1944,7 @@ class AnimeViewModel(
                 trackerManager.loggedInTrackersFlow(),
             ) { animeTracks, loggedInTrackers ->
                 // Show only if the service supports this manga's source
-                val supportedTrackers = loggedInTrackers.filter {
-                    (it as? EnhancedAnimeTracker)?.accept(source!!) ?: true
-                }
+                val supportedTrackers = loggedInTrackers.filter { it.canTrack(source!!) }
                     // AM -->
                     // For now, only enhanced trackers supports season tracking to sync the seasons.
                     // This could probably be fleshed out later.
@@ -1993,6 +1988,15 @@ class AnimeViewModel(
         val airingEpisodeData = AniChartApi().loadAiringTime(anime, trackItems, manualFetch)
         setAnimeViewerFlags.awaitSetNextEpisodeAiring(anime.id, airingEpisodeData)
         updateSuccessState { it.copy(nextAiringEpisode = airingEpisodeData) }
+        if (airingEpisodeData.second != anime.nextEpisodeAiringAt) alignNextUpdateWithAiring(anime.id)
+    }
+
+    /** Lets the fetch-interval dialog show the airing time right away instead of waiting for the next update. */
+    private suspend fun alignNextUpdateWithAiring(animeId: Long) {
+        if (!libraryPreferences.useTrackerAiringTime.get()) return
+        val stored = getAnime.await(animeId) ?: return
+        if (stored.fetchInterval < 0 || stored.nextEpisodeAiringAt == 0L) return
+        updateAnime.awaitUpdateFetchInterval(stored)
     }
 
     // Track sheet - end
@@ -2028,9 +2032,13 @@ class AnimeViewModel(
         updateSuccessState { it.copy(dialog = null) }
     }
 
-    fun showRemoveFromLibraryDialog() {
-        if (successState?.anime?.favorite == true) {
+    /** Removes the anime from the library, asking first unless the user turned the confirmation off. */
+    fun requestRemoval() {
+        if (successState?.anime?.favorite != true) return
+        if (libraryPreferences.confirmLibraryRemoval.get()) {
             updateSuccessState { it.copy(dialog = Dialog.RemoveFromLibrary) }
+        } else {
+            toggleFavorite()
         }
     }
 

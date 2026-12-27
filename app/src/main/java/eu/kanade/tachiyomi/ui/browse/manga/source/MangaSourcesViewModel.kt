@@ -76,6 +76,7 @@ class MangaSourcesViewModel(
         .catch {
             logcat(LogPriority.ERROR, it)
             _events.send(Event.FailedFetchingSources)
+            emit(emptyList())
         }
         // KMK -->
         .let { sources ->
@@ -129,13 +130,20 @@ class MangaSourcesViewModel(
             }
         }
 
-        return byLang.flatMap {
-            listOf(
-                MangaSourceUiModel.Header(it.key),
-                *it.value.map { source ->
-                    MangaSourceUiModel.Item(source)
-                }.toTypedArray(),
-            )
+        return buildList {
+            var hasDownloads = false
+            for ((language, sourcesForLanguage) in byLang) {
+                add(MangaSourceUiModel.Header(language))
+                sourcesForLanguage.forEach { add(MangaSourceUiModel.Item(it)) }
+                if (language == "other") {
+                    add(MangaSourceUiModel.Downloads)
+                    hasDownloads = true
+                }
+            }
+            if (!hasDownloads) {
+                add(MangaSourceUiModel.Header("other"))
+                add(MangaSourceUiModel.Downloads)
+            }
         }
     }
 
@@ -176,6 +184,6 @@ class MangaSourcesViewModel(
         val dataSaverEnabled: Boolean = false,
         // SY <--
     ) {
-        val isEmpty = items.isEmpty()
+        val isEmpty = items.none { it is MangaSourceUiModel.Item }
     }
 }

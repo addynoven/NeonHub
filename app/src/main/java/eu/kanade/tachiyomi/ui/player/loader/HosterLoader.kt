@@ -5,8 +5,11 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.download.anime.LinkTimeoutException
+import eu.kanade.tachiyomi.data.download.anime.withLinkTimeout
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 
 class HosterLoader {
     companion object {
@@ -106,12 +109,17 @@ class HosterLoader {
             errorMessage.contains("unrecognized file format", ignoreCase = true) ||
                 isRateLimited(errorMessage)
 
-        /** Whether the host answered 429: asking it again for fresh links only extends the limit. */
+        /**
+         * Whether the host answered 429, or 509 once the IP has used up its transfer quota (MEGA).
+         * Both are limits on the client, not on the link: asking for fresh links only extends them.
+         */
         fun isRateLimited(errorMessage: String): Boolean =
-            RATE_LIMITED.containsMatchIn(errorMessage) || errorMessage.contains("Too Many Requests", ignoreCase = true)
+            RATE_LIMITED.containsMatchIn(errorMessage) ||
+                errorMessage.contains("Too Many Requests", ignoreCase = true) ||
+                errorMessage.contains("Bandwidth Limit Exceeded", ignoreCase = true)
 
-        // A bare "429" also shows up in the ports and URLs of the failing link
-        private val RATE_LIMITED = Regex("""\bHTTP error 429\b""", RegexOption.IGNORE_CASE)
+        // A bare "429" or "509" also shows up in the ports and URLs of the failing link
+        private val RATE_LIMITED = Regex("""\bHTTP error (429|509)\b""", RegexOption.IGNORE_CASE)
 
         /** [state] with every video not tried yet marked as failed, so the next hoster is picked. */
         fun withUntriedFailed(state: HosterState.Ready): HosterState.Ready = state.copy(
@@ -148,6 +156,7 @@ class HosterLoader {
         /**
          * Like [getBestVideo], but also returns the hoster of the video.
          *
+         * @param useCache whether cached video lists can be reused.
          * @param isExcluded skips videos that already failed, e.g. in a previous download attempt.
          * It receives the video before it's resolved.
          */
@@ -155,18 +164,31 @@ class HosterLoader {
             context: Context,
             source: AnimeSource,
             hosterList: List<Hoster>,
+            useCache: Boolean = true,
+            stepTimeout: Duration? = null,
             isExcluded: (Hoster, Video) -> Boolean = { _, _ -> false },
         ): Pair<Hoster, Video>? {
+            // A server that doesn't answer in time is skipped, so one stuck server doesn't use up the
+            // time the others need.
+            suspend fun <T> step(block: suspend () -> T): T? {
+                if (stepTimeout == null) return block()
+                return try {
+                    withLinkTimeout(stepTimeout, block)
+                } catch (_: LinkTimeoutException) {
+                    null
+                }
+            }
+
             hosterList.forEach { hoster ->
-                val hosterState = EpisodeLoader.loadHosterVideos(context, source, hoster)
-                    .markExcluded { isExcluded(hoster, it) }
+                val hosterState = step { EpisodeLoader.loadHosterVideos(context, source, hoster, useCache = useCache) }
+                    ?.markExcluded { isExcluded(hoster, it) }
                 if (hosterState !is HosterState.Ready) return@forEach
 
                 val candidates = hosterState.videoList.indices
                     .filter { hosterState.videoState[it] == Video.State.QUEUE }
                     .sortedByDescending { hosterState.videoList[it].preferred }
                 candidates.forEach { videoIdx ->
-                    val resolvedVideo = getResolvedVideo(source, hosterState.videoList[videoIdx])
+                    val resolvedVideo = step { getResolvedVideo(source, hosterState.videoList[videoIdx]) }
                     if (resolvedVideo?.videoUrl?.isNotEmpty() == true) return hoster to resolvedVideo
                 }
             }

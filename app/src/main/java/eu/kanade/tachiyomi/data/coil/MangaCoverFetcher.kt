@@ -76,7 +76,7 @@ class MangaCoverFetcher(
     private suspend fun fetchCover(): FetchResult {
         // Use custom cover if exists, which only library manga can have
         val useCustomCover = options.extras.getOrDefault(USE_CUSTOM_COVER_KEY)
-        if (useCustomCover && isLibraryManga) {
+        if (useCustomCover) {
             val customCoverFile = customCoverFileLazy.value
             if (customCoverFile.exists()) {
                 coverKey = "custom:${customCoverFile.lastModified()}"

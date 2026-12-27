@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.core.navigation.BrowseMangaSourceRoute
+import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaSourcesFilterRoute
@@ -40,6 +41,10 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
         state.items.forEach { entry ->
             when (entry) {
                 is MangaSourceUiModel.Header -> pendingHeader = entry
+
+                // Novels have their own downloads inside the manga list
+                MangaSourceUiModel.Downloads -> if (!novelsOnly) kept.add(entry)
+
                 is MangaSourceUiModel.Item -> {
                     if (LnReaderNovelSource.isLnReaderId(entry.source.id) == novelsOnly) {
                         pendingHeader?.let {
@@ -83,6 +88,7 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
                 onClickItem = { source, listing ->
                     navigator.push(BrowseMangaSourceRoute(source.id, listing.query))
                 },
+                onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = false)) },
                 onClickPin = viewModel::togglePin,
                 onLongClickItem = viewModel::showSourceDialog,
             )

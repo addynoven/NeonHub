@@ -26,6 +26,9 @@ import java.util.regex.Pattern
 /**
  * DownloadNotifier is used to show notifications when downloading one or multiple chapters.
  *
+ * Parallel downloads report from several threads while the builders are shared, so every method
+ * that changes a builder is synchronized: building one mid-change threw and failed the download.
+ *
  * @param context context of application
  */
 @Inject
@@ -75,6 +78,7 @@ class AnimeDownloadNotifier(
      *
      * @param download download object containing download information.
      */
+    @Synchronized
     fun onProgressChange(download: AnimeDownload) {
         with(progressNotificationBuilder) {
             if (!isDownloading) {
@@ -98,7 +102,10 @@ class AnimeDownloadNotifier(
                 )
             }
 
-            val downloadingProgressText = if (download.progress == 0) {
+            val conversion = download.conversion
+            val downloadingProgressText = if (conversion != null) {
+                context.stringResource(TLMR.strings.download_converting_progress, (conversion * 100).toInt())
+            } else if (download.progress == 0) {
                 context.stringResource(AYMR.strings.downloading)
             } else {
                 context.stringResource(AYMR.strings.episode_downloading_progress, download.progress)
@@ -117,7 +124,9 @@ class AnimeDownloadNotifier(
                 setContentTitle("$title - $episode".chop(30))
                 setContentText(downloadingProgressText)
             }
-            if (download.progress == 0) {
+            if (conversion != null) {
+                setProgress(100, (conversion * 100).toInt(), false)
+            } else if (download.progress == 0) {
                 setProgress(100, download.progress, true)
             } else {
                 setProgress(100, download.progress, false)
@@ -131,6 +140,7 @@ class AnimeDownloadNotifier(
     /**
      * Show notification when download is paused.
      */
+    @Synchronized
     fun onPaused() {
         with(progressNotificationBuilder) {
             setContentTitle(context.stringResource(AYMR.strings.download_paused))
@@ -164,6 +174,7 @@ class AnimeDownloadNotifier(
     /**
      *  Resets the state once downloads are completed.
      */
+    @Synchronized
     fun onComplete() {
         dismissProgress()
 
@@ -176,6 +187,7 @@ class AnimeDownloadNotifier(
      *
      * @param downloads the downloaded episodes, in the order they finished.
      */
+    @Synchronized
     fun onAutomaticDownloadsFinished(downloads: List<AnimeDownload>) {
         if (downloads.isEmpty()) return
         val hideContent = preferences.hideNotificationContent().get()
@@ -217,6 +229,7 @@ class AnimeDownloadNotifier(
      * @param timeout duration after which to automatically dismiss the notification.
      * @param animeId the id of the entry being warned about
      */
+    @Synchronized
     fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, animeId: Long? = null) {
         with(errorNotificationBuilder) {
             setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
@@ -248,6 +261,7 @@ class AnimeDownloadNotifier(
      *
      * @param freeBytes the space left on the download storage.
      */
+    @Synchronized
     fun onLowStorage(freeBytes: Long) {
         dismissProgress()
         with(errorNotificationBuilder) {
@@ -291,6 +305,7 @@ class AnimeDownloadNotifier(
      * @param episode string containing episode title.
      * @param animeId the id of the entry that the error occurred on
      */
+    @Synchronized
     fun onError(error: String? = null, episode: String? = null, animeTitle: String? = null, animeId: Long? = null) {
         // Create notification
         with(errorNotificationBuilder) {

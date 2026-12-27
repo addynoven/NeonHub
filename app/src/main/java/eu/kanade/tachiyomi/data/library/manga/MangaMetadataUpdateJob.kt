@@ -124,8 +124,8 @@ class MangaMetadataUpdateJob(private val context: Context, workerParams: WorkerP
                                     val source = sourceManager.get(manga.source) ?: return@withUpdateNotification
                                     try {
                                         val networkManga = source.getMangaUpdate(
-                                            manga.toSManga(),
-                                            emptyList(),
+                                            manga = manga.toSManga(),
+                                            chapters = emptyList(),
                                             fetchDetails = true,
                                             fetchChapters = false,
                                         ).manga

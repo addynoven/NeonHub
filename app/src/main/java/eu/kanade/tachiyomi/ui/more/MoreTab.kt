@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.combine
 import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.DownloadedTitlesRoute
+import mihon.core.navigation.LibraryUpdateErrorsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.LibraryUpdateErrorRoute
 import mihon.core.navigation.NetworkStreamRoute
@@ -75,9 +77,11 @@ fun MoreTab() {
         onAppModeChange = { modePreferences.setMode(it) },
         onClickContentTypes = { navigator.openSettings(SettingsContentModeScreen, twoPane = twoPane) },
         onClickAlt = { navigator.push(navStyle.moreTab) },
+        onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
+        onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
         onClickNetworkStream = { navigator.push(NetworkStreamRoute) },
         onClickStorage = { navigator.push(StorageRoute) },
         onClickUpdateErrors = { navigator.push(LibraryUpdateErrorRoute) },

@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
@@ -134,7 +135,10 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    contentColor: Color? = null,
 ) {
+    val defaultColors = TopAppBarDefaults.topAppBarColors()
     Column(
         modifier = modifier,
     ) {
@@ -161,7 +165,11 @@ fun AppBar(
                 containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(
                     elevation = if (isActionMode) 3.dp else 0.dp,
                 ),
+                navigationIconContentColor = contentColor ?: defaultColors.navigationIconContentColor,
+                titleContentColor = contentColor ?: defaultColors.titleContentColor,
+                actionIconContentColor = contentColor ?: defaultColors.actionIconContentColor,
             ),
+            expandedHeight = expandedHeight,
             scrollBehavior = scrollBehavior,
         )
     }
@@ -304,6 +312,9 @@ fun SearchToolbar(
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    backgroundColor: Color? = null,
+    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    contentColor: Color? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -327,6 +338,7 @@ fun SearchToolbar(
 
     AppBar(
         modifier = modifier,
+        backgroundColor = backgroundColor,
         titleContent = {
             if (searchQuery == null) return@AppBar titleContent()
 
@@ -439,6 +451,8 @@ fun SearchToolbar(
         },
         isActionMode = false,
         scrollBehavior = scrollBehavior,
+        expandedHeight = expandedHeight,
+        contentColor = contentColor,
     )
 }
 

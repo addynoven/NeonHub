@@ -2,20 +2,29 @@ package eu.kanade.presentation.more.settings.screen.player
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.core.preference.asState
+import eu.kanade.core.util.ifAnimeSourcesLoaded
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import eu.kanade.presentation.player.components.HosterPriorityDialog
+import eu.kanade.presentation.player.components.ServerCatalog
+import eu.kanade.presentation.player.components.loadServerCatalog
 import eu.kanade.tachiyomi.ui.player.AMNIS
 import eu.kanade.tachiyomi.ui.player.JUST_PLAYER
 import eu.kanade.tachiyomi.ui.player.MPV_KT
@@ -34,6 +43,7 @@ import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
+import eu.kanade.tachiyomi.ui.player.cast.disconnectCast
 import eu.kanade.tachiyomi.ui.player.loader.HosterCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.settings.HOSTER_CACHE_DURATIONS
@@ -176,12 +186,11 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         val cacheMinutes = playerPreferences.hosterCacheMinutes()
         val disabledPref = playerPreferences.disabledHosters()
         val disabled by disabledPref.collectAsState()
-        // Hosters are named by each extension, so only the ones saved from the player are known.
         val savedHosters = remember(priority, disabled) {
-            (HosterPriority.parseNames(priority) + HosterPriority.parseNames(disabled)).distinct()
+            (HosterPriority.parseNames(priority) + HosterPriority.parseNames(disabled)).distinctBy { it.lowercase() }
         }
         val disabledHosters = remember(disabled) { HosterPriority.parseNames(disabled).toSet() }
-        var showPriorityDialog by remember { mutableStateOf(false) }
+        var showPriorityDialog by rememberSaveable { mutableStateOf(false) }
         var linkCacheBytes by remember { mutableLongStateOf(0L) }
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
@@ -189,12 +198,19 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         }
 
         if (showPriorityDialog) {
+            val sourcesLoaded = ifAnimeSourcesLoaded()
+            val catalog by produceState<ServerCatalog?>(null, context, sourcesLoaded) {
+                if (sourcesLoaded) value = withIOContext { loadServerCatalog(context) }
+            }
             HosterPriorityDialog(
-                hosterNames = savedHosters,
+                hosterNames = catalog?.let { (savedHosters + it.names).distinctBy(String::lowercase) },
+                sourcesByServer = catalog?.sources.orEmpty(),
+                variantsByServer = catalog?.variants.orEmpty(),
+                scopeLabel = stringResource(AYMR.strings.hoster_priority_global_scope),
                 disabledNames = disabledHosters,
                 onConfirm = { order, disabledNames ->
-                    priorityPref.set(order.joinToString(", "))
-                    disabledPref.set(disabledNames.joinToString(", "))
+                    priorityPref.set(HosterPriority.joinNames(order))
+                    disabledPref.set(HosterPriority.joinNames(disabledNames))
                     showPriorityDialog = false
                 },
                 onDismissRequest = { showPriorityDialog = false },
@@ -239,8 +255,8 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(AYMR.strings.pref_hosters_priority),
-                    subtitle = hosterPrioritySummary(savedHosters, disabledHosters),
-                    enabled = savedHosters.isNotEmpty(),
+                    icon = Icons.Outlined.SwapVert,
+                    subtitle = hosterPrioritySummary(savedHosters, disabled),
                     onClick = { showPriorityDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
@@ -335,6 +351,11 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     title = stringResource(TLMR.strings.pref_retry_failed_video_parts),
                     subtitle = stringResource(TLMR.strings.pref_retry_failed_video_parts_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.reloadLinksWhenNoneWork(),
+                    title = stringResource(TLMR.strings.pref_reload_links_when_none_work),
+                    subtitle = stringResource(TLMR.strings.pref_reload_links_when_none_work_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = maxMegabytes,
                     entries = VIDEO_CACHE_SIZES_MB
@@ -374,11 +395,10 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
     }
 
     @Composable
-    private fun hosterPrioritySummary(hosters: List<String>, disabled: Set<String>): String {
-        if (hosters.isEmpty()) return stringResource(AYMR.strings.pref_hosters_priority_empty)
-        val enabled = hosters.filterNot { it in disabled }.joinToString(", ")
-        if (disabled.isEmpty()) return enabled
-        return stringResource(AYMR.strings.pref_hosters_priority_summary, enabled, disabled.size)
+    private fun hosterPrioritySummary(hosters: List<String>, disabled: String): String {
+        if (hosters.isEmpty()) return stringResource(AYMR.strings.hoster_priority_default_order)
+        val manualCount = hosters.count(HosterPriority("", disabled)::isDisabled)
+        return stringResource(AYMR.strings.hoster_priority_counts, hosters.size - manualCount, manualCount)
     }
 
     @Composable
@@ -543,14 +563,28 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
     // habilita o desabilita el uso de cast que habilitarlo o deshabilitarlo sea con switch
     @Composable
     private fun getCastGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
         val enableCast = playerPreferences.enableCast()
         val castEnabled by enableCast.collectAsState()
+        val dlnaEnabled by playerPreferences.enableDlnaCast().collectAsState()
         return Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.pref_category_cast),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = enableCast,
                     title = stringResource(TLMR.strings.pref_enable_cast),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.enableDlnaCast(),
+                    title = stringResource(TLMR.strings.pref_enable_dlna_cast),
+                    subtitle = stringResource(TLMR.strings.pref_enable_dlna_cast_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.dlnaAutoplayNext(),
+                    title = stringResource(TLMR.strings.pref_dlna_autoplay_next),
+                    subtitle = stringResource(TLMR.strings.pref_dlna_autoplay_next_summary),
+                    enabled = castEnabled && dlnaEnabled,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = playerPreferences.castControls(),
@@ -583,6 +617,42 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     subtitle = stringResource(TLMR.strings.pref_cast_skip_av1_videos_summary),
                     enabled = castEnabled,
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castQueueAutoplay(),
+                    title = stringResource(TLMR.strings.pref_cast_queue_autoplay),
+                    subtitle = stringResource(TLMR.strings.pref_cast_queue_autoplay_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castRetryOtherServer(),
+                    title = stringResource(TLMR.strings.pref_cast_retry_other_server),
+                    subtitle = stringResource(TLMR.strings.pref_cast_retry_other_server_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castContinueSameEpisode(),
+                    title = stringResource(TLMR.strings.pref_cast_continue_same_episode),
+                    subtitle = stringResource(TLMR.strings.pref_cast_continue_same_episode_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castKeepQueueOnDrop(),
+                    title = stringResource(TLMR.strings.pref_cast_keep_queue_on_drop),
+                    subtitle = stringResource(TLMR.strings.pref_cast_keep_queue_on_drop_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.googleCastCustomPicker(),
+                    title = stringResource(TLMR.strings.pref_google_cast_custom_picker),
+                    subtitle = stringResource(TLMR.strings.pref_google_cast_custom_picker_summary),
+                    enabled = castEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castRememberSpeed(),
+                    title = stringResource(TLMR.strings.pref_cast_remember_speed),
+                    subtitle = stringResource(TLMR.strings.pref_cast_remember_speed_summary),
+                    enabled = castEnabled,
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = playerPreferences.castBackend(),
                     entries = persistentMapOf(
@@ -591,8 +661,13 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                         CastBackend.DIRECT to stringResource(TLMR.strings.cast_backend_direct),
                     ),
                     title = stringResource(TLMR.strings.pref_cast_backend),
-                    subtitle = stringResource(TLMR.strings.pref_cast_backend_summary),
+                    subtitle = "%s\n" + stringResource(TLMR.strings.pref_cast_backend_summary),
                     enabled = castEnabled,
+                    dialogMessage = stringResource(TLMR.strings.pref_cast_backend_switch_notice),
+                    onValueChanged = {
+                        disconnectCast(context)
+                        true
+                    },
                 ),
             ),
         )
@@ -604,6 +679,8 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         basePreferences: BasePreferences,
     ): Preference.PreferenceGroup {
         val alwaysUseExternalPlayer = playerPreferences.alwaysUseExternalPlayer()
+        val alwaysPlayOnCast = playerPreferences.alwaysPlayOnCast()
+        val castEnabled by playerPreferences.enableCast().collectAsState()
         val externalPlayerPreference = playerPreferences.externalPlayerPreference()
 
         val pm = basePreferences.context.packageManager
@@ -625,6 +702,12 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     preference = alwaysUseExternalPlayer,
                     title = stringResource(AYMR.strings.pref_always_use_external_player),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = alwaysPlayOnCast,
+                    title = stringResource(TLMR.strings.pref_always_play_on_cast),
+                    subtitle = stringResource(TLMR.strings.pref_always_play_on_cast_summary),
+                    enabled = castEnabled,
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = externalPlayerPreference,
                     entries = (mapOf("" to "None") + packageNamesMap).toPersistentMap(),
@@ -639,9 +722,27 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         context: Context,
         localHttpServerHolder: LocalHttpServerHolder,
     ): Preference.PreferenceGroup {
+        val running by LocalHttpServerService.running.collectAsState()
+        val port by localHttpServerHolder.port().collectAsState()
         return Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.pref_category_castserver),
             preferenceItems = persistentListOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TLMR.strings.pref_cast_server_status),
+                    subtitle = if (running) {
+                        stringResource(TLMR.strings.pref_cast_server_running, port)
+                    } else {
+                        stringResource(TLMR.strings.pref_cast_server_stopped)
+                    },
+                    onClick = {
+                        if (running) LocalHttpServerService.stop(context) else LocalHttpServerService.start(context)
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = localHttpServerHolder.autoStop(),
+                    title = stringResource(TLMR.strings.pref_cast_server_auto_stop),
+                    subtitle = stringResource(TLMR.strings.pref_cast_server_auto_stop_summary),
+                ),
                 Preference.PreferenceItem.EditTextPreference(
                     preference = localHttpServerHolder.port(),
                     title = stringResource(TLMR.strings.pref_cast_server_port),

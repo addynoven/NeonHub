@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,9 +84,12 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
+import eu.kanade.tachiyomi.ui.browse.anime.extension.details.SourceHosterPriorityDialog
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeViewModel
 import eu.kanade.tachiyomi.ui.entries.anime.EpisodeList
@@ -195,7 +199,7 @@ fun AnimeScreen(
     onRelatedAnimesScreenClick: () -> Unit,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
-    downloadProgressProvider: (Long) -> Int = { 0 },
+    downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
 ) {
     val context = LocalContext.current
     val onCopyTagToClipboard: (tag: String) -> Unit = {
@@ -208,6 +212,16 @@ fun AnimeScreen(
     val onSettingsClicked: (() -> Unit)? = {
         navigator.push(AnimeSourcePreferencesRoute(state.source.id, state.anime.id))
     }.takeIf { state.source is ConfigurableAnimeSource }
+
+    var showHosterPriority by rememberSaveable(state.source.id) { mutableStateOf(false) }
+    if (showHosterPriority) {
+        SourceHosterPriorityDialog(state.source.id, onDismissRequest = { showHosterPriority = false })
+    }
+    val onHosterPriorityClicked = if (state.source is AnimeHttpSource) {
+        { showHosterPriority = true }
+    } else {
+        null
+    }
 
     if (!isTabletUi) {
         AnimeScreenSmallImpl(
@@ -264,6 +278,7 @@ fun AnimeScreen(
             onAllEpisodeSelected = onAllEpisodeSelected,
             onInvertSelection = onInvertSelection,
             onSettingsClicked = onSettingsClicked,
+            onHosterPriorityClicked = onHosterPriorityClicked,
             onSeasonClicked = onSeasonClicked,
             onClickContinueWatching = onContinueWatchingClicked,
             onRelatedAnimeClicked = onRelatedAnimeClicked,
@@ -330,6 +345,7 @@ fun AnimeScreen(
             onAllEpisodeSelected = onAllEpisodeSelected,
             onInvertSelection = onInvertSelection,
             onSettingsClicked = onSettingsClicked,
+            onHosterPriorityClicked = onHosterPriorityClicked,
             onSeasonClicked = onSeasonClicked,
             onClickContinueWatching = onContinueWatchingClicked,
             onRelatedAnimeClicked = onRelatedAnimeClicked,
@@ -393,6 +409,7 @@ private fun AnimeScreenSmallImpl(
     changeAnimeAutoDownload: (() -> Unit)?,
     onDetectOpeningsEndingsClicked: (() -> Unit)?,
     onSettingsClicked: (() -> Unit)?,
+    onHosterPriorityClicked: (() -> Unit)?,
 
     // For bottom action menu
     onMultiBookmarkClicked: (List<Episode>, bookmarked: Boolean) -> Unit,
@@ -426,7 +443,7 @@ private fun AnimeScreenSmallImpl(
     onRelatedAnimesScreenClick: () -> Unit,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
-    downloadProgressProvider: (Long) -> Int = { 0 },
+    downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
 ) {
     val density = LocalDensity.current
     val offsetGridPaddingPx = with(density) { GRID_PADDING.roundToPx() }
@@ -509,6 +526,7 @@ private fun AnimeScreenSmallImpl(
                     onClickRefreshRelated = onRefreshRelatedClick,
                     // KMK <--
                     onClickSettings = onSettingsClicked,
+                    onClickHosterPriority = onHosterPriorityClicked,
                     changeAnimeSkipIntro = changeAnimeSkipIntro,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
@@ -845,6 +863,7 @@ fun AnimeScreenLargeImpl(
     changeAnimeAutoDownload: (() -> Unit)?,
     onDetectOpeningsEndingsClicked: (() -> Unit)?,
     onSettingsClicked: (() -> Unit)?,
+    onHosterPriorityClicked: (() -> Unit)?,
 
     // For bottom action menu
     onMultiBookmarkClicked: (List<Episode>, bookmarked: Boolean) -> Unit,
@@ -878,7 +897,7 @@ fun AnimeScreenLargeImpl(
     onRelatedAnimesScreenClick: () -> Unit,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
-    downloadProgressProvider: (Long) -> Int = { 0 },
+    downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -950,6 +969,7 @@ fun AnimeScreenLargeImpl(
                     onClickRefreshRelated = onRefreshRelatedClick,
                     // KMK <--
                     onClickSettings = onSettingsClicked,
+                    onClickHosterPriority = onHosterPriorityClicked,
                     changeAnimeSkipIntro = changeAnimeSkipIntro,
                     changeAnimeAudioLanguage = changeAnimeAudioLanguage,
                     changeAnimeAutoDownload = changeAnimeAutoDownload,
@@ -1340,7 +1360,7 @@ private fun LazyGridScope.sharedEpisodeItems(
     episodeSwipeEndAction: LibraryPreferences.EpisodeSwipeAction,
     onEpisodeClicked: (Episode, Boolean) -> Unit,
     onDownloadEpisode: ((List<EpisodeList.Item>, EpisodeDownloadAction) -> Unit)?,
-    downloadProgressProvider: (Long) -> Int = { 0 },
+    downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
     onEpisodeSelected: (EpisodeList.Item, Boolean, Boolean, Boolean) -> Unit,
     onEpisodeSwipe: (EpisodeList.Item, LibraryPreferences.EpisodeSwipeAction) -> Unit,
     itemModifier: Modifier = Modifier,

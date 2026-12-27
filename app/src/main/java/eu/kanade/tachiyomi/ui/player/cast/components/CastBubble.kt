@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.ExpandedControlsActivity
+import eu.kanade.tachiyomi.ui.player.cast.dlna.openDlnaControls
+import eu.kanade.tachiyomi.ui.player.cast.openCastControls
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
@@ -60,17 +62,6 @@ fun CastBubble(modifier: Modifier = Modifier) {
     val connectedCast = rememberConnectedCast()
     val directConnected = connectedCast == ConnectedCast.DIRECT
     val connected = connectedCast != ConnectedCast.NONE
-    // The Google Cast controls screen needs the Cast SDK; the direct backend has its own dialog.
-    var showDirectControls by remember { mutableStateOf(false) }
-    // Created on first use and kept, so opening the dialog again does not start another observer.
-    val directCastManager = remember(context) {
-        lazy { (context as? ComponentActivity)?.let { CastManager(it, context.appGraph.preferenceStore) } }
-    }
-    if (showDirectControls && directConnected) {
-        directCastManager.value?.let { castManager ->
-            CastPlayerDialog(castManager = castManager, onDismiss = { showDirectControls = false })
-        }
-    }
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val offsetY = remember { Animatable(0f) }
@@ -124,10 +115,10 @@ fun CastBubble(modifier: Modifier = Modifier) {
         ) {
             SmallFloatingActionButton(
                 onClick = {
-                    if (directConnected) {
-                        showDirectControls = true
+                    if (connectedCast == ConnectedCast.DLNA) {
+                        openDlnaControls(context)
                     } else {
-                        context.startActivity(Intent(context, ExpandedControlsActivity::class.java))
+                        openCastControls(context, direct = directConnected)
                     }
                 },
                 modifier = Modifier

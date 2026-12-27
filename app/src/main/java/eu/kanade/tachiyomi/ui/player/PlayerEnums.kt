@@ -29,7 +29,6 @@ import tachiyomi.i18n.tail.TLMR
  */
 enum class SetAsArt {
     Success,
-    AddToLibraryFirst,
     Error,
 }
 
@@ -63,6 +62,14 @@ enum class HorizontalSwipeGesture(val stringRes: StringResource) {
     Seek(stringRes = AYMR.strings.single_action_seek),
     Speed(stringRes = TLMR.strings.horizontal_swipe_speed),
     Off(stringRes = TLMR.strings.horizontal_swipe_off),
+}
+
+/**
+ * What a long press on the player does.
+ */
+enum class LongPressGesture(val stringRes: StringResource) {
+    Screenshot(stringRes = TLMR.strings.long_press_screenshot),
+    Speed(stringRes = TLMR.strings.long_press_speed_2x),
 }
 
 /**

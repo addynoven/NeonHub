@@ -52,8 +52,8 @@ class MigrateMangaUseCase(
         try {
             val chapters = try {
                 targetSource.getMangaUpdate(
-                    target.toSManga(),
-                    emptyList(),
+                    manga = target.toSManga(),
+                    chapters = emptyList(),
                     fetchDetails = false,
                     fetchChapters = true,
                 ).chapters

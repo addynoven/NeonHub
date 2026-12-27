@@ -84,8 +84,8 @@ class DeepLinkMangaViewModel(
 
         if (localChapter != null) return localChapter
         val sourceChapters = source.getMangaUpdate(
-            manga.toSManga(),
-            emptyList(),
+            manga = manga.toSManga(),
+            chapters = emptyList(),
             fetchDetails = false,
             fetchChapters = true,
         ).chapters

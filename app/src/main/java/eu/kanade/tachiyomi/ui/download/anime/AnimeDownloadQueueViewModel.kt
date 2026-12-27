@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.videoLabel
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
+import eu.kanade.tachiyomi.ui.download.moveToEdge
 import eu.kanade.tachiyomi.ui.download.reconcileQueueOrder
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
@@ -70,6 +71,7 @@ class AnimeDownloadQueueViewModel(
         val failure: AnimeDownload.Failure?,
         val active: Boolean,
         val transfer: AnimeDownload.Transfer?,
+        val conversion: Float?,
     )
 
     private val queueItems = downloadManager.queueState.flatMapLatest { downloads ->
@@ -83,8 +85,9 @@ class AnimeDownloadQueueViewModel(
                         download.failureFlow,
                         download.activeFlow,
                         download.transferFlow,
-                    ) { s, f, a, t ->
-                        QueueItem(download, status = s, failure = f, active = a, transfer = t)
+                        download.conversionFlow,
+                    ) { s, f, a, t, c ->
+                        QueueItem(download, status = s, failure = f, active = a, transfer = t, conversion = c)
                     }
                 },
             ) { it.toList() }
@@ -117,6 +120,7 @@ class AnimeDownloadQueueViewModel(
                 failure = item.failure,
                 active = item.active,
                 estimate = estimate,
+                conversion = item.conversion,
                 downloaderRunning = running,
                 nowMs = now,
             )
@@ -207,17 +211,10 @@ class AnimeDownloadQueueViewModel(
     fun cancel(downloads: List<AnimeDownload>) = downloadManager.cancelQueuedDownloads(downloads)
 
     fun move(download: AnimeDownload, toTop: Boolean) {
-        reorder(
-            composeState.value.flatMap { section ->
-                val downloads = section.downloads.map { (it as DownloadQueueEntry.Anime).download }
-                if (download in downloads) {
-                    val others = downloads - download
-                    if (toTop) listOf(download) + others else others + download
-                } else {
-                    downloads
-                }
-            },
-        )
+        val sections = composeState.value.map { section ->
+            section.downloads.map { (it as DownloadQueueEntry.Anime).download }
+        }
+        reorder(moveToEdge(sections, download, toTop))
     }
 
     fun moveSeries(download: AnimeDownload, toTop: Boolean) {
