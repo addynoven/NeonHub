@@ -88,6 +88,7 @@ import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.ui.player.subtitle.SubtitleRequest
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
@@ -730,6 +731,22 @@ class PlayerViewModel(
 
     fun updateAudio(id: Int) {
         _selectedAudio.update { id }
+    }
+
+    /** What is playing, for the online subtitle search. */
+    suspend fun subtitleRequest(): SubtitleRequest? {
+        val anime = currentAnime.value ?: return null
+        val episode = currentEpisode.value ?: return null
+        val tracks = getTracks.await(anime.id)
+        fun remoteId(match: (Any?) -> Boolean) =
+            tracks.firstOrNull { match(trackerManager.get(it.trackerId)) }?.remoteId
+        return SubtitleRequest(
+            title = anime.title,
+            episode = episode.episode_number.toInt().coerceAtLeast(1),
+            releaseName = currentVideo.value?.videoTitle.orEmpty() + " " + episode.name,
+            anilistId = remoteId { it is Anilist },
+            malId = remoteId { it is MyAnimeList },
+        )
     }
 
     fun addSubtitle(uri: Uri) {

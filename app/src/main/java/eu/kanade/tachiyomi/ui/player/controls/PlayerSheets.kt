@@ -55,6 +55,8 @@ fun PlayerSheets(
     subtitles: ImmutableList<VideoTrack>,
     selectedSubtitles: ImmutableList<Int>,
     onAddSubtitle: (Uri) -> Unit,
+    onGetSubtitles: () -> Unit,
+    onSearchSubtitles: () -> Unit,
     onSelectSubtitle: (Int) -> Unit,
 
     // audio sheet
@@ -129,6 +131,11 @@ fun PlayerSheets(
                 selectedTracks = selectedSubtitles,
                 onSelect = onSelectSubtitle,
                 onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+                onGetSubtitles = {
+                    onGetSubtitles()
+                    onDismissRequest()
+                },
+                onSearchSubtitles = onSearchSubtitles,
                 onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
                 onOpenSubtitleDelay = { onOpenPanel(Panels.SubtitleDelay) },
                 onDismissRequest = onDismissRequest,

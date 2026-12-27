@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import okhttp3.Headers
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.presentation.core.components.material.padding
 import java.io.File
@@ -64,10 +65,12 @@ fun SubtitleSyncButtons(mpv: MPV, onSynced: (Int) -> Unit) {
 }
 
 /** The delay that lines the selected subtitle file up with any other subtitle file loaded for the video. */
-private suspend fun matchToOtherTrack(context: Context, mpv: MPV): Int? {
+internal suspend fun matchToOtherTrack(context: Context, mpv: MPV): Int? {
     val selected = mpv.getPropertyString("current-tracks/sub/external-filename") ?: return null
-    val own = SubtitleSync.parse(read(context, selected) ?: return null)
     val count = mpv.getPropertyInt("track-list/count") ?: return null
+    // Some sources refuse their subtitle files without the headers the player sends
+    val headers = parseHeaderFields(mpv.getPropertyString("http-header-fields").orEmpty())
+    val own = SubtitleSync.parse(read(context, selected, headers) ?: return null)
     return (0 until count)
         .asSequence()
         .filter { mpv.getPropertyString("track-list/$it/type") == "sub" }
@@ -76,14 +79,14 @@ private suspend fun matchToOtherTrack(context: Context, mpv: MPV): Int? {
         .toList()
         .take(3)
         .firstNotNullOfOrNull { path ->
-            read(context, path)?.let { SubtitleSync.delayMs(own, SubtitleSync.parse(it)) }
+            read(context, path, headers)?.let { SubtitleSync.delayMs(own, SubtitleSync.parse(it)) }
         }
 }
 
-private suspend fun read(context: Context, path: String): String? = runCatching {
+private suspend fun read(context: Context, path: String, headers: Headers): String? = runCatching {
     when {
         path.startsWith("http") ->
-            context.appGraph.networkHelper.client.newCall(GET(path)).awaitSuccess().use { it.body.string() }
+            context.appGraph.networkHelper.client.newCall(GET(path, headers)).awaitSuccess().use { it.body.string() }
         path.startsWith("content://") ->
             context.contentResolver.openInputStream(android.net.Uri.parse(path))?.use { it.reader().readText() }
         // A file picked from the phone is handed to mpv as an open descriptor
@@ -91,3 +94,13 @@ private suspend fun read(context: Context, path: String): String? = runCatching 
         else -> File(path).readText()
     }
 }.getOrNull()
+
+/** Reads back mpv's "Name: value,Name: value" list, where commas inside a value are escaped. */
+internal fun parseHeaderFields(fields: String): Headers =
+    Headers.Builder().apply {
+        fields.split(Regex("""(?<!\\),""")).forEach { field ->
+            val name = field.substringBefore(':', "").trim()
+            val value = field.substringAfter(':', "").replace("\\,", ",").trim()
+            if (name.isNotEmpty()) runCatching { add(name, value) }
+        }
+    }.build()
