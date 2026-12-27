@@ -346,6 +346,11 @@
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false" />
 
+        <service
+            android:name=".ui.reader.NovelTtsService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <activity
             android:name="com.discord.socialsdk.AuthenticationActivity"
             android:exported="true"

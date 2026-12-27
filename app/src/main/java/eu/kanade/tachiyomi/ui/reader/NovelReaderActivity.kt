@@ -50,6 +50,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -394,6 +396,28 @@ class NovelReaderActivity : BaseActivity() {
             }
         }
 
+        suspend fun markProgress(chapter: Chapter, paragraphIdx: Int, totalParagraphs: Int) {
+            if (incognito) return
+            val completed = totalParagraphs > 0 && paragraphIdx >= totalParagraphs - 2
+            runCatching {
+                graph.updateChapter.await(
+                    ChapterUpdate(chapter.id) {
+                        lastPageRead = paragraphIdx.toLong()
+                        if (completed) read = true
+                    },
+                )
+                val duration = (System.currentTimeMillis() - sessionStartTime).coerceAtLeast(0L)
+                graph.upsertMangaHistory.await(
+                    MangaHistoryUpdate(chapter.id, Date(), duration),
+                )
+            }
+        }
+
+        fun showTtsNotification(playing: Boolean) {
+            val chapter = chapters.getOrNull(currentChapterIndex) ?: return
+            NovelTtsService.show(this@NovelReaderActivity, mangaTitle, chapter.name, playing, mangaId, chapter.id)
+        }
+
         fun speakParagraph(index: Int, engine: TextToSpeech? = ttsEngine) {
             if (ttsInitFailed) {
                 Toast.makeText(
@@ -428,33 +452,29 @@ class NovelReaderActivity : BaseActivity() {
                 null,
                 "para_$index",
             )
+            showTtsNotification(playing = true)
+            // Listening with the screen off doesn't scroll, so save the place here too
+            chapters.getOrNull(currentChapterIndex)?.let { chapter ->
+                val total = paragraphs.size
+                scope.launch { markProgress(chapter, index, total) }
+            }
             scope.launch {
                 listState.animateScrollToItem(index)
             }
         }
 
+        fun pauseTts() {
+            ttsEngine?.stop()
+            isTtsPaused = true
+            showTtsNotification(playing = false)
+        }
+
         fun stopTts() {
+            NovelTtsService.hide(this@NovelReaderActivity)
             ttsEngine?.stop()
             isTtsActive = false
             isTtsPaused = false
             ttsParagraphIndex = -1
-        }
-
-        suspend fun markProgress(chapter: Chapter, paragraphIdx: Int, totalParagraphs: Int) {
-            if (incognito) return
-            val completed = totalParagraphs > 0 && paragraphIdx >= totalParagraphs - 2
-            runCatching {
-                graph.updateChapter.await(
-                    ChapterUpdate(chapter.id) {
-                        lastPageRead = paragraphIdx.toLong()
-                        if (completed) read = true
-                    },
-                )
-                val duration = (System.currentTimeMillis() - sessionStartTime).coerceAtLeast(0L)
-                graph.upsertMangaHistory.await(
-                    MangaHistoryUpdate(chapter.id, Date(), duration),
-                )
-            }
         }
 
         suspend fun loadChapterAt(index: Int, autoStartTts: Boolean = false) {
@@ -491,18 +511,34 @@ class NovelReaderActivity : BaseActivity() {
                 paragraphs = parsed
                 isLoading = false
                 val savedIdx = if (autoStartTts) 0 else chapter.lastPageRead.toInt().coerceIn(0, (parsed.size - 1).coerceAtLeast(0))
-                if (savedIdx > 0) {
-                    listState.scrollToItem(savedIdx)
-                } else {
-                    listState.scrollToItem(0)
-                }
                 if (autoStartTts && parsed.isNotEmpty()) {
                     speakParagraph(0)
                 }
+                listState.scrollToItem(savedIdx)
             }.onFailure { err ->
                 // formattedMessage words this for both modes, never as a raw stack trace
                 errorMessage = with(this@NovelReaderActivity) { err.formattedMessage }
                 isLoading = false
+            }
+        }
+
+        DisposableEffect(Unit) {
+            NovelTtsService.onCommand = { command ->
+                when (command) {
+                    NovelTtsService.Command.TOGGLE -> if (isTtsActive && !isTtsPaused) {
+                        pauseTts()
+                    } else {
+                        speakParagraph(ttsParagraphIndex.coerceAtLeast(0))
+                    }
+                    NovelTtsService.Command.PREVIOUS -> speakParagraph((ttsParagraphIndex - 1).coerceAtLeast(0))
+                    NovelTtsService.Command.NEXT ->
+                        speakParagraph((ttsParagraphIndex + 1).coerceAtMost(paragraphs.lastIndex))
+                    NovelTtsService.Command.STOP -> stopTts()
+                }
+            }
+            onDispose {
+                NovelTtsService.onCommand = null
+                NovelTtsService.hide(this@NovelReaderActivity)
             }
         }
 
@@ -891,6 +927,25 @@ class NovelReaderActivity : BaseActivity() {
                                 )
                             }
 
+                            val bookmarked = currentChapter?.bookmark == true
+                            IconButton(
+                                onClick = {
+                                    val chapter = currentChapter ?: return@IconButton
+                                    chapters = chapters.map {
+                                        if (it.id == chapter.id) it.copy(bookmark = !bookmarked) else it
+                                    }
+                                    scope.launch {
+                                        graph.updateChapter.await(ChapterUpdate(chapter.id) { bookmark = !bookmarked })
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = if (bookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                    contentDescription = if (bookmarked) "Remove bookmark" else "Bookmark chapter",
+                                    tint = theme.barText,
+                                )
+                            }
+
                             IconButton(onClick = { showChaptersSheet = true }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
@@ -911,8 +966,7 @@ class NovelReaderActivity : BaseActivity() {
                                         } else if (isTtsPaused) {
                                             speakParagraph(ttsParagraphIndex.coerceAtLeast(0))
                                         } else {
-                                            ttsEngine?.stop()
-                                            isTtsPaused = true
+                                            pauseTts()
                                         }
                                     },
                                 ) {
@@ -1257,8 +1311,7 @@ class NovelReaderActivity : BaseActivity() {
                                                     }
                                                     speakParagraph(idx)
                                                 } else {
-                                                    ttsEngine?.stop()
-                                                    isTtsPaused = true
+                                                    pauseTts()
                                                 }
                                             },
                                             modifier = Modifier.weight(1f),
