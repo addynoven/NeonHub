@@ -63,6 +63,9 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.theme.playerRippleConfiguration
+import eu.kanade.tachiyomi.ui.player.subtitle.OnlineSubtitleDialog
+import eu.kanade.tachiyomi.ui.player.subtitle.getBestOnlineSubtitle
+import eu.kanade.tachiyomi.ui.player.subtitle.subtitleLanguages
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.Dialogs
 import eu.kanade.tachiyomi.ui.player.Panels
@@ -658,12 +661,24 @@ fun PlayerControls(
         val showFailedHosters by playerPreferences.showFailedHosters().collectAsState()
         val emptyHosters by playerPreferences.showEmptyHosters().collectAsState()
 
+        var findingSubtitles by remember { mutableStateOf(false) }
+        if (findingSubtitles) {
+            OnlineSubtitleDialog(viewModel, subtitleLanguages(subtitlePreferences)) { findingSubtitles = false }
+        }
+
         PlayerSheets(
             mpv = viewModel.mpv,
             sheetShown = sheetShown,
             subtitles = subtitles.toImmutableList(),
             selectedSubtitles = selectedSubtitles.toList().toImmutableList(),
             onAddSubtitle = viewModel::addSubtitle,
+            onGetSubtitles = {
+                viewModel.getBestOnlineSubtitle(context, subtitleLanguages(subtitlePreferences))
+            },
+            onSearchSubtitles = {
+                viewModel.dismissSheet()
+                findingSubtitles = true
+            },
             onSelectSubtitle = viewModel::selectSub,
             audioTracks = audioTracks.toImmutableList(),
             selectedAudio = selectedAudio,

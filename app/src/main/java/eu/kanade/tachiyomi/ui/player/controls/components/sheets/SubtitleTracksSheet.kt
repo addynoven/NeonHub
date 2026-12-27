@@ -50,6 +50,8 @@ fun SubtitlesSheet(
     selectedTracks: ImmutableList<Int>,
     onSelect: (Int) -> Unit,
     onAddSubtitle: () -> Unit,
+    onGetSubtitles: () -> Unit,
+    onSearchSubtitles: () -> Unit,
     onOpenSubtitleSettings: () -> Unit,
     onOpenSubtitleDelay: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -85,6 +87,11 @@ fun SubtitlesSheet(
             AddTrackRow(
                 title = stringResource(AYMR.strings.player_sheets_add_ext_sub),
                 onClick = onAddSubtitle,
+            )
+            AddTrackRow(
+                title = "Get subtitles online",
+                onClick = onGetSubtitles,
+                actions = { TextButton(onClick = onSearchSubtitles) { Text("Choose from list") } },
             )
         },
         track = { track ->

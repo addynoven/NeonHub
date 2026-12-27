@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.ui.player.subtitle.SubtitleSyncButtons
 import eu.kanade.presentation.player.components.OutlinedNumericChooser
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
@@ -141,6 +142,7 @@ fun SubtitleDelayPanel(
                 speed = 1f
             },
             onClose = onDismissRequest,
+            syncButtons = { SubtitleSyncButtons(mpv) { delay = it } },
             modifier = Modifier.constrainAs(delayControlCard) {
                 linkTo(parent.top, parent.bottom, bias = 0.8f)
                 end.linkTo(parent.end)
@@ -161,6 +163,7 @@ fun SubtitleDelayCard(
     onReset: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    syncButtons: @Composable () -> Unit = {},
 ) {
     DelayCard(
         delay = delay,
@@ -185,6 +188,7 @@ fun SubtitleDelayCard(
                         step = .01f,
                         min = .1f,
                     )
+                    syncButtons()
                 }
 
                 else -> {}
