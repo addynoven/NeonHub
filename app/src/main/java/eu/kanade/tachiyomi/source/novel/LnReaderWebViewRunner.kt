@@ -168,7 +168,7 @@ class LnReaderWebViewRunner(
 
             @JavascriptInterface
             fun onError(errorMessage: String) {
-                deferred.completeExceptionally(IllegalStateException(errorMessage))
+                deferred.completeExceptionally(pluginError(errorMessage))
             }
         }
 

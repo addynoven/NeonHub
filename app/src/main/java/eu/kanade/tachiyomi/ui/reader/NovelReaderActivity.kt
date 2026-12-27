@@ -105,12 +105,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import eu.kanade.domain.ui.model.AppMode
-import eu.kanade.presentation.util.toPlainErrorKind
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
-import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -496,13 +494,8 @@ class NovelReaderActivity : BaseActivity() {
                     speakParagraph(0)
                 }
             }.onFailure { err ->
-                errorMessage = if (graph.modePreferences.appMode.get() == AppMode.SIMPLE) {
-                    this@NovelReaderActivity.stringResource(
-                        err.toPlainErrorKind(this@NovelReaderActivity.isOnline()).message,
-                    )
-                } else {
-                    err.message ?: "Failed to load chapter"
-                }
+                // formattedMessage words this for both modes, never as a raw stack trace
+                errorMessage = with(this@NovelReaderActivity) { err.formattedMessage }
                 isLoading = false
             }
         }
