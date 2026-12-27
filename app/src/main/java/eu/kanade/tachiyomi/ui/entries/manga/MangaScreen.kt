@@ -376,7 +376,7 @@ private fun MangaDetailContent(
         chapterSwipeStartAction = viewModel.chapterSwipeStartAction,
         chapterSwipeEndAction = viewModel.chapterSwipeEndAction,
         navigateUp = navigator::pop,
-        onChapterClicked = { openChapter(context, it) },
+        onChapterClicked = { openChapter(context, successState.manga.id, it) },
         onDownloadChapter = viewModel::runChapterDownloadActions.takeIf { !successState.source.isLocalOrStub() },
         downloadProgressProvider = viewModel::getDownloadProgress,
         onAddToLibraryClicked = {
@@ -411,7 +411,7 @@ private fun MangaDetailContent(
         onTagSearch = { performGenreSearch(navigator, resultEventBus, it, viewModel.source!!) },
         onFilterButtonClicked = viewModel::showSettingsDialog,
         onRefresh = viewModel::fetchAllFromSource,
-        onContinueReading = { continueReading(context, viewModel.getNextUnreadChapter()) },
+        onContinueReading = { continueReading(context, successState.manga.id, viewModel.getNextUnreadChapter()) },
         onSearch = { query, global -> performSearch(navigator, resultEventBus, query, global) },
         onCoverClicked = viewModel::showCoverDialog,
         onShareClicked = { shareManga(context, viewModel.manga, viewModel.source) }.takeIf { isHttpSource },
@@ -502,12 +502,12 @@ private fun MangaDetailContent(
 }
 // KMK <--
 
-private fun continueReading(context: Context, unreadChapter: Chapter?) {
-    if (unreadChapter != null) openChapter(context, unreadChapter)
+private fun continueReading(context: Context, mangaId: Long, unreadChapter: Chapter?) {
+    if (unreadChapter != null) openChapter(context, mangaId, unreadChapter)
 }
 
-private fun openChapter(context: Context, chapter: Chapter) {
-    context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+private fun openChapter(context: Context, mangaId: Long, chapter: Chapter) {
+    context.startActivity(ReaderActivity.newIntent(context, mangaId, chapter.id))
 }
 
 private fun getMangaUrl(manga_: Manga?, source_: MangaSource?): String? {

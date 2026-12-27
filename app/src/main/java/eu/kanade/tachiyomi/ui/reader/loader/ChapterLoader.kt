@@ -37,6 +37,8 @@ class ChapterLoader(
     private val sourcePreferences: SourcePreferences,
     private val networkHelper: NetworkHelper,
     private val canLoadAhead: () -> Boolean = { true },
+    // A merged entry's chapters come from more than one manga and source
+    private val ownerOf: (ReaderChapter) -> Pair<Manga, MangaSource> = { manga to source },
 ) {
 
     /**
@@ -88,6 +90,7 @@ class ChapterLoader(
      */
     private fun getPageLoader(chapter: ReaderChapter): PageLoader {
         val dbChapter = chapter.chapter
+        val (manga, source) = ownerOf(chapter)
         val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
             chapterName = dbChapter.name,
             chapterScanlator = dbChapter.scanlator,

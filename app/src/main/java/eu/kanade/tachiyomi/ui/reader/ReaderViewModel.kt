@@ -38,6 +38,8 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.MergedChapters
+import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -233,8 +235,23 @@ class ReaderViewModel(
 
     private val unfilteredChapterList by lazy {
         val manga = manga!!
-        runBlocking { getChaptersByMangaId.await(manga.id, applyScanlatorFilter = false) }
+        runBlocking { mergedChapters(manga.id, applyScanlatorFilter = false) }
     }
+
+    private val owners = java.util.concurrent.ConcurrentHashMap<Long, Manga>()
+
+    /** The manga a chapter belongs to: the open one, or one merged into it. */
+    private fun ownerOf(chapterMangaId: Long): Manga {
+        val open = manga!!
+        if (chapterMangaId == open.id) return open
+        return owners.getOrPut(chapterMangaId) { runBlocking { getManga.await(chapterMangaId) } ?: open }
+    }
+
+    private suspend fun mergedChapters(id: Long, applyScanlatorFilter: Boolean) = MergedChapters.load(
+        primaryId = id,
+        primaryChapters = getChaptersByMangaId.await(id, applyScanlatorFilter),
+        mergedIds = MergedEntryStore.getMergedIds(context, isManga = true, primaryId = id),
+    ) { getChaptersByMangaId.await(it, applyScanlatorFilter) }
 
     /**
      * Chapter list for the active manga. It's retrieved lazily and should be accessed for the first
@@ -242,7 +259,7 @@ class ReaderViewModel(
      */
     private val chapterList by lazy {
         val manga = manga!!
-        val chapters = runBlocking { getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true) }
+        val chapters = runBlocking { mergedChapters(manga.id, applyScanlatorFilter = true) }
             .let { filtered ->
                 if (filtered.any { it.id == chapterId }) {
                     filtered
@@ -269,8 +286,8 @@ class ReaderViewModel(
                                             it.name,
                                             it.scanlator,
                                             it.url,
-                                            manga.title,
-                                            manga.source,
+                                            ownerOf(it.mangaId).title,
+                                            ownerOf(it.mangaId).source,
                                         )
                                     ) ||
                                 (
@@ -279,8 +296,8 @@ class ReaderViewModel(
                                             it.name,
                                             it.scanlator,
                                             it.url,
-                                            manga.title,
-                                            manga.source,
+                                            ownerOf(it.mangaId).title,
+                                            ownerOf(it.mangaId).source,
                                         )
                                     ) ||
                                 (manga.bookmarkedFilterRaw == Manga.CHAPTER_SHOW_BOOKMARKED && !it.bookmark) ||
@@ -312,7 +329,9 @@ class ReaderViewModel(
             }
             .run {
                 if (basePreferences.downloadedOnly.get()) {
-                    filterDownloaded(manga, downloadCache)
+                    groupBy { it.mangaId }
+                        .flatMap { (id, own) -> own.filterDownloaded(ownerOf(id), downloadCache) }
+                        .sortedWith(getChapterSort(manga, sortDescending = false))
                 } else {
                     this
                 }
@@ -398,6 +417,10 @@ class ReaderViewModel(
                     sourcePreferences = sourcePreferences,
                     networkHelper = networkHelper,
                     canLoadAhead = ::canLoadAhead,
+                    ownerOf = { chapter ->
+                        val owner = ownerOf(chapter.chapter.manga_id!!)
+                        owner to if (owner.id == manga.id) source else runBlocking { sourceManager.getOrStub(owner.source) }
+                    },
                 )
 
                 val initialChapter = chapterList.first { chapterId == it.chapter.id }
@@ -434,6 +457,7 @@ class ReaderViewModel(
         chapter: ReaderChapter,
         page: Int?,
     ): Boolean {
+        if (chapter.chapter.manga_id != manga.id) return false
         logcat(LogPriority.WARN, tag = "DeadLink") {
             "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
         }
@@ -647,12 +671,17 @@ class ReaderViewModel(
         if (chapter.pageLoader?.isLocal == false) {
             val manga = manga ?: return
             val dbChapter = chapter.chapter
-            val source = state.value.source ?: return
+            val owner = ownerOf(dbChapter.manga_id!!)
+            val source = if (owner.id == manga.id) {
+                state.value.source ?: return
+            } else {
+                sourceManager.getOrStub(owner.source)
+            }
             val isDownloaded = downloadManager.isChapterDownloadedOnDisk(
                 dbChapter.name,
                 dbChapter.scanlator,
                 dbChapter.url,
-                manga.title,
+                owner.title,
                 source,
             )
             if (isDownloaded) {
@@ -727,16 +756,17 @@ class ReaderViewModel(
         val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return
 
         viewModelScope.launchIO {
+            val owner = ownerOf(nextChapter.manga_id!!)
             val isNextChapterDownloaded = downloadManager.isChapterDownloaded(
                 nextChapter.name,
                 nextChapter.scanlator,
                 nextChapter.url,
-                manga.title,
-                manga.source,
+                owner.title,
+                owner.source,
             )
             if (!isNextChapterDownloaded) return@launchIO
 
-            val chaptersToDownload = getNextChapters.await(manga.id, nextChapter.id!!).run {
+            val chaptersToDownload = getNextChapters.await(owner.id, nextChapter.id!!).run {
                 if (readerPreferences.skipDupe.get()) {
                     removeDuplicates(nextChapter.toDomainChapter()!!)
                 } else {
@@ -745,7 +775,7 @@ class ReaderViewModel(
             }.take(downloadAheadAmount)
 
             downloadManager.downloadChapters(
-                manga,
+                owner,
                 chaptersToDownload,
             )
         }
@@ -1433,7 +1463,10 @@ class ReaderViewModel(
         val manga = manga ?: return
 
         viewModelScope.launchNonCancellable {
-            downloadManager.enqueueChaptersToDelete(listOf(chapter.chapter.toDomainChapter()!!), manga)
+            downloadManager.enqueueChaptersToDelete(
+                listOf(chapter.chapter.toDomainChapter()!!),
+                ownerOf(chapter.chapter.manga_id!!),
+            )
         }
     }
 
