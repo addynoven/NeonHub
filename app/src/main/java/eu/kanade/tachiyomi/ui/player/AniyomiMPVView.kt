@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.applyVideoAspect
+import eu.kanade.tachiyomi.ui.player.utils.displayedAspect
 import `is`.xyz.mpv.BaseMPVView
 import `is`.xyz.mpv.KeyMapping
 import `is`.xyz.mpv.MPV
@@ -71,14 +72,22 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
     }
 
     /**
-     * Returns the video aspect ratio. Rotation is taken into account.
+     * Returns the video aspect ratio with the rotation applied, or null until the video size is known.
      */
-    fun getVideoOutAspect(): Double? {
-        return mpv?.getPropertyDouble("video-params/aspect")?.let {
-            if (it < 0.001) return 0.0
-            if ((mpv?.getPropertyInt("video-params/rotate") ?: 0) % 180 == 90) 1.0 / it else it
-        }
-    }
+    fun getVideoOutAspect(): Double? = displayedAspect(
+        mpv?.getPropertyDouble("video-params/aspect"),
+        mpv?.getPropertyInt("video-params/rotate") ?: 0,
+    )
+
+    /**
+     * Like [getVideoOutAspect] but from the frame size, so the aspect mode (Stretch) doesn't change it.
+     * Decides whether the video is vertical.
+     */
+    fun getVideoFrameAspect(): Double? = displayedAspect(
+        mpv?.getPropertyInt("video-params/w"),
+        mpv?.getPropertyInt("video-params/h"),
+        mpv?.getPropertyInt("video-params/rotate") ?: 0,
+    )
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         super.surfaceChanged(holder, format, width, height)
@@ -136,9 +145,9 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
                 // segment cut short leaves the decoder without reference frames until the next
                 // keyframe: playback jumps and the picture breaks up. Waiting longer is better.
                 "reconnect=1,reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
-                    "reconnect_delay_max=15,seg_max_retry=10"
+                    "reconnect_delay_max=15,seg_max_retry=10,$HLS_SEGMENT_NAMES"
             } else {
-                "reconnect=1,reconnect_on_network_error=1,reconnect_delay_max=5"
+                "reconnect=1,reconnect_on_network_error=1,reconnect_delay_max=5,$HLS_SEGMENT_NAMES"
             },
         )
 
@@ -250,6 +259,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         "chapter-list" to MPV.mpvFormat.MPV_FORMAT_NONE,
         "track-list" to MPV.mpvFormat.MPV_FORMAT_NONE,
         "video-params/aspect" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
+        "video-params/rotate" to MPV.mpvFormat.MPV_FORMAT_INT64,
         "speed" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
         "aid" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "sid" to MPV.mpvFormat.MPV_FORMAT_STRING,
@@ -258,6 +268,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         "hwdec-current" to MPV.mpvFormat.MPV_FORMAT_STRING,
 
         "user-data/aniyomi/show_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+        "user-data/aniyomi/button_error" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/toggle_ui" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/show_panel" to MPV.mpvFormat.MPV_FORMAT_STRING,
         "user-data/aniyomi/software_keyboard" to MPV.mpvFormat.MPV_FORMAT_STRING,
@@ -327,3 +338,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
 // Enough to read the codec setup of a couple of seconds of 1080p video.
 private const val FAST_START_PROBE_BYTES = 2 * 1024 * 1024
 private const val FAST_START_ANALYZE_SECONDS = 2
+
+// Some hosts name their HLS segments after fonts or images. The proxy renames them, but without it
+// FFmpeg refuses any segment whose extension doesn't match its format.
+private const val HLS_SEGMENT_NAMES = "extension_picky=0"

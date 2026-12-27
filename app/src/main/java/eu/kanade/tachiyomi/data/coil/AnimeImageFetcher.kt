@@ -77,7 +77,7 @@ class AnimeImageFetcher(
     private suspend fun fetchCover(): FetchResult {
         // Use custom cover if exists
         val useCustomCover = options.extras.getOrDefault(USE_CUSTOM_COVER_KEY)
-        if (useCustomCover && (options.useBackground || isLibraryAnime)) {
+        if (useCustomCover) {
             val customCoverFile = customCoverFileLazy.value
             if (customCoverFile.exists()) {
                 coverKey = "custom:${customCoverFile.lastModified()}"

@@ -85,6 +85,7 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadJob
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
+import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.anime.AnimeMetadataUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
@@ -107,6 +108,7 @@ import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegateImpl
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastController
+import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaPlayback
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
 import eu.kanade.tachiyomi.ui.player.settings.DecoderPreferences
@@ -236,6 +238,7 @@ import tachiyomi.domain.track.manga.interactor.InsertMangaTrack
 import tachiyomi.domain.track.manga.interactor.UpsertMangaTrack
 import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
+import tachiyomi.domain.updates.service.UpdatesPreferences
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
 import tachiyomi.source.local.image.anime.LocalAnimeCoverManager
 import tachiyomi.source.local.image.anime.LocalEpisodeThumbnailManager
@@ -295,6 +298,9 @@ interface AppGraph : ViewModelGraph {
     val syncPreferences: SyncPreferences
     val networkPreferences: NetworkPreferences
     val libraryPreferences: LibraryPreferences
+    val updatesPreferences: UpdatesPreferences
+
+    val libraryJobProgress: LibraryJobProgress
     val sourcePreferences: SourcePreferences
     val trackPreferences: TrackPreferences
     val backupPreferences: BackupPreferences
@@ -305,6 +311,7 @@ interface AppGraph : ViewModelGraph {
     val storageManager: StorageManager
     val localHttpServerHolder: LocalHttpServerHolder
     val directCastController: DirectCastController
+    val dlnaPlayback: DlnaPlayback
     val torrentServerApi: TorrentServerApi
     val torrentServerUtils: TorrentServerUtils
 

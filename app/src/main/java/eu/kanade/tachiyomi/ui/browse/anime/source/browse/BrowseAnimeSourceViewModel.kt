@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.FilterList
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
+import eu.kanade.tachiyomi.ui.browse.anime.source.homeSectionsOrEmpty
 import eu.kanade.tachiyomi.util.removeBackgrounds
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -182,6 +183,9 @@ class BrowseAnimeSourceViewModel(
                 sourcePreferences.lastUsedSource.set(source.id)
             }
 
+            val homeSections = source.homeSectionsOrEmpty()
+            state.update { it.copy(homeSections = homeSections.map { section -> section.name }.toImmutableList()) }
+
             // SY -->
             val savedSearchId = savedSearch
             val jsonFilters = filtersJson
@@ -201,7 +205,9 @@ class BrowseAnimeSourceViewModel(
                 runCatching {
                     val filtersJson = Json.decodeFromString<JsonArray>(jsonFilters)
                     filterSerializer.deserialize(filters, filtersJson)
-                    search(filters = filters)
+                    // The source home screen opens a section through its filters
+                    val section = homeSections.indexOfFirst { filterSerializer.serialize(it.filters) == filtersJson }
+                    search(filters = filters, homeSection = section.takeIf { it >= 0 })
                 }
             }
 
@@ -289,6 +295,7 @@ class BrowseAnimeSourceViewModel(
         // KMK -->
         savedSearchId: Long? = null,
         // KMK <--
+        homeSection: Int? = null,
     ) {
         // KMK -->
         val source = source
@@ -312,6 +319,7 @@ class BrowseAnimeSourceViewModel(
                     // KMK -->
                     savedSearchId = savedSearchId,
                     // KMK <--
+                    homeSection = homeSection,
                 ),
                 toolbarQuery = query ?: input.query,
             )
@@ -389,6 +397,15 @@ class BrowseAnimeSourceViewModel(
             }
 
             updateAnime.await(new.toAnimeUpdate())
+        }
+    }
+
+    /** Removes [anime] from the library, asking first unless the user turned the confirmation off. */
+    fun requestRemoval(anime: Anime) {
+        if (libraryPreferences.confirmLibraryRemoval.get()) {
+            setDialog(Dialog.RemoveAnime(anime))
+        } else {
+            changeAnimeFavorite(anime)
         }
     }
 
@@ -490,6 +507,8 @@ class BrowseAnimeSourceViewModel(
             // KMK -->
             val savedSearchId: Long? = null,
             // KMK <--
+            /** Position in [State.homeSections] of the section being browsed. */
+            val homeSection: Int? = null,
         ) : Listing(
             query = query,
             filters = filters,
@@ -532,6 +551,7 @@ class BrowseAnimeSourceViewModel(
         val savedSearches: ImmutableList<EXHSavedSearch> = persistentListOf(),
         val filterable: Boolean = true,
         // SY <--
+        val homeSections: ImmutableList<String> = persistentListOf(),
     ) {
         val isUserQuery get() = listing is Listing.Search && !listing.query.isNullOrEmpty()
     }
@@ -555,6 +575,21 @@ class BrowseAnimeSourceViewModel(
         viewModelScope.launchIO {
             val names = state.value.savedSearches.map { it.name }.toImmutableList()
             state.update { it.copy(dialog = Dialog.CreateSavedSearch(names)) }
+        }
+    }
+
+    /** Browses one of the source's own sections, with fresh filters since the filter sheet edits them in place. */
+    fun onHomeSection(index: Int) {
+        val source = source as? AnimeCatalogueSource ?: return
+        viewModelScope.launchIO {
+            val filters = source.homeSectionsOrEmpty().getOrNull(index)?.filters ?: return@launchIO
+            state.update {
+                it.copy(
+                    listing = Listing.Search(query = null, filters = filters, homeSection = index),
+                    filters = filters,
+                    toolbarQuery = null,
+                )
+            }
         }
     }
 

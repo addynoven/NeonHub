@@ -7,13 +7,17 @@ import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import tachiyomi.core.common.util.system.logcat
+import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -26,6 +30,9 @@ import java.util.concurrent.atomic.AtomicReference
  * the downloaded episode skips. The relay resumes a cut response with a Range request from where it
  * stopped, so FFmpeg only ever reads complete responses. HLS playlists are rewritten so that their
  * segments, keys, init sections and renditions are fetched through the relay too.
+ *
+ * With [readAhead] on, the relay also downloads ahead in parallel: the next HLS segments
+ * ([HlsSegmentReadAhead]) and the next byte ranges of a plain video file ([ParallelRangeStream]).
  *
  * When a response can't be completed or the host refuses it, [failure] is set and FFmpeg sees an
  * error. The download has to fail then, since FFmpeg would otherwise skip the segment and still
@@ -61,6 +68,25 @@ class DownloadStreamRelay(
         .readTimeout(0, TimeUnit.SECONDS)
         .build()
 
+    // HTTP/2 would send every range over one connection, and slow hosts limit each connection.
+    private val rangeClient = this.client.newBuilder()
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .build()
+
+    private val connectionsByHost = ConcurrentHashMap<String, HostConnections>()
+
+    private val readAheadExecutor: ExecutorService = Executors.newFixedThreadPool(READ_AHEAD_THREADS) { task ->
+        Thread(task, "DownloadReadAhead").apply { isDaemon = true }
+    }
+    private val segmentReadAhead = HlsSegmentReadAhead(readAheadExecutor, SEGMENTS_AHEAD, ::fetchWhole)
+
+    /**
+     * Whether responses are downloaded ahead in parallel. Off while the source is probed: ffprobe
+     * opens every variant of a master playlist, most of which aren't downloaded.
+     */
+    @Volatile
+    var readAhead = false
+
     private val nextId = AtomicInteger()
     private val urlById = ConcurrentHashMap<String, HttpUrl>()
     private val idByUrl = ConcurrentHashMap<HttpUrl, String>()
@@ -83,6 +109,12 @@ class DownloadStreamRelay(
     }
 
     fun open(): DownloadStreamRelay = apply { start(SOCKET_READ_TIMEOUT, true) }
+
+    override fun stop() {
+        segmentReadAhead.clear()
+        readAheadExecutor.shutdownNow()
+        super.stop()
+    }
 
     /** Returns the relay URL FFmpeg should read [url] from, or [url] itself if it isn't fetched over the network. */
     fun relayUrl(url: String): String {
@@ -117,6 +149,18 @@ class DownloadStreamRelay(
     }
 
     private fun relay(url: HttpUrl, range: String?): Response {
+        // FFmpeg asks for "bytes=0-" even when it reads a whole response
+        if (readAhead && (range == null || range == "bytes=0-")) {
+            segmentReadAhead.take(url)?.let { segment ->
+                return newFixedLengthResponse(
+                    Response.Status.OK,
+                    "application/octet-stream",
+                    ByteArrayInputStream(segment),
+                    segment.size.toLong(),
+                )
+            }
+        }
+
         val upstream = fetch(url, range)
         val code = upstream.code
         if (code != 200 && code != 206) {
@@ -129,12 +173,29 @@ class DownloadStreamRelay(
 
         if (isPlaylist(upstream)) {
             val text = upstream.use { it.body.string() }
+            // Byte-range segments are read with Range requests, which aren't downloaded ahead
+            if ("#EXTINF" in text && "#EXT-X-BYTERANGE" !in text) {
+                segmentReadAhead.addPlaylist(mediaSegments(text, upstream.request.url))
+            }
             val rewritten = rewritePlaylist(text, upstream.request.url) { relayUrl(it) }
             return newFixedLengthResponse(Response.Status.OK, HLS_MIME, rewritten)
         }
 
         val length = upstream.body.contentLength()
-        val body = ResumingInputStream(url, upstream, range)
+        val downloadsAhead = readAhead && length >= MIN_PARALLEL_BYTES && url.host !in LOOPBACK_HOSTS
+        val body = if (downloadsAhead && (code == 206 || servesRanges(url, upstream))) {
+            val start = startOffset(upstream, range)
+            upstream.close()
+            val connections = connectionsByHost.computeIfAbsent(url.host) { HostConnections(PARALLEL_RANGES) }
+            ParallelRangeStream(start, start + length, RANGE_CHUNK_BYTES, connections::limit, readAheadExecutor) {
+                    from,
+                    to,
+                ->
+                fetchRange(url, from, to, connections)
+            }
+        } else {
+            ResumingInputStream(url, upstream, range)
+        }
         val response = if (length >= 0) {
             newFixedLengthResponse(status(code, upstream.message), upstream.mime(), body, length)
         } else {
@@ -146,13 +207,12 @@ class DownloadStreamRelay(
     }
 
     /** Requests [url], retrying network errors and server errors. */
-    private fun fetch(url: HttpUrl, range: String?): okhttp3.Response {
+    private fun fetch(url: HttpUrl, range: String?, client: OkHttpClient = clientFor(url)): okhttp3.Response {
         val request = Request.Builder()
             .url(url)
             .headers(headers)
             .apply { range?.let { header("Range", it) } }
             .build()
-        val client = clientFor(url)
         var lastError: IOException? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             if (attempt > 0) Thread.sleep(retryDelayMillis(attempt))
@@ -167,6 +227,54 @@ class DownloadStreamRelay(
         }
         throw lastError!!
     }
+
+    /** Downloads a whole HLS segment ahead. A failure isn't reported: FFmpeg's own request retries it. */
+    private fun fetchWhole(url: HttpUrl): ByteArray {
+        val response = fetch(url, null)
+        if (response.code != 200 && response.code != 206) {
+            response.close()
+            throw IOException("HTTP ${response.code}")
+        }
+        return ResumingInputStream(url, response, null, reportsFailure = false).use { it.readBytes() }
+    }
+
+    /** Fetches a range, opening fewer connections from then on when the host refuses that many. */
+    private fun fetchRange(url: HttpUrl, from: Long, to: Long, connections: HostConnections): ByteArray {
+        for (attempt in 1 until MAX_ATTEMPTS) {
+            connections.withConnection { fetchRange(url, from, to, isLastAttempt = false) }?.let { return it }
+            connections.reduceTo(CAUTIOUS_PARALLEL_RANGES)
+            Thread.sleep(retryDelayMillis(attempt))
+        }
+        return connections.withConnection { fetchRange(url, from, to, isLastAttempt = true) }!!
+    }
+
+    /** Null when the host refuses one more connection, unless it [isLastAttempt], which fails. */
+    private fun fetchRange(url: HttpUrl, from: Long, to: Long, isLastAttempt: Boolean): ByteArray? {
+        val range = "bytes=$from-$to"
+        val response = fetch(url, range, rangeClient)
+        if (response.code in TOO_MANY_CONNECTIONS_CODES && !isLastAttempt) {
+            response.close()
+            return null
+        }
+        val start = response.header("Content-Range")?.let(::contentRangeStart)
+        if (response.code != 206 || start != from) {
+            response.close()
+            val error = IOException("Host didn't send $range (HTTP ${response.code}, starts at $start)")
+            fail(url, error)
+            throw error
+        }
+        val bytes = ResumingInputStream(url, response, range).use { it.readBytes() }
+        if (bytes.size.toLong() != to - from + 1) {
+            val error = IOException("Host sent ${bytes.size} bytes of $range")
+            fail(url, error)
+            throw error
+        }
+        return bytes
+    }
+
+    /** OK.ru answers 200 to a range that covers the whole file, so [response] alone doesn't tell. */
+    private fun servesRanges(url: HttpUrl, response: okhttp3.Response): Boolean =
+        response.header("Accept-Ranges") == "bytes" && fetch(url, "bytes=0-0").use { it.code == 206 }
 
     internal fun clientFor(url: HttpUrl): OkHttpClient = if (url.host in LOOPBACK_HOSTS) loopbackClient else client
 
@@ -186,6 +294,7 @@ class DownloadStreamRelay(
         private val url: HttpUrl,
         first: okhttp3.Response,
         requestedRange: String?,
+        private val reportsFailure: Boolean = true,
     ) : InputStream() {
 
         private var current: okhttp3.Response = first
@@ -222,8 +331,10 @@ class DownloadStreamRelay(
 
         private fun resume(cause: IOException) {
             current.close()
+            // Interrupted when the relay stops, e.g. a cancelled read ahead: nothing to resume
+            if (Thread.currentThread().isInterrupted) throw cause
             if (end == null || resumes >= MAX_RESUMES) {
-                fail(url, cause)
+                if (reportsFailure) fail(url, cause)
                 throw cause
             }
             resumes++
@@ -241,7 +352,7 @@ class DownloadStreamRelay(
             if (response.code != 206 || start != position) {
                 response.close()
                 val error = IOException("Host didn't resume at $position (HTTP ${response.code}, starts at $start)")
-                fail(url, error)
+                if (reportsFailure) fail(url, error)
                 throw error
             }
             current = response
@@ -275,6 +386,17 @@ class DownloadStreamRelay(
         // stall timeout instead of closing the connection on it.
         private const val SOCKET_READ_TIMEOUT = 3 * 60 * 1000
 
+        // An HLS video can come with a dozen audio and subtitle playlists, all read ahead at the same time
+        private const val READ_AHEAD_THREADS = 16
+        private const val SEGMENTS_AHEAD = 4
+        private const val PARALLEL_RANGES = 16
+        private const val CAUTIOUS_PARALLEL_RANGES = 4
+        private const val RANGE_CHUNK_BYTES = 1024L * 1024
+        private val TOO_MANY_CONNECTIONS_CODES = setOf(403, 429)
+
+        // Smaller responses, such as the index at the end of an MP4, aren't worth splitting
+        private const val MIN_PARALLEL_BYTES = 8 * RANGE_CHUNK_BYTES
+
         private const val MAX_ATTEMPTS = 4
         private const val MAX_RESUMES = 8
 
@@ -283,7 +405,7 @@ class DownloadStreamRelay(
         private val URI_ATTRIBUTE = Regex("""URI="([^"]*)"""")
 
         private fun isPlaylist(response: okhttp3.Response): Boolean {
-            val head = response.peekBody(PLAYLIST_PEEK_BYTES).string().removePrefix("﻿").trimStart()
+            val head = response.peekBody(PLAYLIST_PEEK_BYTES).string().removePrefix("\uFEFF").trimStart()
             return head.startsWith("#EXTM3U")
         }
 
@@ -305,6 +427,13 @@ class DownloadStreamRelay(
                 }
             }
         }
+
+        /** The segment URIs of the media playlist [text], resolved against [base]. */
+        internal fun mediaSegments(text: String, base: HttpUrl): List<HttpUrl> = text.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .mapNotNull { base.resolve(it) }
+            .toList()
 
         internal fun contentRangeStart(contentRange: String): Long? =
             contentRange.substringAfter("bytes ", "").substringBefore('-').trim().toLongOrNull()

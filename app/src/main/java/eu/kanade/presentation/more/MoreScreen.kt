@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +34,7 @@ import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Folder
 import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
@@ -62,9 +64,11 @@ fun MoreScreen(
     onAppModeChange: (AppMode) -> Unit,
     onClickContentTypes: () -> Unit,
     onClickAlt: () -> Unit,
+    onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    onClickLibraryUpdateErrors: () -> Unit,
     onClickNetworkStream: () -> Unit,
     onClickStorage: () -> Unit,
     onClickUpdateErrors: () -> Unit,
@@ -165,6 +169,14 @@ fun MoreScreen(
             }
 
             item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.downloads_library_title),
+                    subtitle = stringResource(TLMR.strings.downloads_more_summary),
+                    icon = MaterialSymbols.Rounded.Folder,
+                    onPreferenceClick = onClickDownloads,
+                )
+            }
+            item {
                 val downloadQueueState = downloadQueueStateProvider()
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_download_queue),
@@ -211,6 +223,13 @@ fun MoreScreen(
                     title = stringResource(MR.strings.label_stats),
                     icon = MaterialSymbols.Rounded.QueryStats,
                     onPreferenceClick = onClickStats,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.label_library_update_errors),
+                    icon = Icons.Outlined.SyncProblem,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
                 )
             }
             item {

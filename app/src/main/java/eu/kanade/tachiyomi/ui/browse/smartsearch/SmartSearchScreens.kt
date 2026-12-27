@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.smartsearch
 
+import mihon.core.navigation.DownloadedTitlesRoute
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,6 +94,7 @@ fun FindInSourceScreen(title: String, anime: Boolean) {
                 state = state,
                 contentPadding = contentPadding,
                 onClickItem = { source, _ -> navigator.push(SmartSearchRoute(source.id, title, anime = true)) },
+                onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
                 onClickPin = viewModel::togglePin,
                 onLongClickItem = {},
             )
@@ -103,6 +105,7 @@ fun FindInSourceScreen(title: String, anime: Boolean) {
                 state = state,
                 contentPadding = contentPadding,
                 onClickItem = { source, _ -> navigator.push(SmartSearchRoute(source.id, title, anime = false)) },
+                onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = false)) },
                 onClickPin = viewModel::togglePin,
                 onLongClickItem = {},
             )

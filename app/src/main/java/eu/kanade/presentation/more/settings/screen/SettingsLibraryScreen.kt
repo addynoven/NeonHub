@@ -46,6 +46,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLIC
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_NEW
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_EPISODE_SEEN_EXISTING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_EPISODE_SEEN_NEW
+import tachiyomi.domain.library.service.LibraryPreferences.ProgressBannerStyle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -79,6 +80,7 @@ data object SettingsLibraryScreen : SearchableSettings {
             getSeasonBehaviorGroup(libraryPreferences),
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
+            getRemovalGroup(libraryPreferences),
         )
     }
 
@@ -183,7 +185,9 @@ data object SettingsLibraryScreen : SearchableSettings {
         val context = LocalContext.current
 
         val autoUpdateIntervalPref = libraryPreferences.autoUpdateInterval
+        val autoUpdateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
+        val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
 
         val animeAutoUpdateCategoriesPref = libraryPreferences.animeUpdateCategories
         val animeAutoUpdateCategoriesExcludePref =
@@ -344,8 +348,55 @@ data object SettingsLibraryScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_library_update_smart_update),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.useTrackerAiringTime,
+                    title = stringResource(TLMR.strings.pref_use_tracker_airing_time),
+                    subtitle = stringResource(TLMR.strings.pref_use_tracker_airing_time_summary),
+                    enabled = ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateRestrictions,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.manualUpdateIgnoresReleasePeriod,
+                    title = stringResource(TLMR.strings.pref_manual_update_ignores_release_period),
+                    subtitle = stringResource(TLMR.strings.pref_manual_update_ignores_release_period_summary),
+                    enabled = ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateRestrictions,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.notifySkippedUpdates,
+                    title = stringResource(TLMR.strings.pref_notify_skipped_updates),
+                    subtitle = stringResource(TLMR.strings.pref_notify_skipped_updates_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
                     title = stringResource(AYMR.strings.pref_library_update_show_tab_badge),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.showProgressBanner,
+                    title = stringResource(TLMR.strings.pref_library_progress_banner),
+                    subtitle = stringResource(TLMR.strings.pref_library_progress_banner_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.progressBannerStyle,
+                    entries = mapOf(
+                        ProgressBannerStyle.SIMPLE to stringResource(TLMR.strings.progress_banner_simple),
+                        ProgressBannerStyle.DETAILED to stringResource(TLMR.strings.progress_banner_detailed),
+                    ),
+                    title = stringResource(TLMR.strings.pref_library_progress_banner_style),
+                    enabled = showProgressBanner,
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getRemovalGroup(
+        libraryPreferences: LibraryPreferences,
+    ): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.pref_library_removal),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.confirmLibraryRemoval,
+                    title = stringResource(TLMR.strings.pref_confirm_library_removal),
+                    subtitle = stringResource(TLMR.strings.pref_confirm_library_removal_summary),
                 ),
             ),
         )

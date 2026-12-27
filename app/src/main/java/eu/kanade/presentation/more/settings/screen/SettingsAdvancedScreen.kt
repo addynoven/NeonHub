@@ -42,7 +42,6 @@ import eu.kanade.tachiyomi.network.PREF_DOH_CUSTOM
 import eu.kanade.tachiyomi.network.PREF_DOH_DNSPOD
 import eu.kanade.tachiyomi.network.PREF_DOH_GOOGLE
 import eu.kanade.tachiyomi.network.PREF_DOH_LIBREDNS
-import eu.kanade.tachiyomi.network.PREF_DOH_MULLVAD
 import eu.kanade.tachiyomi.network.PREF_DOH_NJALLA
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD101
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD9
@@ -228,6 +227,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
     @Composable
     private fun getDataGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
+        val libraryPreferences = remember { context.appGraph.libraryPreferences }
         val navigator = LocalNavigator.current
 
         return Preference.PreferenceGroup(
@@ -251,6 +251,11 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(AYMR.strings.pref_clear_anime_database),
                     subtitle = stringResource(AYMR.strings.pref_clear_anime_database_summary),
                     onClick = { navigator.push(ClearAnimeDatabaseRoute) },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.confirmDatabaseClear,
+                    title = stringResource(TLMR.strings.pref_confirm_database_clear),
+                    subtitle = stringResource(TLMR.strings.pref_confirm_database_clear_summary),
                 ),
             ),
         )
@@ -321,7 +326,6 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         PREF_DOH_DNSPOD to "DNSPod",
                         PREF_DOH_360 to "360",
                         PREF_DOH_QUAD101 to "Quad 101",
-                        PREF_DOH_MULLVAD to "Mullvad",
                         PREF_DOH_CONTROLD to "Control D",
                         PREF_DOH_NJALLA to "Njalla",
                         PREF_DOH_SHECAN to "Shecan",

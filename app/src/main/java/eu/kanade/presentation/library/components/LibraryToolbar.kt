@@ -2,6 +2,8 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,10 +39,14 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
+    onClickReshuffle: (() -> Unit)? = null,
+    categoryName: String?,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
-    onClickSyncNow: () -> Unit,
+    onClickSyncNow: (() -> Unit)?,
+    onClickReindexDownloads: () -> Unit,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -60,13 +66,17 @@ fun LibraryToolbar(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
+        categoryName = categoryName,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
+        onClickCheckEveryEntry = onClickCheckEveryEntry,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
+        onClickReindexDownloads = onClickReindexDownloads,
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
         onSecretUnlock = onSecretUnlock,
+        onClickReshuffle = onClickReshuffle,
     )
 }
 
@@ -77,13 +87,17 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
+    categoryName: String?,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    onClickCheckEveryEntry: (() -> Unit)?,
     onClickOpenRandomEntry: () -> Unit,
-    onClickSyncNow: () -> Unit,
+    onClickSyncNow: (() -> Unit)?,
+    onClickReindexDownloads: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
     onSecretUnlock: (() -> Unit)?,
+    onClickReshuffle: (() -> Unit)?,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     val currentOnSecretUnlock by rememberUpdatedState(onSecretUnlock)
@@ -117,30 +131,30 @@ private fun LibraryRegularToolbar(
         actions = {
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
-                listOf(
+                listOfNotNull(
+                    onClickReshuffle?.let {
+                        AppBar.Action(
+                            title = stringResource(TLMR.strings.action_reshuffle_library),
+                            icon = Icons.Outlined.Shuffle,
+                            onClick = it,
+                        )
+                    },
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = MaterialSymbols.Rounded.FilterList,
                         iconTint = filterTint,
                         onClick = onClickFilter,
                     ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_library),
-                        onClick = onClickGlobalUpdate,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_category),
-                        onClick = onClickRefresh,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_open_random_manga),
-                        onClick = onClickOpenRandomEntry,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(TLMR.strings.sync_library),
-                        onClick = onClickSyncNow,
-                    ),
                 ),
+            )
+            LibraryOverflowMenu(
+                categoryName = categoryName,
+                onUpdateLibrary = onClickGlobalUpdate,
+                onUpdateCategory = onClickRefresh,
+                onCheckEveryEntry = onClickCheckEveryEntry,
+                onSyncLibrary = onClickSyncNow,
+                onReindexDownloads = onClickReindexDownloads,
+                onOpenRandomEntry = onClickOpenRandomEntry,
             )
         },
         scrollBehavior = scrollBehavior,

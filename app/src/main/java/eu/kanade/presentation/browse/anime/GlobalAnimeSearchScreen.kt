@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.anime
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSearchViewMo
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 
 @Composable
@@ -28,6 +30,7 @@ fun GlobalAnimeSearchScreen(
     onSearch: (String) -> Unit,
     onChangeSearchFilter: (AnimeSourceFilter) -> Unit,
     onToggleResults: () -> Unit,
+    onRefresh: () -> Unit,
     getAnime: @Composable (Anime) -> State<Anime>,
     onClickSource: (AnimeSource) -> Unit,
     onClickItem: (Anime) -> Unit,
@@ -57,6 +60,7 @@ fun GlobalAnimeSearchScreen(
                 onChangeSearchFilter = onChangeSearchFilter,
                 onlyShowHasResults = state.onlyShowHasResults,
                 onToggleResults = onToggleResults,
+                onRefresh = onRefresh,
                 scrollBehavior = scrollBehavior,
             )
             }
@@ -64,6 +68,9 @@ fun GlobalAnimeSearchScreen(
     ) { paddingValues ->
         GlobalSearchContent(
             items = state.filteredItems,
+            isRefreshing = state.isRefreshing,
+            canRefresh = state.total > 0,
+            onRefresh = onRefresh,
             contentPadding = paddingValues,
             getAnime = getAnime,
             onClickSource = onClickSource,
@@ -77,6 +84,9 @@ fun GlobalAnimeSearchScreen(
 @Composable
 internal fun GlobalSearchContent(
     items: Map<AnimeSource, AnimeSearchItemResult>,
+    isRefreshing: Boolean,
+    canRefresh: Boolean,
+    onRefresh: () -> Unit,
     contentPadding: PaddingValues,
     getAnime: @Composable (Anime) -> State<Anime>,
     onClickSource: (AnimeSource) -> Unit,
@@ -85,36 +95,44 @@ internal fun GlobalSearchContent(
     fromSourceId: Long? = null,
     selection: Set<Long> = emptySet(),
 ) {
-    LazyColumn(
-        contentPadding = contentPadding,
+    PullRefresh(
+        refreshing = isRefreshing,
+        enabled = canRefresh,
+        onRefresh = onRefresh,
+        indicatorPadding = contentPadding,
     ) {
-        items.forEach { (source, result) ->
-            item(key = source.id) {
-                GlobalSearchResultItem(
-                    title = fromSourceId?.let {
-                        "▶ ${source.name}".takeIf { source.id == fromSourceId }
-                    } ?: source.name,
-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
-                    onClick = { onClickSource(source) },
-                    modifier = Modifier.animateItem(),
-                ) {
-                    when (result) {
-                        AnimeSearchItemResult.Loading -> {
-                            GlobalSearchLoadingResultItem()
-                        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+        ) {
+            items.forEach { (source, result) ->
+                item(key = source.id) {
+                    GlobalSearchResultItem(
+                        title = fromSourceId?.let {
+                            "▶ ${source.name}".takeIf { source.id == fromSourceId }
+                        } ?: source.name,
+                        subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
+                        onClick = { onClickSource(source) },
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        when (result) {
+                            AnimeSearchItemResult.Loading -> {
+                                GlobalSearchLoadingResultItem()
+                            }
 
-                        is AnimeSearchItemResult.Success -> {
-                            GlobalAnimeSearchCardRow(
-                                titles = result.result,
-                                getAnime = getAnime,
-                                onClick = onClickItem,
-                                onLongClick = onLongClickItem,
-                                selection = selection,
-                            )
-                        }
+                            is AnimeSearchItemResult.Success -> {
+                                GlobalAnimeSearchCardRow(
+                                    titles = result.result,
+                                    getAnime = getAnime,
+                                    onClick = onClickItem,
+                                    onLongClick = onLongClickItem,
+                                    selection = selection,
+                                )
+                            }
 
-                        is AnimeSearchItemResult.Error -> {
-                            GlobalSearchErrorResultItem(message = result.throwable.message)
+                            is AnimeSearchItemResult.Error -> {
+                                GlobalSearchErrorResultItem(message = result.throwable.message)
+                            }
                         }
                     }
                 }

@@ -8,6 +8,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.core.common.preference.getObjectFromString
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.anime.model.AnimeGroupLibraryMode
@@ -17,6 +18,7 @@ import tachiyomi.domain.library.manga.model.MangaGroupLibraryMode
 import tachiyomi.domain.library.manga.model.MangaLibraryGroup
 import tachiyomi.domain.library.manga.model.MangaLibrarySort
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import kotlin.random.Random
 
 @Inject
 @SingleIn(AppScope::class)
@@ -76,6 +78,39 @@ class LibraryPreferences(
         ),
     )
 
+    /**
+     * Whether an update the user starts checks every entry, ignoring [ENTRY_OUTSIDE_RELEASE_PERIOD]:
+     * the predicted release counts from the last check, so it can be days behind the real one.
+     */
+    val manualUpdateIgnoresReleasePeriod: Preference<Boolean> = preferenceStore.getBoolean(
+        "library_manual_update_ignores_release_period",
+        false,
+    )
+
+    /** Whether smart updates wait for the next episode's airing time when a tracker knows it. */
+    val useTrackerAiringTime: Preference<Boolean> = preferenceStore.getBoolean(
+        "library_update_use_airing_time",
+        true,
+    )
+
+    /** Whether an update the user starts reports the entries it skipped, by reason. */
+    val notifySkippedUpdates: Preference<Boolean> = preferenceStore.getBoolean(
+        "library_notify_skipped_updates",
+        false,
+    )
+
+    /**
+     * The entry restrictions an update applies.
+     *
+     * @param manual whether the user started the update, rather than the schedule.
+     * @param checkEveryEntry whether the user asked this update to skip the release period check.
+     */
+    fun entryUpdateRestrictions(manual: Boolean, checkEveryEntry: Boolean = false): Set<String> {
+        val restrictions = autoUpdateMangaRestrictions.get()
+        val ignoreReleasePeriod = checkEveryEntry || (manual && manualUpdateIgnoresReleasePeriod.get())
+        return if (ignoreReleasePeriod) restrictions - ENTRY_OUTSIDE_RELEASE_PERIOD else restrictions
+    }
+
     val autoUpdateMetadata: Preference<Boolean> = preferenceStore.getBoolean("auto_update_metadata", false)
 
     val showContinueReadingButton: Preference<Boolean> =
@@ -115,6 +150,20 @@ class LibraryPreferences(
     val newShowUpdatesCount: Preference<Boolean> = preferenceStore.getBoolean("library_show_updates_count", true)
     val newUpdatesCount: Preference<Int> = preferenceStore.getInt("library_unread_updates_count", 0)
 
+    val confirmLibraryRemoval: Preference<Boolean> = preferenceStore.getBoolean("pref_confirm_library_removal", true)
+
+    val confirmDatabaseClear: Preference<Boolean> = preferenceStore.getBoolean("pref_confirm_database_clear", true)
+
+    val showProgressBanner: Preference<Boolean> = preferenceStore.getBoolean("library_show_progress_banner", true)
+
+    val progressBannerStyle: Preference<ProgressBannerStyle> = preferenceStore.getEnum(
+        "library_progress_banner_style",
+        ProgressBannerStyle.SIMPLE,
+    )
+
+    val progressBannerExpanded: Preference<Boolean> =
+        preferenceStore.getBoolean("library_progress_banner_expanded", true)
+
     // Common Cache
 
     val autoClearItemCache = preferenceStore.getBoolean("auto_clear_chapter_cache", false)
@@ -128,6 +177,33 @@ class LibraryPreferences(
 
     val randomAnimeSortSeed = preferenceStore.getInt("library_random_anime_sort_seed", 0)
     val randomMangaSortSeed = preferenceStore.getInt("library_random_manga_sort_seed", 0)
+
+    val randomAnimeCategorySeeds: Preference<Map<Long, Int>> = preferenceStore.getObjectFromString(
+        "library_random_anime_category_seeds",
+        emptyMap(),
+        ::serializeCategorySeeds,
+        ::deserializeCategorySeeds,
+    )
+    val randomMangaCategorySeeds: Preference<Map<Long, Int>> = preferenceStore.getObjectFromString(
+        "library_random_manga_category_seeds",
+        emptyMap(),
+        ::serializeCategorySeeds,
+        ::deserializeCategorySeeds,
+    )
+
+    fun animeRandomSeedFor(categoryId: Long): Int =
+        randomAnimeCategorySeeds.get()[categoryId] ?: randomAnimeSortSeed.get()
+
+    fun mangaRandomSeedFor(categoryId: Long): Int =
+        randomMangaCategorySeeds.get()[categoryId] ?: randomMangaSortSeed.get()
+
+    fun reshuffleAnimeCategory(categoryId: Long) {
+        randomAnimeCategorySeeds.set(randomAnimeCategorySeeds.get() + (categoryId to Random.nextInt()))
+    }
+
+    fun reshuffleMangaCategory(categoryId: Long) {
+        randomMangaCategorySeeds.set(randomMangaCategorySeeds.get() + (categoryId to Random.nextInt()))
+    }
 
     // Mixture Columns
 
@@ -415,6 +491,11 @@ class LibraryPreferences(
 
     // endregion
 
+    enum class ProgressBannerStyle {
+        SIMPLE,
+        DETAILED,
+    }
+
     enum class EpisodeSwipeAction {
         ToggleSeen,
         ToggleBookmark,
@@ -484,4 +565,17 @@ class LibraryPreferences(
             LIBRARY_UPDATE_ANIME_CATEGORIES_EXCLUDE_PREF_KEY,
         )
     }
+}
+
+private fun serializeCategorySeeds(seeds: Map<Long, Int>): String =
+    seeds.entries.joinToString(";") { (id, seed) -> "$id:$seed" }
+
+private fun deserializeCategorySeeds(raw: String): Map<Long, Int> {
+    if (raw.isEmpty()) return emptyMap()
+    return raw.split(";").mapNotNull { pair ->
+        val parts = pair.split(":")
+        val id = parts.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+        val seed = parts.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+        id to seed
+    }.toMap()
 }

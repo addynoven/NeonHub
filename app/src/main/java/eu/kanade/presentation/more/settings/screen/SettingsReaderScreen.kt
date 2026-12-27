@@ -49,6 +49,11 @@ data object SettingsReaderScreen : SearchableSettings {
                 title = stringResource(TLMR.strings.pref_detect_webtoons),
                 subtitle = stringResource(TLMR.strings.pref_detect_webtoons_summary),
             ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = readerPref.showAutoScrollBar,
+                title = stringResource(TLMR.strings.pref_show_auto_scroll_bar),
+                subtitle = stringResource(TLMR.strings.pref_show_auto_scroll_bar_summary),
+            ),
             Preference.PreferenceItem.ListPreference(
                 preference = readerPref.doubleTapAnimSpeed,
                 entries = mapOf(
@@ -228,15 +233,6 @@ data object SettingsReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.preserveReadingPosition,
                     title = stringResource(AYMR.strings.pref_preserve_reading_position),
-                ),
-                Preference.PreferenceItem.SliderPreference(
-                    value = preloadSize,
-                    title = stringResource(TLMR.strings.pref_page_preload_amount),
-                    valueRange = ReaderPreferences.PRELOAD_SIZE_MIN..ReaderPreferences.PRELOAD_SIZE_MAX,
-                    onValueChanged = {
-                        preloadSizePref.set(it)
-                        true
-                    },
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = preloadSize,

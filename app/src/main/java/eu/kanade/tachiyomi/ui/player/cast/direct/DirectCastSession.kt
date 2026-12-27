@@ -4,12 +4,15 @@ import eu.kanade.tachiyomi.ui.player.cast.direct.CastV2Protocol.NS_CONNECTION
 import eu.kanade.tachiyomi.ui.player.cast.direct.CastV2Protocol.NS_MEDIA
 import eu.kanade.tachiyomi.ui.player.cast.direct.CastV2Protocol.NS_RECEIVER
 import eu.kanade.tachiyomi.ui.player.cast.direct.CastV2Protocol.RECEIVER_ID
+import eu.kanade.tachiyomi.ui.player.cast.ensureSpeed
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -24,6 +27,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import java.io.IOException
 import java.net.InetAddress
 
@@ -43,6 +48,12 @@ class DirectCastSession private constructor(
     val localAddress: InetAddress get() = channel.localAddress
 
     private var statusPollJob: Job? = null
+    private var loadedSpeedJob: Job? = null
+
+    // Replies to requests sent before joining the app predate it, and one listing no app of ours
+    // would otherwise end the session that was just joined.
+    @Volatile
+    private var lastRequestBeforeJoin = 0
 
     private val transportId: String
         get() = _state.value.transportId ?: throw IllegalStateException("Cast receiver app not launched")
@@ -56,7 +67,9 @@ class DirectCastSession private constructor(
             val envelope = runCatching { CastV2Protocol.envelope(payload) }.getOrNull() ?: return@onEach
             when (message.namespace) {
                 NS_RECEIVER -> if (envelope.type == "RECEIVER_STATUS") {
-                    _state.update { it.onReceiverStatus(CastV2Protocol.receiverStatus(envelope.body)) }
+                    val status = CastV2Protocol.receiverStatus(envelope.body)
+                    // Checked inside the update, which runs again if the app is joined meanwhile
+                    _state.update { if (envelope.predatesJoin()) it else it.onReceiverStatus(status) }
                 }
 
                 NS_MEDIA -> if (envelope.type == "MEDIA_STATUS") {
@@ -81,6 +94,8 @@ class DirectCastSession private constructor(
         }
     }
 
+    private fun CastV2Protocol.Envelope.predatesJoin(): Boolean = (requestId ?: 0) in 1..lastRequestBeforeJoin
+
     private fun release() {
         channel.close()
         scope.cancel()
@@ -96,6 +111,7 @@ class DirectCastSession private constructor(
 
         val app = running.app(CastV2Protocol.DEFAULT_MEDIA_RECEIVER_APP_ID) ?: launchApp()
         channel.send(app.transportId, NS_CONNECTION, CastV2Protocol.connect())
+        lastRequestBeforeJoin = channel.lastRequestId
         _state.update { it.onAppJoined(app) }
 
         // Pick up media already playing when joining an existing session.
@@ -129,11 +145,18 @@ class DirectCastSession private constructor(
      * The receiver only pushes statuses on changes; polling keeps the position estimate honest and
      * notices a dropped session within a few seconds.
      */
+    // Heartbeats already notice a dropped session, so a paused or empty receiver is asked rarely.
+    private fun statusPollInterval(): Long {
+        val state = _state.value.media?.playerState
+        val moving = state == CastV2Protocol.PlayerState.PLAYING || state == CastV2Protocol.PlayerState.BUFFERING
+        return if (moving) PLAYING_POLL_INTERVAL_MS else IDLE_POLL_INTERVAL_MS
+    }
+
     private fun startStatusPolling() {
         statusPollJob?.cancel()
         statusPollJob = scope.launch {
             while (_state.value.phase != DirectCastState.Phase.ENDED) {
-                delay(STATUS_POLL_INTERVAL_MS)
+                delay(statusPollInterval())
                 val transport = _state.value.transportId ?: continue
                 runCatching { channel.request(transport, NS_MEDIA) { CastV2Protocol.getMediaStatus(it) } }
             }
@@ -141,14 +164,15 @@ class DirectCastSession private constructor(
     }
 
     /**
-     * Loads [loadRequest] (see [CastV2Protocol.load]), replacing whatever plays. Throws with the
-     * receiver's reason when it refuses.
+     * Loads [loadRequest] (see [CastV2Protocol.load]) at [playbackRate] when given, replacing
+     * whatever plays. Throws with the receiver's reason when it refuses.
      */
-    suspend fun load(loadRequest: String) {
+    suspend fun load(loadRequest: String, playbackRate: Double? = null, startSeconds: Double? = null) {
         val transport = transportId
         val sessionId = _state.value.appSessionId ?: throw IllegalStateException("Cast receiver app not launched")
+        loadedSpeedJob?.cancelAndJoin()
         val reply = channel.request(transport, NS_MEDIA, LOAD_TIMEOUT_MS) {
-            CastV2Protocol.load(it, sessionId, loadRequest)
+            CastV2Protocol.load(it, sessionId, loadRequest, playbackRate, startSeconds)
         }
         when (reply.type) {
             "MEDIA_STATUS" -> _state.update { it.onMediaStatus(CastV2Protocol.mediaStatuses(reply.body), clock()) }
@@ -157,6 +181,25 @@ class DirectCastSession private constructor(
                 "Cast receiver rejected the video (${reply.type}${reply.body["reason"]?.let { ": $it" } ?: ""})",
             )
         }
+        if (playbackRate != null && playbackRate != 1.0) {
+            loadedSpeedJob = scope.launch { applyLoadedSpeed(playbackRate) }
+        }
+    }
+
+    private suspend fun applyLoadedSpeed(rate: Double) {
+        try {
+            state.first { it.isPlaying }
+            ensureSpeed(rate, clock, ::playingPosition, ::sendPlaybackRate)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.WARN, e) { "Direct cast: couldn't set the speed of the loaded video" }
+        }
+    }
+
+    private suspend fun playingPosition(): Double? {
+        state.first { it.isPlaying }
+        mediaRequest { CastV2Protocol.getMediaStatus(it) }
+        return _state.value.takeIf { it.isPlaying }?.media?.currentTimeSeconds
     }
 
     suspend fun play() = mediaRequest { CastV2Protocol.play(it, mediaSessionId()) }
@@ -167,13 +210,26 @@ class DirectCastSession private constructor(
         CastV2Protocol.seek(it, mediaSessionId(), positionSeconds)
     }
 
+    suspend fun setPlaybackRate(rate: Double) {
+        loadedSpeedJob?.cancelAndJoin()
+        sendPlaybackRate(rate)
+    }
+
+    private suspend fun sendPlaybackRate(rate: Double) = mediaRequest {
+        CastV2Protocol.setPlaybackRate(it, mediaSessionId(), rate)
+    }
+
     suspend fun stopMedia() = mediaRequest { CastV2Protocol.stopMedia(it, mediaSessionId()) }
 
     suspend fun setTextTracks(style: CastV2Protocol.TextStyle, activeTrackIds: List<Long>) =
         mediaRequest { CastV2Protocol.editTracks(it, mediaSessionId(), style, activeTrackIds) }
 
-    suspend fun setVolume(level: Double) {
-        val reply = channel.request(RECEIVER_ID, NS_RECEIVER) { CastV2Protocol.setVolume(it, level) }
+    suspend fun setVolume(level: Double) = receiverRequest { CastV2Protocol.setVolume(it, level) }
+
+    suspend fun setMuted(muted: Boolean) = receiverRequest { CastV2Protocol.setMuted(it, muted) }
+
+    private suspend fun receiverRequest(build: (Int) -> String) {
+        val reply = channel.request(RECEIVER_ID, NS_RECEIVER, build = build)
         if (reply.type == "RECEIVER_STATUS") {
             _state.update { it.onReceiverStatus(CastV2Protocol.receiverStatus(reply.body)) }
         }
@@ -218,7 +274,8 @@ class DirectCastSession private constructor(
     companion object {
         private const val LAUNCH_TIMEOUT_MS = 20_000L
         private const val LOAD_TIMEOUT_MS = 30_000L
-        private const val STATUS_POLL_INTERVAL_MS = 2_000L
+        private const val PLAYING_POLL_INTERVAL_MS = 5_000L
+        private const val IDLE_POLL_INTERVAL_MS = 15_000L
 
         /** Connects to the receiver at [host] and launches or joins the Default Media Receiver. */
         suspend fun connect(

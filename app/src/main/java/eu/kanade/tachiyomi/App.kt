@@ -19,6 +19,7 @@ import neonmanga.feature.mpvfiles.MpvConfig
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
@@ -161,6 +162,7 @@ import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.category.anime.interactor.CreateAnimeCategoryWithName
@@ -221,6 +223,7 @@ import tachiyomi.domain.entries.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.entries.manga.interactor.SetMangaChapterFlags
 import tachiyomi.domain.entries.manga.interactor.UpdateMangaNotes
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
 import tachiyomi.domain.history.anime.interactor.GetNextEpisodes
 import tachiyomi.domain.history.anime.interactor.RemoveAnimeHistory
@@ -268,6 +271,7 @@ import tachiyomi.domain.track.manga.interactor.InsertMangaTrack
 import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
 import tachiyomi.i18n.MR
+import tachiyomi.mi.data.AnimeDatabase
 import tachiyomi.presentation.widget.entries.anime.AnimeWidgetManager
 import tachiyomi.presentation.widget.entries.manga.MangaWidgetManager
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
@@ -307,6 +311,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var animeBackgroundCache: AnimeBackgroundCache
 
+    @Inject lateinit var mangaRepository: MangaRepository
+
+    @Inject lateinit var animeDatabase: AnimeDatabase
+
     @Inject lateinit var networkHelper: NetworkHelper
 
     @Inject lateinit var sourceManager: MangaSourceManager
@@ -324,6 +332,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     @Inject lateinit var migrations: Set<Migration>
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
+
+    // The first ON_START of the process is the app launch, which "sync on app start" owns.
+    private var hasStartedOnce = false
 
     @SuppressLint("LaunchActivityFromNotification")
     @Suppress("LongMethod")
@@ -421,10 +432,24 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         initializeMigrator()
+        deleteOrphanedCustomImages()
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
             SyncDataJob.startNow(this@App)
+        }
+    }
+
+    /**
+     * Custom images are removed together with their entries, but the process can die between the two.
+     * Row ids are reused by SQLite, so a leftover file could later show up on an unrelated entry.
+     */
+    private fun deleteOrphanedCustomImages() {
+        ProcessLifecycleOwner.get().lifecycleScope.launchIO {
+            val animeIds: suspend () -> List<Long> = { animeDatabase.animesQueries.getAllAnimeIds().awaitAsList() }
+            animeCoverCache.deleteOrphanedCustomCovers(animeIds)
+            animeBackgroundCache.deleteOrphanedCustomBackgrounds(animeIds)
+            coverCache.deleteOrphanedCustomCovers(mangaRepository::getAllMangaIds)
         }
     }
 
@@ -512,8 +537,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     override fun onStart(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStart(this)
 
+        val isResume = hasStartedOnce
+        hasStartedOnce = true
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppResume) {
+        if (isResume && syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppResume) {
             SyncDataJob.startNow(this@App)
         }
 
@@ -526,11 +553,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         SecureActivityDelegate.onApplicationStopped(this)
         // On older APIs the screen lock prompt is a separate activity, which stops the app
         if (!AuthenticatorUtil.isAuthenticating) SecretCategoryLock.lock()
-
-        val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
-        if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
-            SyncDataJob.startNow(this@App)
-        }
 
         // AM (DISCORD) -->
         DiscordRPCService.stop(applicationContext)
@@ -547,6 +569,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
+
+            // When a page uses BarcodeDetector, WebView checks our Play services version against its own and the
+            // mismatch crashes the app. Play services skips that check for its own package.
+            if (WebViewUtil.isBarcodeDetectionCall(stackTrace)) return WebViewUtil.PLAY_SERVICES_PACKAGE
         } catch (_: Exception) {
         }
 

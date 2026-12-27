@@ -83,6 +83,7 @@
 
         <activity
             android:name=".ui.main.MainActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
@@ -240,6 +241,11 @@
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.Tachiyomi">
+            <!-- Android 16 ignores requested orientations on large screens for apps targeting SDK 36;
+                 without this the player's orientation setting and rotate button do nothing on tablets. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
             <intent-filter>
                 <action android:name="com.samsung.android.support.REMOTE_ACTION" />
             </intent-filter>
@@ -249,6 +255,14 @@
         </activity>
 
 
+        <activity android:name=".ui.player.cast.direct.DirectCastActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:launchMode="singleTop" />
+        <activity android:name=".ui.player.cast.dlna.DlnaCastActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"
+            android:launchMode="singleTop" />
         <activity android:name=".ui.player.cast.ExpandedControlsActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.NoActionBar"
@@ -299,11 +313,21 @@
                 <data android:host="bangumi-auth" />
                 <data android:host="mangabaka-auth" />
                 <data android:host="myanimelist-auth" />
-                <data android:host="shikimori-auth" />
                 <data android:host="simkl-auth"/>
                 <data android:host="tmdb-auth"/>
                 <data android:host="trakt-auth"/>
                 <data android:host="hikka-auth" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="shikimori-auth"
+                    android:scheme="aniyomi" />
             </intent-filter>
 
             <intent-filter>
@@ -408,6 +432,11 @@
 
         <service
             android:name=".util.LocalHttpServerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".ui.player.cast.CastProxyService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
