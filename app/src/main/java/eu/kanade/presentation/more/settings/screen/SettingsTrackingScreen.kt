@@ -114,6 +114,10 @@ data object SettingsTrackingScreen : SearchableSettings {
                     )
                 }
 
+                is ListImport -> {
+                    ListImportDialog(onDismiss = { dialog = null })
+                }
+
                 is ApiKeyDialog -> {
                     TrackingApiKeyDialog(
                         tracker = tracker,
@@ -157,6 +161,11 @@ data object SettingsTrackingScreen : SearchableSettings {
         }
 
         return listOf(
+            Preference.PreferenceItem.TextPreference(
+                title = "Import your AniList or MyAnimeList list",
+                subtitle = "Find your titles in your sources and add them to the library",
+                onClick = { dialog = ListImport },
+            ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.autoUpdateTrack,
                 title = stringResource(AYMR.strings.pref_auto_update_manga_sync),
@@ -573,6 +582,8 @@ private fun TrackingApiKeyDialog(
         },
     )
 }
+
+private data object ListImport
 
 private data class LoginDialog(
     val tracker: Tracker,

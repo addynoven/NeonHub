@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.data.track.myanimelist
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.net.Uri
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.data.database.models.anime.AnimeTrack
@@ -78,6 +80,12 @@ class MyAnimeListApi(
                     .name
             }
         }
+    }
+
+    /** A raw request as the signed-in user, for the list import. Only MyAnimeList may get the token. */
+    suspend fun getListPage(url: String): String = withContext(Dispatchers.IO) {
+        require(url.startsWith("$BASE_API_URL/"))
+        authClient.newCall(GET(url)).awaitSuccess().use { it.body.string() }
     }
 
     suspend fun search(query: String): List<MangaTrackSearch> {
