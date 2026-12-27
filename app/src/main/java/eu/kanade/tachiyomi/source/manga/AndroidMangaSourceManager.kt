@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.novel.InstalledLnReaderPlugin
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
+import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.novel.LnReaderPluginStore
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.source.EHentaiSource
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.domain.source.manga.repository.MangaStubSourceRepository
@@ -40,6 +42,7 @@ class AndroidMangaSourceManager(
     private val extensionManager: MangaExtensionManager,
     private val sourceRepository: MangaStubSourceRepository,
     private val localSource: LocalMangaSource,
+    private val storageManager: StorageManager,
     private val downloadManager: Lazy<MangaDownloadManager>,
     private val exhPreferences: ExhPreferences,
     private val lnReaderPluginStore: LnReaderPluginStore,
@@ -74,6 +77,7 @@ class AndroidMangaSourceManager(
                 val mutableMap = ConcurrentHashMap<Long, MangaSource>(
                     mapOf(LocalMangaSource.ID to localSource),
                 )
+                mutableMap[LocalNovelSource.ID] = LocalNovelSource(context, storageManager)
                 if (ehEnabled) {
                     mutableMap[eHentaiSource.id] = eHentaiSource
                     registerStubSource(StubMangaSource.from(eHentaiSource))
