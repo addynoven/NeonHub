@@ -302,6 +302,16 @@ class AnimeViewModel(
         }
     }
 
+    // Must stay above init: init starts background work that uses these, and later fields are still null then
+    private var relatedTitlesJob: Job? = null
+
+    private val deadLinks = DeadLinkTracker.instance
+    private val deadLinkKey = DeadLinkTracker.Key(isManga = false, entryId = animeId)
+
+    /** The entries merged into this one, by id. Their episodes are downloaded and deleted as their own. */
+    @Volatile
+    private var mergedOwners: Map<Long, Anime> = emptyMap()
+
     init {
         viewModelScope.launchIO {
             combine(
@@ -448,9 +458,6 @@ class AnimeViewModel(
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
         }
     }
-
-    private val deadLinks = DeadLinkTracker.instance
-    private val deadLinkKey = DeadLinkTracker.Key(isManga = false, entryId = animeId)
 
     /** A not-found failure only becomes a prompt after a silent fresh refresh fails the same way. */
     private suspend fun checkDeadLink(e: Throwable) {
@@ -884,10 +891,6 @@ class AnimeViewModel(
             successState.copy(episodes = newEpisodes)
         }
     }
-
-    /** The entries merged into this one, by id. Their episodes are downloaded and deleted as their own. */
-    @Volatile
-    private var mergedOwners: Map<Long, Anime> = emptyMap()
 
     private fun List<Episode>.toEpisodeListItems(entry: Anime): List<EpisodeList.Item> {
         return map { episode ->
@@ -1889,8 +1892,6 @@ class AnimeViewModel(
                 .collectLatest { titles -> updateSuccessState { it.copy(relatedTitles = titles) } }
         }
     }
-
-    private var relatedTitlesJob: Job? = null
 
     /**
      * Fills the Watch order and Recommendations, tier by tier (extension, AniList, keyword search as the last
