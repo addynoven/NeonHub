@@ -21,12 +21,11 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.more.MoreScreen
+import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
-import eu.kanade.presentation.more.settings.screen.SettingsContentModeScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import mihon.app.di.appGraph
 import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
-import eu.kanade.presentation.more.settings.screen.player.openPlayerSettings
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
@@ -44,7 +43,6 @@ import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.LibraryUpdateErrorsRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.LibraryUpdateErrorRoute
 import mihon.core.navigation.NetworkStreamRoute
 import mihon.core.navigation.StatsRoute
 import mihon.core.navigation.StorageRoute
@@ -57,6 +55,7 @@ fun MoreTab() {
     val context = LocalContext.current
     val viewModel = metroViewModel<MoreViewModel>()
     val downloadQueueState by viewModel.downloadQueueState.collectAsState()
+    val libraryUpdateErrors by viewModel.libraryUpdateErrors.collectAsState()
     val navStyle = currentNavigationStyle()
     val twoPane = isTabletUi()
     val modePreferences = remember { context.appGraph.modePreferences }
@@ -75,18 +74,16 @@ fun MoreTab() {
         navStyle = navStyle,
         appMode = appMode,
         onAppModeChange = { modePreferences.setMode(it) },
-        onClickContentTypes = { navigator.openSettings(SettingsContentModeScreen, twoPane = twoPane) },
         onClickAlt = { navigator.push(navStyle.moreTab) },
         onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
+        hasLibraryUpdateErrors = libraryUpdateErrors.isNotEmpty(),
         onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
         onClickNetworkStream = { navigator.push(NetworkStreamRoute) },
         onClickStorage = { navigator.push(StorageRoute) },
-        onClickUpdateErrors = { navigator.push(LibraryUpdateErrorRoute) },
         onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, twoPane = twoPane) },
-        onClickPlayerSettings = { navigator.openPlayerSettings(mainSettings = false, twoPane = twoPane) },
         onClickSettings = { navigator.openSettings(twoPane = twoPane) },
         onClickAbout = { navigator.openSettings(AboutRoute, twoPane = twoPane) },
     )
@@ -113,7 +110,10 @@ class MoreViewModel(
     // SY -->
     uiPreferences: UiPreferences,
     // SY <--
+    libraryUpdateErrorLog: LibraryUpdateErrorLog,
 ) : ViewModel() {
+
+    val libraryUpdateErrors = libraryUpdateErrorLog.errors
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)

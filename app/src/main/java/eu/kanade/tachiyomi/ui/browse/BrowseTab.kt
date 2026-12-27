@@ -27,6 +27,7 @@ import androidx.navigation3.runtime.result.ResultEffect
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.components.TabbedScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.NetworkStreamRoute
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -167,7 +169,15 @@ fun BrowseTab() {
             BrowseMedia.Read to mangaSources,
             BrowseMedia.Novels to novelSources,
         ).onlyAllowed(),
-    )
+    ).let {
+        // Moved here from the More tab
+        it.copy(
+            actions = it.actions + AppBar.OverflowAction(
+                title = stringResource(TLMR.strings.network_stream),
+                onClick = { navigator.push(NetworkStreamRoute) },
+            ),
+        )
+    }
     val extensionsTab = mediaTab(
         titleRes = MR.strings.label_extensions,
         media = media,

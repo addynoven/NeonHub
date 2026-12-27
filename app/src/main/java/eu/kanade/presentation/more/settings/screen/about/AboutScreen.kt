@@ -155,6 +155,14 @@ fun AboutScreen() {
                 }
             }
 
+            // Moved here from the More tab
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.label_help),
+                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
+                )
+            }
+
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.help_translate),

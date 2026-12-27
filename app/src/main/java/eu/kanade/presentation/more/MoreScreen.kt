@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.SyncProblem
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -20,17 +17,14 @@ import androidx.compose.ui.Modifier
 import eu.kanade.domain.ui.model.AppMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
@@ -62,23 +56,19 @@ fun MoreScreen(
     navStyle: NavStyle,
     appMode: AppMode,
     onAppModeChange: (AppMode) -> Unit,
-    onClickContentTypes: () -> Unit,
     onClickAlt: () -> Unit,
     onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    hasLibraryUpdateErrors: Boolean,
     onClickLibraryUpdateErrors: () -> Unit,
     onClickNetworkStream: () -> Unit,
     onClickStorage: () -> Unit,
-    onClickUpdateErrors: () -> Unit,
     onClickDataAndStorage: () -> Unit,
-    onClickPlayerSettings: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
-    val uriHandler = LocalUriHandler.current
-
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
             item {
@@ -126,14 +116,6 @@ fun MoreScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.simple_choose_content),
-                    subtitle = stringResource(TLMR.strings.simple_choose_content_summary),
-                    icon = Icons.Outlined.Tune,
-                    onPreferenceClick = onClickContentTypes,
-                )
             }
             item { HorizontalDivider() }
             item {
@@ -225,27 +207,25 @@ fun MoreScreen(
                     onPreferenceClick = onClickStats,
                 )
             }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.label_library_update_errors),
-                    icon = Icons.Outlined.SyncProblem,
-                    onPreferenceClick = onClickLibraryUpdateErrors,
-                )
+            if (hasLibraryUpdateErrors) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(TLMR.strings.label_library_update_errors),
+                        icon = Icons.Outlined.SyncProblem,
+                        onPreferenceClick = onClickLibraryUpdateErrors,
+                    )
+                }
             }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.network_stream),
-                    subtitle = stringResource(TLMR.strings.network_stream_summary),
-                    icon = Icons.Outlined.Link,
-                    onPreferenceClick = onClickNetworkStream,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.label_library_update_errors),
-                    icon = Icons.Outlined.ErrorOutline,
-                    onPreferenceClick = onClickUpdateErrors,
-                )
+            // Full mode has this in the Browse menu, Simple has no Browse tab
+            if (appMode == AppMode.SIMPLE) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(TLMR.strings.network_stream),
+                        subtitle = stringResource(TLMR.strings.network_stream_summary),
+                        icon = Icons.Outlined.Link,
+                        onPreferenceClick = onClickNetworkStream,
+                    )
+                }
             }
             item {
                 TextPreferenceWidget(
@@ -266,23 +246,9 @@ fun MoreScreen(
             }
             item {
                 TextPreferenceWidget(
-                    title = stringResource(AYMR.strings.label_player_settings),
-                    icon = Icons.Outlined.VideoSettings,
-                    onPreferenceClick = onClickPlayerSettings,
-                )
-            }
-            item {
-                TextPreferenceWidget(
                     title = stringResource(MR.strings.pref_category_about),
                     icon = MaterialSymbols.Rounded.Info,
                     onPreferenceClick = onClickAbout,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_help),
-                    icon = MaterialSymbols.AutoMirroredRounded.Help,
-                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
                 )
             }
         }
