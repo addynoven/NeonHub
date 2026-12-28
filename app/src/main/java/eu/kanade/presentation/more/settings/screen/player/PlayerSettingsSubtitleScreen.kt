@@ -9,6 +9,7 @@ import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Locale
 import java.util.MissingResourceException
@@ -86,6 +87,11 @@ data object PlayerSettingsSubtitleScreen : SearchableSettings {
                 preference = blackBars,
                 title = stringResource(AYMR.strings.pref_player_subtitle_black_bars),
                 subtitle = stringResource(AYMR.strings.pref_player_subtitle_black_bars_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = subtitlePreferences.subtitleSystemFonts(),
+                title = stringResource(TLMR.strings.pref_player_subtitle_system_fonts),
+                subtitle = stringResource(TLMR.strings.pref_player_subtitle_system_fonts_summary),
             ),
         )
     }
