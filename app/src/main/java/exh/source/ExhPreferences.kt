@@ -29,6 +29,16 @@ class ExhPreferences(
 
     fun galleryTools(): Preference<Boolean> = preferenceStore.getBoolean("eh_gallery_tools", false)
 
+    /** Whether the source's filters start with "Watched List" on. Off, as in Komikku. */
+    fun watchedListDefault(): Preference<Boolean> =
+        preferenceStore.getBoolean("eh_watched_list_default_state", false)
+
+    /** Leaves out the E-Hentai extension, which doubles the built-in sources. */
+    fun sourceBlacklist(): Preference<Boolean> = preferenceStore.getBoolean("eh_enable_source_blacklist", false)
+
+    /** Rows of page previews on a gallery's entry page, shown only with the gallery tools on. */
+    fun previewRows(): Preference<Int> = preferenceStore.getInt("pref_previews_row_count", 4)
+
     fun isLoggedIn(): Boolean =
         ipbMemberId().get().isNotBlank() && ipbPassHash().get().isNotBlank()
 

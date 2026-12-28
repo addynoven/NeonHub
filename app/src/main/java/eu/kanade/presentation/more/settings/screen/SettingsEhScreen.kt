@@ -15,6 +15,7 @@ import exh.ui.login.EhLoginActivity
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -32,6 +33,7 @@ data object SettingsEhScreen : SearchableSettings {
         var loggedIn by remember { mutableStateOf(exhPreferences.isLoggedIn()) }
         val navigator = mihon.core.navigation.LocalNavigator.current
         val galleryTools by exhPreferences.galleryTools().collectAsState()
+        val previewRows by exhPreferences.previewRows().collectAsState()
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
@@ -103,6 +105,34 @@ data object SettingsEhScreen : SearchableSettings {
                     context.startActivity(WebViewActivity.newIntent(context, "https://$site.org/mytags"))
                 },
             ),
+            // KMK -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = exhPreferences.watchedListDefault(),
+                title = stringResource(TLMR.strings.pref_eh_watched_default),
+                subtitle = stringResource(TLMR.strings.pref_eh_watched_default_summary),
+                enabled = galleryTools && loggedIn,
+            ),
+            Preference.PreferenceItem.SliderPreference(
+                value = previewRows,
+                valueRange = 0..10,
+                title = stringResource(TLMR.strings.pref_eh_preview_rows),
+                subtitle = if (previewRows > 0) {
+                    previewRows.toString()
+                } else {
+                    stringResource(MR.strings.disabled)
+                },
+                enabled = galleryTools,
+                onValueChanged = {
+                    exhPreferences.previewRows().set(it)
+                    true
+                },
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = exhPreferences.sourceBlacklist(),
+                title = stringResource(TLMR.strings.pref_eh_source_blacklist),
+                subtitle = stringResource(TLMR.strings.pref_eh_source_blacklist_summary),
+            ),
+            // KMK <--
         )
     }
 }

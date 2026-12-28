@@ -379,6 +379,9 @@ data object SettingsDataScreen : SearchableSettings {
                         }
                     },
                 ),
+                // KMK -->
+                exh.gallery.ehPreviewCachePreference(),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoClearItemCache,
                     title = stringResource(AYMR.strings.pref_auto_clear_chapter_cache),

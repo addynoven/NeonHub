@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import exh.source.EHentaiSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -70,9 +72,13 @@ class EhGalleryViewModel(
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()
 
+    private var job: Job? = null
+
     /** Loads the gallery, then one more page of previews on each later call. */
     fun load(mangaId: Long) {
-        viewModelScope.launch {
+        // One page at a time, or a second call would add the same previews again
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
                 withIOContext {
@@ -162,8 +168,12 @@ private fun Details(info: EhGalleryInfo) {
 }
 
 @Composable
-private fun PreviewImage(preview: EhPreview) {
+internal fun PreviewImage(preview: EhPreview, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     AsyncImage(
+        // KMK -->
+        imageLoader = remember(context) { EhPreviewCache.loader(context) },
+        // KMK <--
         model = ImageRequest.Builder(LocalContext.current)
             .data(preview.url)
             .size(Size.ORIGINAL)
@@ -171,7 +181,7 @@ private fun PreviewImage(preview: EhPreview) {
             .build(),
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(preview.width.toFloat() / preview.height.coerceAtLeast(1)),
     )

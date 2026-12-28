@@ -308,7 +308,11 @@ class EHentaiSource(
         Filter.Header("Note: Toplists ignore other parameters!"),
         ToplistOptions(),
         Filter.Separator(),
-        WatchedFilter(),
+        WatchedFilter(
+            exhPreferences.galleryTools().get() &&
+                exhPreferences.isLoggedIn() &&
+                exhPreferences.watchedListDefault().get(),
+        ),
         CategoryGroup(
             listOf(
                 CategoryFilter("Dōjinshi", 2),
@@ -354,7 +358,7 @@ class EHentaiSource(
         ToplistOption.entries.toTypedArray(),
     )
 
-    private class WatchedFilter : Filter.CheckBox("Watched List", false)
+    private class WatchedFilter(state: Boolean) : Filter.CheckBox("Watched List", state)
     private class CategoryFilter(name: String, val bit: Int) : Filter.CheckBox(name, false)
     private class CategoryGroup(categories: List<CategoryFilter>) : Filter.Group<CategoryFilter>("Genres", categories)
     private class AdvancedOption(name: String, val param: String) : Filter.CheckBox(name, false)
