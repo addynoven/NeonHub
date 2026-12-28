@@ -78,7 +78,7 @@ fun MiddlePlayerControls(
             if (gestureSeekAmount == null) {
                 ControlsButton(
                     icon = Icons.Filled.SkipPrevious,
-                    title = stringResource(MR.strings.action_previous_episode),
+                    title = stringResource(AYMR.strings.action_previous_episode),
                     onClick = onSkipPrevious,
                     iconSize = 48.dp,
                     enabled = hasPrevious,
@@ -125,7 +125,7 @@ fun MiddlePlayerControls(
                             )
                             .padding(MaterialTheme.padding.medium),
                         contentDescription = stringResource(
-                            if (paused) MR.strings.action_play else MR.strings.action_pause,
+                            if (paused) AYMR.strings.action_play else MR.strings.action_pause,
                         ),
                     )
                 }
