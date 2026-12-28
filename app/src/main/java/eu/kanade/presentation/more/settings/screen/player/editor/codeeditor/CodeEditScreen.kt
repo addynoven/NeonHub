@@ -48,6 +48,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 @Composable
@@ -112,6 +113,7 @@ fun CodeEditScreen(filePath: String) {
 
             is CodeEditScreenState.Error -> {
                 EmptyScreen(
+                    kind = EmptyScreenKind.Error,
                     message = (state as CodeEditScreenState.Error).throwable.message ?: "Unknown exception",
                 )
             }

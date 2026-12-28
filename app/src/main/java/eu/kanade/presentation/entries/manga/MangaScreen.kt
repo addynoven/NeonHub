@@ -460,6 +460,7 @@ private fun MangaScreenSmallImpl(
 
         PullRefresh(
             refreshing = state.isRefreshingData,
+            items = state.chapters.size,
             onRefresh = onRefresh,
             enabled = !isAnySelected,
             indicatorPadding = PaddingValues(top = topPadding),
@@ -780,6 +781,7 @@ fun MangaScreenLargeImpl(
     ) { contentPadding ->
         PullRefresh(
             refreshing = state.isRefreshingData,
+            items = state.chapters.size,
             onRefresh = onRefresh,
             enabled = !isAnySelected,
             indicatorPadding = PaddingValues(

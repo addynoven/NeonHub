@@ -311,7 +311,7 @@ class ReaderActivity : BaseActivity() {
                 ReaderViewer()
 
                 if (isLoadingViewer) {
-                    LoadingScreen()
+                    LoadingScreen(plain = true)
                     return@Box
                 }
 

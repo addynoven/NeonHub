@@ -543,7 +543,7 @@ fun EpisodeOptionsDialog(
         }
 
         if (resultList == null || episode == null || anime == null || currentVideo == null) {
-            LoadingScreen()
+            LoadingScreen(plain = true)
         } else {
             val hosterStateList = resultList.getOrNull()
             if (!hosterStateList.isNullOrEmpty()) {

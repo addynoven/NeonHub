@@ -121,6 +121,7 @@ import kotlinx.coroutines.supervisorScope
 import logcat.LogPriority
 import mihon.domain.items.episode.interactor.FilterEpisodesForDownload
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
+import neonmanga.feature.mascot.RefreshFailures
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -570,6 +571,7 @@ class AnimeViewModel(
         } catch (_: CancellationException) {
             // ignore
         } catch (e: Throwable) {
+            RefreshFailures.mark()
             checkDeadLink(e)
             withUIContext {
                 val message = when (e) {

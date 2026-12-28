@@ -44,6 +44,7 @@ import eu.kanade.presentation.theme.CoverBasedTheme
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.isLocalOrStub
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
@@ -75,6 +76,7 @@ import mihon.core.navigation.MangaTrackInfoDialogRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.WebViewRoute
 import mihon.presentation.core.util.isTabletUi
+import neonmanga.feature.mascot.FinishedSeriesMoment
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
@@ -105,6 +107,13 @@ fun MangaScreen(
     }
 
     val successState = state as MangaViewModel.State.Success
+    FinishedSeriesMoment(
+        key = "manga:${successState.manga.id}",
+        title = successState.manga.title,
+        completed = successState.manga.status == SManga.COMPLETED.toLong(),
+        numbersAndDone = successState.chapters.map { it.chapter.chapterNumber to it.chapter.read },
+        incognito = { context.appGraph.getMangaIncognitoState.await(successState.source.id) },
+    )
     val isHttpSource = remember { successState.source is HttpSource }
     var assistUrl by remember { mutableStateOf<String?>(null) }
 

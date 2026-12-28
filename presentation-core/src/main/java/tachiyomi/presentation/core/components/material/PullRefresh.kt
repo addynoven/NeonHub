@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
  * @param onRefresh Lambda which is invoked when a swipe to refresh gesture is completed.
  * @param enabled Whether the the layout should react to swipe gestures or not.
  * @param indicatorPadding Content padding for the indicator, to inset the indicator in if required.
+ * @param items How many things the screen lists, when more of them after a refresh means something new.
  * @param content The content containing a vertically scrollable composable.
  */
 @Composable
@@ -26,8 +27,14 @@ fun PullRefresh(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     indicatorPadding: PaddingValues = PaddingValues(0.dp),
+    items: Int? = null,
     content: @Composable () -> Unit,
 ) {
+    val art = LocalPullRefreshArt.current
+    if (art != null) {
+        art.PullRefresh(refreshing, enabled, onRefresh, modifier, indicatorPadding, items, content)
+        return
+    }
     val state = rememberPullToRefreshState()
     Box(
         modifier = modifier

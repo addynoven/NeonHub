@@ -286,3 +286,14 @@ tracker or metadata service. Code: `ui/home/rows`, `tachiyomi.domain.home`, `dat
 
 Auto-track also takes an entry up once it is really being read or watched: three pages of a manga chapter, a
 tenth of a novel chapter, or two minutes of an episode. Never in incognito.
+
+## Monster moments (2026-12-29)
+
+The mascot's approved animations, ported from the preview page: a paw on pull-to-refresh, the head that drops
+in on More, poke reactions, a one-time What's new card, the app opening (Android 12+), no search results, no
+internet, downloads finished, a finished series, the night owl, `rawr`, and a page-turning loader after one
+second of full-screen loading. Settings > Appearance > Monster moments, on by default; the easter eggs stay when
+it is off. Never in the reader or player, and never for errors, slow networks or loading inside them. With
+system animations off nothing travels. A new release's card text goes in `whatsNewFor`
+(`neonmanga/feature/mascot/WhatsNewLine.kt`). Debug builds can play a moment with
+`neonmanga.debug.monster.MonsterReceiver`.

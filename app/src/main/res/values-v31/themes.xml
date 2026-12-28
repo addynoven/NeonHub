@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      The monster asleep, one eye opening, on the versions whose system splash can animate it. It plays
+      inside the time the splash is on screen anyway.
+    -->
+    <style name="Theme.Tachiyomi.SplashScreen" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_monster_wake</item>
+        <item name="windowSplashScreenAnimationDuration">460</item>
+        <item name="windowSplashScreenBackground">@color/splash_neonhub</item>
+        <item name="postSplashScreenTheme">@style/Theme.Tachiyomi</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    </style>
+
     <!-- From ThemeOverlay.Material3.DynamicColors.Light -->
     <style name="Theme.Tachiyomi.Monet">
         <!-- Color palettes -->

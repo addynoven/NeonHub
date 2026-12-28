@@ -89,6 +89,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.domain.items.chapter.interactor.FilterChaptersForDownload
+import neonmanga.feature.mascot.RefreshFailures
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -529,6 +530,7 @@ class MangaViewModel(
             }
         } catch (e: Throwable) {
             if (e is HttpException && e.code == 103) return
+            RefreshFailures.mark()
             checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)
@@ -949,6 +951,7 @@ class MangaViewModel(
                 deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
+            RefreshFailures.mark()
             checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)

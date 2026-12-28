@@ -1,14 +1,18 @@
 package neonmanga.feature.mascot
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -22,64 +26,93 @@ import kotlin.random.Random
  */
 @Stable
 class MascotState {
-    private val gazeX = Animatable(0f)
-    private val gazeY = Animatable(0f)
-    private val closed = Animatable(0f)
-    private val angle = Animatable(0f)
-    private val rise = Animatable(0f)
-
     /** -1 (screen left) to 1. */
-    val lookX: Float get() = gazeX.value
+    var lookX by mutableFloatStateOf(0f)
 
     /** -1 (up) to 1. */
-    val lookY: Float get() = gazeY.value
+    var lookY by mutableFloatStateOf(0f)
 
     /** 0 open to 1 closed. */
-    val lids: Float get() = closed.value
+    var lids by mutableFloatStateOf(0f)
 
     /** Degrees, around the top centre. */
-    val swingAngle: Float get() = angle.value
+    var swingAngle by mutableFloatStateOf(0f)
 
     /** Height above rest, as a fraction of the mascot's size. */
-    val lift: Float get() = rise.value
+    var lift by mutableFloatStateOf(0f)
+
+    /** 0 to 1, how much the left eye stays open while the lids close. */
+    var openLeft by mutableFloatStateOf(0f)
+
+    /** The same for the right eye, so one eye can open alone. */
+    var openRight by mutableFloatStateOf(0f)
+
+    /** Size of the eyes, 1 at rest. */
+    var eyeSize by mutableFloatStateOf(1f)
+
+    /** How far the head has moved down, in art units. */
+    var headY by mutableFloatStateOf(0f)
+
+    /** Degrees the head is turned around its neck. */
+    var headTurn by mutableFloatStateOf(0f)
+
+    /** Height over width: 1 at rest, below 1 squashed. */
+    var squash by mutableFloatStateOf(1f)
+
+    /** Degrees the whole monster is turned around its feet. */
+    var turn by mutableFloatStateOf(0f)
+
+    /** Moved down by this many dp. */
+    var dropY by mutableFloatStateOf(0f)
+
+    /** Eyes as upturned arcs. */
+    var happy by mutableStateOf(false)
+
+    /** Without its right hand, while that one is busy elsewhere. */
+    var rightHandAway by mutableStateOf(false)
+
+    /** How far the pupils go, in art units. */
+    var reachX by mutableFloatStateOf(11f)
+    var reachY by mutableFloatStateOf(9f)
 
     suspend fun look(x: Float, y: Float = 0f, spec: AnimationSpec<Float> = spring()) {
         val toX = x.coerceIn(-1f, 1f)
         val toY = y.coerceIn(-1f, 1f)
         if (animationsOff()) {
-            gazeX.snapTo(toX)
-            gazeY.snapTo(toY)
+            lookX = toX
+            lookY = toY
             return
         }
         coroutineScope {
-            launch { gazeX.animateTo(toX, spec) }
-            launch { gazeY.animateTo(toY, spec) }
+            launch { animate(lookX, toX, animationSpec = spec) { value, _ -> lookX = value } }
+            launch { animate(lookY, toY, animationSpec = spec) { value, _ -> lookY = value } }
         }
     }
 
     /** Holds the eyes at [amount] closed, 0 to 1. */
     suspend fun closeEyes(amount: Float = 1f, spec: AnimationSpec<Float> = tween(BLINK_CLOSE_MS)) {
-        if (animationsOff()) closed.snapTo(amount) else closed.animateTo(amount, spec)
+        if (animationsOff()) lids = amount else animate(lids, amount, animationSpec = spec) { value, _ -> lids = value }
     }
 
     suspend fun blink() {
         if (animationsOff()) return
-        closed.animateTo(1f, tween(BLINK_CLOSE_MS))
-        closed.animateTo(0f, tween(BLINK_OPEN_MS))
+        animate(lids, 1f, animationSpec = tween(BLINK_CLOSE_MS)) { value, _ -> lids = value }
+        animate(1f, 0f, animationSpec = tween(BLINK_OPEN_MS)) { value, _ -> lids = value }
     }
 
     /** One push; it swings and settles. */
     suspend fun swing(degrees: Float = 10f) {
         if (animationsOff()) return
-        angle.snapTo(degrees)
-        angle.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessVeryLow))
+        val settle = spring<Float>(Spring.DampingRatioHighBouncy, Spring.StiffnessVeryLow)
+        animate(degrees, 0f, animationSpec = settle) { value, _ -> swingAngle = value }
     }
 
     /** One hop. */
     suspend fun bounce(height: Float = 0.08f) {
         if (animationsOff()) return
-        rise.animateTo(height, tween(HOP_UP_MS))
-        rise.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+        animate(lift, height, animationSpec = tween(HOP_UP_MS)) { value, _ -> lift = value }
+        val land = spring<Float>(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)
+        animate(height, 0f, animationSpec = land) { value, _ -> lift = value }
     }
 
     /** Blinks now and then until cancelled. */

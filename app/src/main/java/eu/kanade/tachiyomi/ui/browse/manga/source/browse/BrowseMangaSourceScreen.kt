@@ -265,6 +265,7 @@ fun BrowseMangaSourceScreen(
         },
     ) { paddingValues ->
         BrowseSourceContent(
+            searching = !(state.listing as? Listing.Search)?.query.isNullOrBlank(),
             source = source,
             mangaList = mangaList,
             columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),

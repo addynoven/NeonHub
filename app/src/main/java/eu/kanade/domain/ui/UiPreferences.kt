@@ -47,6 +47,20 @@ class UiPreferences(
 
     val birthdaysCelebrated: Preference<Int> = preferenceStore.getInt("easter_birthdays_celebrated", 0)
 
+    /** Settings, Appearance: the monster shows up for small moments. */
+    val monsterMoments: Preference<Boolean> = preferenceStore.getBoolean("monster_moments", true)
+
+    /** The last version the monster's what's new card was shown or skipped for. */
+    val monsterWhatsNewSeen: Preference<Int> =
+        preferenceStore.getInt(Preference.appStateKey("monster_whats_new_seen"), 0)
+
+    /** Titles the finished series moment already played for. */
+    val monsterFinished: Preference<Set<String>> = preferenceStore.getStringSet("monster_finished_series", emptySet())
+
+    val peekPulls: Preference<Int> = preferenceStore.getInt(Preference.appStateKey("monster_peek_pulls"), 0)
+    val peekLastRare: Preference<Boolean> =
+        preferenceStore.getBoolean(Preference.appStateKey("monster_peek_last_rare"), false)
+
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(

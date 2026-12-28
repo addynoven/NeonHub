@@ -708,6 +708,11 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
     </style>
 
+    <!-- With Monster moments off: the plain mascot, also on the versions that animate. -->
+    <style name="Theme.Tachiyomi.SplashScreen.Plain">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_tachi_splash</item>
+    </style>
+
 
     <style name="Theme.AppCompat.Light.NoActionBar.FullScreen" parent="@style/Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowNoTitle">true</item>

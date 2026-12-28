@@ -604,6 +604,7 @@ private fun AnimeScreenSmallImpl(
 
             PullRefresh(
                 refreshing = state.isRefreshingData,
+                items = state.episodes.size + state.seasons.size,
                 onRefresh = onRefresh,
                 enabled = !isAnySelected,
                 indicatorPadding = PaddingValues(top = topPadding),
@@ -1065,6 +1066,7 @@ fun AnimeScreenLargeImpl(
         ) { contentPadding ->
             PullRefresh(
                 refreshing = state.isRefreshingData,
+                items = state.episodes.size + state.seasons.size,
                 onRefresh = onRefresh,
                 enabled = !isAnySelected,
                 indicatorPadding = PaddingValues(
