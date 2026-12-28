@@ -1611,4 +1611,8 @@
     <string name="pref_eh_source_blacklist">Source blacklist</string>
     <string name="pref_eh_source_blacklist_summary">Hide the E-Hentai extension sources while a built-in one is on. Entries saved from the extension can\'t be opened while hidden.</string>
     <string name="eh_clear_preview_cache">Clear page preview cache</string>
+    <string name="home_feed_movie">Movie</string>
+    <string name="home_feed_series">Series</string>
+    <string name="home_feed_series_episode">Series • Ep. %1$s</string>
+    <string name="home_feed_chapter_short">Ch. %1$s</string>
 </resources>

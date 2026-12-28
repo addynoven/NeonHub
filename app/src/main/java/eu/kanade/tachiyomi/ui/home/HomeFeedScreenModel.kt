@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.home
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
@@ -49,6 +51,9 @@ import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.source.local.entries.anime.isLocal
 import tachiyomi.source.local.entries.manga.isLocal
 import java.util.concurrent.TimeUnit
@@ -96,6 +101,7 @@ class HomeFeedScreenModel(
     private val modePreferences: ModePreferences,
     private val sourceManager: AnimeSourceManager,
     private val trackPreferences: TrackPreferences,
+    private val context: Application,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(State())
@@ -315,13 +321,13 @@ class HomeFeedScreenModel(
                                 isAnime = true,
                                 inLibrary = false,
                                 title = track.title,
-                                subtitle = "Película",
+                                subtitle = context.stringResource(TLMR.strings.home_feed_movie),
                                 coverUrl = track.cover_url,
                                 coverData = track.cover_url,
                                 mediaType = MediaType.MOVIES,
                                 rating = if (track.score > 0) String.format("%.1f", track.score) else "",
                                 synopsis = track.summary,
-                                genres = "Película, Cine, Movie",
+                                genres = "Movie, Cinema",
                             )
                         }
                     } catch (e: Exception) {
@@ -338,13 +344,13 @@ class HomeFeedScreenModel(
                                 isAnime = true,
                                 inLibrary = false,
                                 title = track.title,
-                                subtitle = "Serie",
+                                subtitle = context.stringResource(TLMR.strings.home_feed_series),
                                 coverUrl = track.cover_url,
                                 coverData = track.cover_url,
                                 mediaType = MediaType.SERIES,
                                 rating = if (track.score > 0) String.format("%.1f", track.score) else "",
                                 synopsis = track.summary,
-                                genres = "Serie, TV, Show",
+                                genres = "Series, TV, Show",
                             )
                         }
                     } catch (e: Exception) {
@@ -603,9 +609,9 @@ class HomeFeedScreenModel(
                     )
 
                     val subtitleText = when (classifiedType) {
-                        MediaType.MOVIES -> "Película"
-                        MediaType.SERIES -> "Serie • Ep. $epNum"
-                        else -> "Episodio $epNum"
+                        MediaType.MOVIES -> context.stringResource(TLMR.strings.home_feed_movie)
+                        MediaType.SERIES -> context.stringResource(TLMR.strings.home_feed_series_episode, epNum)
+                        else -> context.stringResource(AYMR.strings.display_mode_episode, epNum)
                     }
 
                     HomeItemData(
@@ -618,7 +624,7 @@ class HomeFeedScreenModel(
                         coverData = relation.coverData,
                         mediaType = classifiedType,
                         progress = 0.5f,
-                        remainingInfo = "Ep. $epNum",
+                        remainingInfo = context.stringResource(AYMR.strings.history_episode_number, epNum),
                         synopsis = libAnime?.description ?: relation.title,
                         genres = libAnime?.genre?.joinToString(", ") ?: "",
                         lastUpdatedTimestamp = relation.seenAt?.time ?: 0L,
@@ -643,11 +649,11 @@ class HomeFeedScreenModel(
                         inLibrary = true,
                         chapterId = relation.chapterId,
                         title = relation.title,
-                        subtitle = "Capítulo $chNum",
+                        subtitle = context.stringResource(MR.strings.display_mode_chapter, chNum),
                         coverData = relation.coverData,
                         mediaType = MediaType.MANGA,
                         progress = 0.8f,
-                        remainingInfo = "Cap. $chNum",
+                        remainingInfo = context.stringResource(TLMR.strings.home_feed_chapter_short, chNum),
                         synopsis = relation.title,
                         lastUpdatedTimestamp = relation.readAt?.time ?: 0L,
                     )

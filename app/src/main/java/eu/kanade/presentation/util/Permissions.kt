@@ -12,11 +12,12 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 @Composable
-fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false): Boolean {
+fun rememberRequestPackageInstallsPermissionState(): Boolean {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var installGranted by remember { mutableStateOf(initialValue) }
+    // The real value from the first frame: a warning added later lands above the scroll position.
+    var installGranted by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
 
     DisposableEffect(lifecycleOwner.lifecycle) {
         val observer = object : DefaultLifecycleObserver {

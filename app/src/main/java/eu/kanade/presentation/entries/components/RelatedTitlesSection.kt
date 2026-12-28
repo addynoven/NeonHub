@@ -85,9 +85,11 @@ fun <L> RelatedTitlesSectionContent(
 
     Column(modifier = modifier.padding(bottom = MaterialTheme.padding.medium)) {
         if (merged.hasOrder) {
-            SectionTitle(orderTitle)
-            // A chain of only "you are here" is not shown: a work with only adaptations has no chain.
-            if (merged.chain.any { it !is WatchOrder.Item.External || it.media.kind != RelatedKind.CURRENT }) {
+            // A chain of only "you are here" is not shown: a work with only adaptations has no chain, and no
+            // order heading either, since "Based on" brings its own.
+            val showChain = merged.chain.any { it !is WatchOrder.Item.External || it.media.kind != RelatedKind.CURRENT }
+            if (showChain || merged.adaptations.isEmpty()) SectionTitle(orderTitle)
+            if (showChain) {
                 ItemsRow(merged.chain, titleOf, coverOf, onRelatedClick, onRelatedLongClick, onRelatedMediaClick, onRelatedMediaLongClick)
             }
             if (merged.adaptations.isNotEmpty()) {
