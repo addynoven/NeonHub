@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import neonmanga.core.NeonSite
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.entries.anime.model.Anime
@@ -437,7 +438,7 @@ class AnimeLibraryUpdateNotifier(
 
     companion object {
         const val HELP_WARNING_URL =
-            "https://aniyomi.org/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
+            NeonSite.BULK_UPDATE_WARNING
     }
 }
 

@@ -52,6 +52,7 @@ import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.Github
 import mihon.icons.simpleicons.SimpleIcons
+import neonmanga.core.NeonSite
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
@@ -181,7 +182,7 @@ fun AboutScreen() {
                     title = stringResource(MR.strings.help_translate),
                     onPreferenceClick = {
                         uriHandler.openUri(
-                            "https://aniyomi.org/docs/contribute#translation",
+                            NeonSite.TRANSLATE,
                         )
                     },
                 )
@@ -197,7 +198,7 @@ fun AboutScreen() {
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.privacy_policy),
-                    onPreferenceClick = { uriHandler.openUri("https://aniyomi.org/privacy/") },
+                    onPreferenceClick = { uriHandler.openUri(NeonSite.PRIVACY) },
                 )
             }
 
