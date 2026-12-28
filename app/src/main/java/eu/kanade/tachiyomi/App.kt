@@ -15,7 +15,6 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import neonmanga.feature.mpvfiles.MpvConfig
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
@@ -28,7 +27,6 @@ import coil3.request.crossfade
 import coil3.util.DebugLogger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.launch
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.entries.anime.interactor.SetAnimeViewerFlags
@@ -76,6 +74,7 @@ import eu.kanade.domain.track.anime.interactor.RefreshAnimeTracks
 import eu.kanade.domain.track.anime.interactor.SyncEpisodeProgressWithTrack
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
+import eu.kanade.domain.track.anime.store.MoveAnimeTrackingQueue
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
 import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.interactor.SyncChapterProgressWithTrack
@@ -144,6 +143,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import logcat.AndroidLogcatLogger
 import logcat.LogPriority
@@ -158,6 +158,7 @@ import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStoreCountAsFlow
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStores
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
+import neonmanga.feature.mpvfiles.MpvConfig
 import org.conscrypt.Conscrypt
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
@@ -290,6 +291,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     }
 
     @Inject lateinit var preferenceStore: PreferenceStore
+
+    @Inject lateinit var moveAnimeTrackingQueue: MoveAnimeTrackingQueue
 
     @Inject lateinit var basePreferences: BasePreferences
 
@@ -430,6 +433,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         initializeMigrator()
+
+        ProcessLifecycleOwner.get().lifecycleScope.launchIO { moveAnimeTrackingQueue.await(this@App) }
         deleteOrphanedCustomImages()
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
@@ -456,6 +461,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         logcat {
             "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
         }
+        graph.modePreferences.resolveLiveDefault(existingInstall = preference.get() > 0)
         Migrator.initialize(
             old = preference.get(),
             new = BuildConfig.VERSION_CODE,

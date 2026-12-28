@@ -3,6 +3,7 @@ package eu.kanade.domain.entries.anime.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.anime.model.hasCustomBackground
 import eu.kanade.domain.entries.anime.model.hasCustomCover
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
@@ -20,6 +21,7 @@ class UpdateAnime(
     private val animeFetchInterval: AnimeFetchInterval,
     private val coverCache: AnimeCoverCache,
     private val backgroundCache: AnimeBackgroundCache,
+    private val autoTrackQueue: AutoTrackQueue,
 ) {
 
     suspend fun await(animeUpdate: AnimeUpdate): Boolean {
@@ -147,8 +149,10 @@ class UpdateAnime(
             true -> Instant.now().toEpochMilli()
             false -> 0
         }
-        return animeRepository.updateAnime(
+        val updated = animeRepository.updateAnime(
             AnimeUpdate(id = animeId, favorite = favorite, dateAdded = dateAdded),
         )
+        if (updated && favorite) autoTrackQueue.anime(animeId)
+        return updated
     }
 }

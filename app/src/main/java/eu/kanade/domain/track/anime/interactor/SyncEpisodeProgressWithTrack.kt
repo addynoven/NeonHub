@@ -1,6 +1,7 @@
 package eu.kanade.domain.track.anime.interactor
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.itemsBehindTracker
 import eu.kanade.domain.track.anime.model.toDbTrack
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
@@ -50,4 +51,46 @@ class SyncEpisodeProgressWithTrack(
             logcat(LogPriority.WARN, e)
         }
     }
+
+    // KMK -->
+
+    /**
+     * Sync episode progress with a tracker that isn't an [EnhancedAnimeTracker].
+     *
+     * @return the episode the entry is now seen up to, if anything was marked as seen.
+     */
+    suspend fun sync(animeId: Long, remoteTrack: AnimeTrack, service: AnimeTracker): Int? {
+        val episodes = getEpisodesByAnimeId.await(animeId)
+            .sortedByDescending { it.sourceOrder }
+            .filter { it.isRecognizedNumber }
+
+        val episodeUpdates = itemsBehindTracker(
+            episodes,
+            remoteTrack.lastEpisodeSeen,
+            number = { it.episodeNumber },
+            done = { it.seen },
+        )
+            .map { it.copy(seen = true).toEpisodeUpdate() }
+
+        // only take into account continuous watching
+        val localLastSeen = episodes.sortedBy { it.episodeNumber }
+            .takeWhile { it.seen }.lastOrNull()?.episodeNumber ?: 0.0
+        val lastSeen = max(remoteTrack.lastEpisodeSeen, localLastSeen)
+
+        try {
+            if (lastSeen > remoteTrack.lastEpisodeSeen) {
+                val updatedTrack = remoteTrack.copy(lastEpisodeSeen = lastSeen)
+                service.update(updatedTrack.toDbTrack())
+                insertTrack.await(updatedTrack)
+            }
+            if (episodeUpdates.isNotEmpty()) {
+                updateEpisode.awaitAll(episodeUpdates)
+                return lastSeen.toInt()
+            }
+        } catch (e: Throwable) {
+            logcat(LogPriority.WARN, e)
+        }
+        return null
+    }
+    // KMK <--
 }

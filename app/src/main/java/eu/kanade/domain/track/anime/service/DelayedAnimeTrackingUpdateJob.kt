@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
 import eu.kanade.domain.track.anime.store.DelayedAnimeTrackingStore
+import eu.kanade.domain.track.anime.store.MoveAnimeTrackingQueue
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
 import mihon.app.di.AppGraph
@@ -32,6 +33,8 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
 
     @Inject lateinit var delayedTrackingStore: DelayedAnimeTrackingStore
 
+    @Inject lateinit var moveAnimeTrackingQueue: MoveAnimeTrackingQueue
+
     override suspend fun doWork(): Result {
         graph.inject(this)
 
@@ -40,6 +43,8 @@ class DelayedAnimeTrackingUpdateJob(private val context: Context, workerParams: 
         }
 
         withIOContext {
+            moveAnimeTrackingQueue.await(context)
+
             delayedTrackingStore.getAnimeItems()
                 .mapNotNull {
                     val track = getTracks.awaitOne(it.trackId)

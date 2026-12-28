@@ -1,8 +1,8 @@
-Neon Hub is one Android app for reading manga and novels and watching anime, movies, TV and live TV. Pick what you like the first time you open it and it sets up working sources for you, so there is no hunting for websites or extensions.
+Neon Hub is one Android app for reading manga and novels and watching anime, movies and TV. Pick what you like the first time you open it and it sets up working sources for you, so there is no hunting for websites or extensions.
 <h3>Features</h3>
 <ul>
 <li>Two modes: Simple (a clean reader and player with Library, Feed and Browse) and Advanced (everything the app can do). Switch any time without losing your library.</li>
-<li>Manga, novels, anime, movies, TV and live TV in one library.</li>
+<li>Manga, novels, anime, movies and TV in one library.</li>
 <li>Sources are installed for you and the app switches to the next one if a site is down.</li>
 <li>Better title pages that show what to read or watch next, and in what order.</li>
 <li>A configurable reader with several viewers and reading directions, and a player built on mpv-android.</li>

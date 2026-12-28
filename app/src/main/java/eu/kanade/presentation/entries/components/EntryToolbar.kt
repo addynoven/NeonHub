@@ -37,6 +37,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun EntryToolbar(
@@ -89,7 +90,16 @@ fun EntryToolbar(
     val context = LocalContext.current
     val isHomeEnabled = remember(context) { context.appGraph.uiPreferences.showHomeOnRelatedAnimes.get() }
 
+    // SY -->
+    val uiPreferences = remember(context) { context.appGraph.uiPreferences }
+    val recommendsInOverflow by uiPreferences.recommendsInOverflow.collectAsState()
+    val mergeInOverflow by uiPreferences.mergeInOverflow.collectAsState()
+    // SY <--
+
     val isActionMode = actionModeCounter > 0
+    // KMK -->
+    val extraActions = if (entryId != null) entryExtraActions(entryId, isManga) else emptyList()
+    // KMK <--
     AppBar(
         titleContent = {
             if (isActionMode) {
@@ -273,13 +283,19 @@ fun EntryToolbar(
                         )
                     }
                     // KMK <--
-                    add(
-                        AppBar.OverflowAction(
-                            title = stringResource(TLMR.strings.label_recommendations),
-                            onClick = { navigator.push(RecommendsRoute(title = title, isManga = isManga, sourceId = sourceId)) },
-                        ),
-                    )
-                    if (entryId != null && onClickEditCategory != null) {
+                    if (recommendsInOverflow) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.label_recommendations),
+                                onClick = {
+                                    navigator.push(
+                                        RecommendsRoute(title = title, isManga = isManga, sourceId = sourceId),
+                                    )
+                                },
+                            ),
+                        )
+                    }
+                    if (mergeInOverflow && entryId != null && onClickEditCategory != null) {
                         add(
                             AppBar.OverflowAction(
                                 title = stringResource(TLMR.strings.action_merge),
@@ -287,6 +303,9 @@ fun EntryToolbar(
                             ),
                         )
                     }
+                    // KMK -->
+                    addAll(extraActions)
+                    // KMK <--
                     if (onClickHosterPriority != null) {
                         add(
                             AppBar.OverflowAction(

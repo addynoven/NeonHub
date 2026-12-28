@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.domain.category.anime.repository.AnimeCategoryRepository
+import tachiyomi.domain.entries.anime.interactor.GetCustomAnimeInfo
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.items.episode.repository.EpisodeRepository
@@ -21,6 +22,9 @@ class AnimeBackupCreator(
     private val categoryRepository: AnimeCategoryRepository,
     private val historyRepository: AnimeHistoryRepository,
     private val trackRepository: AnimeTrackRepository,
+    // SY -->
+    private val getCustomAnimeInfo: GetCustomAnimeInfo,
+    // SY <--
 ) {
 
     /**
@@ -55,6 +59,19 @@ class AnimeBackupCreator(
 
         return animes.map { anime ->
             val animeObject = anime.toBackupAnime()
+
+            // SY -->
+            if (options.customInfo) {
+                getCustomAnimeInfo.get(anime.id)?.let {
+                    animeObject.customTitle = it.title
+                    animeObject.customArtist = it.artist
+                    animeObject.customAuthor = it.author
+                    animeObject.customDescription = it.description
+                    animeObject.customGenre = it.genre
+                    animeObject.customStatus = it.status?.toInt() ?: 0
+                }
+            }
+            // SY <--
             val episodes = episodesByAnimeId[anime.id].orEmpty()
 
             if (options.chapters) {
@@ -90,12 +107,12 @@ class AnimeBackupCreator(
 private fun Anime.toBackupAnime() =
     BackupAnime(
         url = this.url,
-        title = this.title,
-        artist = this.artist,
-        author = this.author,
-        description = this.description,
-        genre = this.genre.orEmpty(),
-        status = this.status.toInt(),
+        title = this.ogTitle,
+        artist = this.ogArtist,
+        author = this.ogAuthor,
+        description = this.ogDescription,
+        genre = this.ogGenre.orEmpty(),
+        status = this.ogStatus.toInt(),
         thumbnailUrl = this.thumbnailUrl,
         favorite = this.favorite,
         source = this.source,

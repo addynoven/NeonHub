@@ -75,6 +75,10 @@ class TrackPreferences(
 
     val trackOnAddingToLibrary: Preference<Boolean> = preferenceStore.getBoolean("track_on_adding_to_library", true)
 
+    val autoTrack: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_track", false)
+
+    val autoTrackSkipAdult: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_track_skip_adult", false)
+
     val useTrackerInfo: Preference<Boolean> = preferenceStore.getBoolean("pref_use_tracker_info", false)
 
     val showNextEpisodeAiringTime: Preference<Boolean> = preferenceStore.getBoolean(
@@ -87,6 +91,20 @@ class TrackPreferences(
 
     fun smartTrackerSync() = preferenceStore.getBoolean("smart_sync_trackers", true)
     // <-- AM
+
+    // KMK -->
+    val autoSyncProgressFromTrackers: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_auto_sync_progress_from_trackers_key",
+        false,
+    )
+    // KMK <--
+
+    // SY -->
+    val resolveUsingSourceMetadata: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_resolve_using_source_metadata_key",
+        false,
+    )
+    // SY <--
 
     val autoUpdateTrackOnMarkRead: Preference<AutoTrackState> = preferenceStore.getEnum(
         "pref_auto_update_manga_on_mark_read",

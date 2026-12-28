@@ -27,6 +27,7 @@ internal class ContentTypesStep(
     private val visibility: () -> ContentVisibility,
     private val onChange: (ContentVisibility) -> Unit,
     private val onRestoreBackup: () -> Unit,
+    private val offerLive: Boolean,
 ) : OnboardingStep {
 
     override val isComplete: Boolean
@@ -51,7 +52,7 @@ internal class ContentTypesStep(
             ContentCard(ContentKind.MANGA, Icons.Outlined.MenuBook, current)
             ContentCard(ContentKind.NOVELS, Icons.Outlined.AutoStories, current)
             ContentCard(ContentKind.ANIME, Icons.Outlined.Movie, current)
-            ContentCard(ContentKind.LIVE, Icons.Outlined.LiveTv, current)
+            if (offerLive) ContentCard(ContentKind.LIVE, Icons.Outlined.LiveTv, current)
             TextButton(
                 onClick = onRestoreBackup,
                 modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),

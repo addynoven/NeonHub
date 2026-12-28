@@ -12,6 +12,10 @@ enum class AppIcon(val aliasName: String) {
     RED("eu.kanade.tachiyomi.ui.main.MainActivityRed"),
     BLUE("eu.kanade.tachiyomi.ui.main.MainActivityBlue"),
     PURPLE("eu.kanade.tachiyomi.ui.main.MainActivityPurple"),
+
+    // Only offered once unlocked.
+    MIDNIGHT_MONSTER("eu.kanade.tachiyomi.ui.main.MainActivityMidnightMonster"),
+    GOLDEN("eu.kanade.tachiyomi.ui.main.MainActivityGolden"),
 }
 
 fun setAppIcon(context: Context, appIcon: AppIcon) {

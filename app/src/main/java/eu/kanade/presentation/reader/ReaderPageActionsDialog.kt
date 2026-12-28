@@ -68,7 +68,15 @@ fun ReaderPageActionsDialog(
             )
             ActionButton(
                 modifier = Modifier.weight(1f),
-                title = stringResource(MR.strings.action_copy_to_clipboard),
+                title = stringResource(
+                    // KMK -->
+                    if (hasExtraPage) {
+                        TLMR.strings.action_copy_to_clipboard_first_page
+                    } else {
+                        MR.strings.action_copy_to_clipboard
+                    },
+                    // KMK <--
+                ),
                 icon = MaterialSymbols.Rounded.ContentCopy,
                 onClick = {
                     onShare(true, false)
@@ -127,6 +135,17 @@ fun ReaderPageActionsDialog(
                         showSetCoverDialog = true
                     },
                 )
+                // KMK -->
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(TLMR.strings.action_copy_to_clipboard_second_page),
+                    icon = MaterialSymbols.Rounded.ContentCopy,
+                    onClick = {
+                        onShare(true, true)
+                        onDismissRequest()
+                    },
+                )
+                // KMK <--
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(TLMR.strings.action_share_second_page),
@@ -149,6 +168,17 @@ fun ReaderPageActionsDialog(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
+                // KMK -->
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(TLMR.strings.action_copy_to_clipboard_combined_page),
+                    icon = MaterialSymbols.Rounded.ContentCopy,
+                    onClick = {
+                        onShareCombined(true)
+                        onDismissRequest()
+                    },
+                )
+                // KMK <--
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(TLMR.strings.action_share_combined_page),

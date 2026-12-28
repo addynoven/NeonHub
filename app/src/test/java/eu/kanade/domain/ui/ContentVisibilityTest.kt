@@ -14,15 +14,47 @@ import tachiyomi.core.common.preference.InMemoryPreferenceStore
 class ContentVisibilityTest {
 
     @Test
-    fun `missing keys behave like the app did before modes existed`() {
+    fun `a new install has live TV off and not offered`() {
         val prefs = ModePreferences(InMemoryPreferenceStore())
+        prefs.resolveLiveDefault(existingInstall = false)
         assertEquals(ContentVisibility(), prefs.visibility())
-        assertTrue(prefs.visibility().live)
-        assertEquals(listOf(WatchSubTab.VIDEOS, WatchSubTab.LIVE), prefs.visibility().watchSubTabs)
+        assertFalse(prefs.visibility().live)
+        assertFalse(prefs.liveAvailable())
+        assertEquals(listOf(WatchSubTab.VIDEOS), prefs.visibility().watchSubTabs)
         assertEquals(
             listOf(ReadSubTab.ALL, ReadSubTab.MANGA, ReadSubTab.NOVELS),
             prefs.visibility().readSubTabs,
         )
+    }
+
+    @Test
+    fun `an upgrade keeps live TV on and offered`() {
+        val prefs = ModePreferences(InMemoryPreferenceStore())
+        prefs.resolveLiveDefault(existingInstall = true)
+        assertTrue(prefs.showLive.get())
+        assertTrue(prefs.liveAvailable())
+        prefs.showLive.set(false)
+        prefs.resolveLiveDefault(existingInstall = true)
+        assertFalse(prefs.showLive.get())
+        assertTrue(prefs.liveAvailable())
+    }
+
+    @Test
+    fun `an upgrade with live TV switched off stays off`() {
+        val prefs = ModePreferences(
+            InMemoryPreferenceStore(sequenceOf(InMemoryPreference("show_content_live", false, false))),
+        )
+        prefs.resolveLiveDefault(existingInstall = true)
+        assertFalse(prefs.showLive.get())
+        assertFalse(prefs.liveAvailable())
+    }
+
+    @Test
+    fun `the second start of a new install does not turn live TV on`() {
+        val prefs = ModePreferences(InMemoryPreferenceStore())
+        prefs.resolveLiveDefault(existingInstall = false)
+        prefs.resolveLiveDefault(existingInstall = true)
+        assertFalse(prefs.showLive.get())
     }
 
     @Test

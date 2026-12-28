@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -61,6 +63,9 @@ fun UpcomingAnimeScreenContent(
     onClickUpcoming: (anime: Anime) -> Unit,
     onClickFilter: () -> Unit,
     hasActiveFilters: Boolean,
+    // KMK -->
+    onToggleUpdating: () -> Unit,
+    // KMK <--
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -87,6 +92,11 @@ fun UpcomingAnimeScreenContent(
             UpcomingToolbar(
                 hasFilters = hasActiveFilters,
                 onClickFilter = onClickFilter,
+                // KMK -->
+                canShowUpdating = state.canShowUpdating,
+                isShowingUpdating = state.isShowingUpdating,
+                onToggleUpdating = onToggleUpdating,
+                // KMK <--
             )
         },
         modifier = modifier,
@@ -125,16 +135,39 @@ fun UpcomingAnimeScreenContent(
 private fun UpcomingToolbar(
     hasFilters: Boolean,
     onClickFilter: () -> Unit,
+    // KMK -->
+    canShowUpdating: Boolean,
+    isShowingUpdating: Boolean,
+    onToggleUpdating: () -> Unit,
+    // KMK <--
 ) {
     val navigator = LocalNavigator.current
     val uriHandler = LocalUriHandler.current
 
     AppBar(
-        title = stringResource(MR.strings.label_upcoming),
+        // KMK -->
+        title = if (isShowingUpdating) {
+            stringResource(TLMR.strings.label_to_be_updated)
+        } else {
+            stringResource(MR.strings.label_upcoming)
+        },
+        // KMK <--
         navigateUp = navigator::pop,
         actions = {
             AppBarActions(
-                listOf(
+                listOfNotNull(
+                    // KMK -->
+                    AppBar.Action(
+                        title = stringResource(TLMR.strings.label_to_be_updated),
+                        icon = Icons.Outlined.NewReleases,
+                        iconTint = if (isShowingUpdating) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        },
+                        onClick = onToggleUpdating,
+                    ).takeIf { canShowUpdating },
+                    // KMK <--
                     AppBar.Action(
                         title = stringResource(MR.strings.action_filter),
                         icon = Icons.Outlined.FilterList,

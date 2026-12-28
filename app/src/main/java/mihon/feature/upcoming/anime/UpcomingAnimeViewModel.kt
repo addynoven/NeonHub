@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -28,6 +29,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
 import mihon.domain.upcoming.anime.interactor.GetUpcomingAnime
+import mihon.domain.upcoming.anime.interactor.GetUpdatingAnime
 import mihon.domain.upcoming.anime.model.UpcomingAnime
 import mihon.feature.upcoming.UpcomingList
 import mihon.feature.upcoming.UpcomingUiModel
@@ -35,6 +37,8 @@ import mihon.feature.upcoming.buildUpcomingList
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.upcoming.service.UpcomingPreferences
 import java.util.Locale
 import kotlin.time.Clock
@@ -45,6 +49,10 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class UpcomingAnimeViewModel(
     private val getUpcomingAnime: GetUpcomingAnime,
+    // KMK -->
+    private val getUpdatingAnime: GetUpdatingAnime,
+    libraryPreferences: LibraryPreferences,
+    // KMK <--
     val getCategories: GetAnimeCategories,
     val upcomingPreferences: UpcomingPreferences,
 ) : ViewModel() {
@@ -73,13 +81,26 @@ class UpcomingAnimeViewModel(
         }
         .distinctUntilChanged()
 
-    private val upcoming = getUpcomingItemPreferenceFlow()
+    // KMK --> "To be updated" is only offered while updates follow the predicted release dates, as in Komikku
+    private val canShowUpdating =
+        ENTRY_OUTSIDE_RELEASE_PERIOD in libraryPreferences.autoUpdateMangaRestrictions.get()
+    private val isShowingUpdating = MutableStateFlow(false)
+    // KMK <--
+
+    private val upcoming = combine(getUpcomingItemPreferenceFlow(), isShowingUpdating, ::Pair)
         .distinctUntilChanged()
-        .flatMapLatest { prefs ->
-            getUpcomingAnime.subscribe(
-                excludedCategories = prefs.filterExcludedCategories,
-                includedCategories = prefs.filterIncludedCategories,
-            )
+        .flatMapLatest { (prefs, showUpdating) ->
+            // KMK -->
+            val releases = if (showUpdating) {
+                flow { emit(getUpdatingAnime.await()) }
+            } else {
+                getUpcomingAnime.subscribe(
+                    excludedCategories = prefs.filterExcludedCategories,
+                    includedCategories = prefs.filterIncludedCategories,
+                )
+            }
+            // KMK <--
+            releases
                 .distinctUntilChanged()
                 .map { items -> buildUpcomingList(items, UpcomingAnime::releaseDate, firstDayOfWeek) }
         }
@@ -91,7 +112,8 @@ class UpcomingAnimeViewModel(
         selectedYearMonth,
         dialog,
         hasActiveFilters,
-    ) { upcoming, selectedYearMonth, dialog, hasActiveFilters ->
+        isShowingUpdating,
+    ) { upcoming, selectedYearMonth, dialog, hasActiveFilters, showUpdating ->
         State(
             selectedYearMonth = selectedYearMonth,
             items = upcoming.items,
@@ -99,6 +121,8 @@ class UpcomingAnimeViewModel(
             headerIndexes = upcoming.headerIndexes,
             hasActiveFilters = hasActiveFilters,
             dialog = dialog,
+            canShowUpdating = canShowUpdating,
+            isShowingUpdating = showUpdating,
         )
     }
         .stateIn(
@@ -122,6 +146,12 @@ class UpcomingAnimeViewModel(
             )
         }
     }
+
+    // KMK -->
+    fun toggleUpdating() {
+        isShowingUpdating.update { !it }
+    }
+    // KMK <--
 
     fun resetDialog() {
         dialog.update { null }
@@ -157,6 +187,10 @@ class UpcomingAnimeViewModel(
         val headerIndexes: Map<LocalDate, Int> = mapOf(),
         val hasActiveFilters: Boolean = false,
         val dialog: Dialog? = null,
+        // KMK -->
+        val canShowUpdating: Boolean = false,
+        val isShowingUpdating: Boolean = false,
+        // KMK <--
     )
 
     sealed interface Dialog {

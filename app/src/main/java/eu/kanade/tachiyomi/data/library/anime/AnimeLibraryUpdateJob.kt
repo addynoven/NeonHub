@@ -33,6 +33,8 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateError
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
+import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -110,6 +112,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     private val graph: AppGraph = context.metroGraph()
 
     @Inject private lateinit var sourceManager: AnimeSourceManager
+
+    // KMK -->
+    @Inject private lateinit var mergedSourceRefresher: MergedSourceRefresher
+    // KMK <--
 
     @Inject private lateinit var libraryPreferences: LibraryPreferences
 
@@ -247,7 +253,12 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val groupAnimeLibraryUpdateType = libraryPreferences.groupAnimeLibraryUpdateType.get()
         // SY <--
 
-        val listToUpdate = if (categoryId != -1L) {
+        // KMK -->
+        val listToUpdate = if (inputData.getBoolean(KEY_SELECTION, false)) {
+            val selected = LibraryUpdateSelection.read(context, isManga = false)
+            libraryAnime.filter { it.anime.id in selected }
+        } else if (categoryId != -1L) {
+            // KMK <--
             libraryAnime.filter { it.category == categoryId }
         } else if (
             group == AnimeLibraryGroup.BY_DEFAULT ||
@@ -460,6 +471,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     try {
                                         val newEpisodes = updateAnime(anime, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+                                        // KMK -->
+                                        mergedSourceRefresher.refreshAnime(anime, download = true, skipFavorites = true)
+                                        // KMK <--
                                         DeadLinkTracker.instance.recordSuccess(
                                             DeadLinkTracker.Key(isManga = false, entryId = anime.id),
                                             anime.source,
@@ -717,6 +731,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         const val KEY_GROUP_EXTRA = "group_extra"
 
         private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
+
+        // KMK -->
+        private const val KEY_SELECTION = "selection"
+        // KMK <--
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -781,6 +799,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             groupExtra: String? = null,
             // SY <--
             checkEveryEntry: Boolean = false,
+            // KMK -->
+            selectedIds: List<Long>? = null,
+            // KMK <--
         ): Boolean {
             val wm = context.workManager
             // Check if the AnimeLibraryUpdateJob is already running
@@ -789,12 +810,19 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 return false
             }
 
+            // KMK -->
+            if (selectedIds != null) LibraryUpdateSelection.write(context, isManga = false, selectedIds)
+            // KMK <--
+
             val inputData = workDataOf(
                 KEY_CATEGORY to category?.id,
                 // SY -->
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
                 KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
+                // KMK -->
+                KEY_SELECTION to (selectedIds != null),
+                // KMK <--
                 // SY <--
             )
 

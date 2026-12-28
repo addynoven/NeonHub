@@ -67,6 +67,14 @@ fun UpdatesFilterDialog(
 private fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
+    // KMK -->
+    UpdatesStateFilterItems(
+        downloaded = viewModel.updatesPreferences.filterDownloaded,
+        unread = viewModel.updatesPreferences.filterUnread,
+        started = viewModel.updatesPreferences.filterStarted,
+    )
+    // KMK <--
+
     val filterBookmarked by viewModel.updatesPreferences.filterBookmarked.collectAsState()
     TriStateItem(
         label = stringResource(MR.strings.action_filter_bookmarked),
@@ -99,6 +107,11 @@ private fun ColumnScope.FilterSheet(
             onCheckedChange = { toggleScanlatorFilter() },
         )
     }
+
+    // KMK -->
+    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.small))
+    UpdatesPanoramaCoverItem(viewModel.updatesPreferences.usePanoramaCover)
+    // KMK <--
 }
 
 @Composable

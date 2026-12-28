@@ -10,6 +10,7 @@ import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.entries.manga.interactor.MangaFetchInterval
+import tachiyomi.domain.entries.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.MangaUpdate
 import tachiyomi.domain.entries.manga.repository.MangaRepository
@@ -21,6 +22,9 @@ class MangaRestorer(
     private val getCategories: GetMangaCategories,
     private val fetchInterval: MangaFetchInterval,
     private val mangaRepository: MangaRepository,
+    // SY -->
+    private val setCustomMangaInfo: SetCustomMangaInfo,
+    // SY <--
 ) {
     private val timeZone = TimeZone.currentSystemDefault()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
@@ -56,6 +60,14 @@ class MangaRestorer(
 
         restoreRepository.restoreManga(entries) {
             fetchInterval.withFetchInterval(it, now, timeZone, currentFetchWindow)
+        }
+
+        // SY: a backup without edits leaves the ones made here alone
+        backupMangas.forEach { backupManga ->
+            val info = backupManga.getCustomMangaInfo() ?: return@forEach
+            val manga = mangaRepository.getMangaByUrlAndSourceId(backupManga.url, backupManga.source)
+                ?: return@forEach
+            setCustomMangaInfo.set(info.copy(id = manga.id))
         }
     }
 

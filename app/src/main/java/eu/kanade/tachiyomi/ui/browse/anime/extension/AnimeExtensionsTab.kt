@@ -118,7 +118,16 @@ fun animeExtensionsTab(
                 onInstallExtension = extensionsViewModel::installExtension,
                 onOpenExtension = { navigator.push(AnimeExtensionDetailsRoute(it.pkgName)) },
                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
-                onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
+                // KMK -->
+                // A private extension is removed without the system's prompt, so ask here.
+                onUninstallExtension = {
+                    if (context.isPackageInstalled(it.pkgName)) {
+                        extensionsViewModel.uninstallExtension(it)
+                    } else {
+                        privateExtensionToUninstall = it
+                    }
+                },
+                // KMK <--
                 onUpdateExtension = extensionsViewModel::updateExtension,
                 onRefresh = extensionsViewModel::findAvailableExtensions,
             )

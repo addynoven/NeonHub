@@ -1,6 +1,7 @@
 package eu.kanade.domain.track.manga.interactor
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.track.itemsBehindTracker
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
@@ -50,4 +51,46 @@ class SyncChapterProgressWithTrack(
             logcat(LogPriority.WARN, e)
         }
     }
+
+    // KMK -->
+
+    /**
+     * Sync chapter progress with a tracker that isn't an [EnhancedMangaTracker].
+     *
+     * @return the chapter the entry is now read up to, if anything was marked as read.
+     */
+    suspend fun sync(mangaId: Long, remoteTrack: MangaTrack, tracker: MangaTracker): Int? {
+        val chapters = getChaptersByMangaId.await(mangaId)
+            .sortedByDescending { it.sourceOrder }
+            .filter { it.isRecognizedNumber }
+
+        val chapterUpdates = itemsBehindTracker(
+            chapters,
+            remoteTrack.lastChapterRead,
+            number = { it.chapterNumber },
+            done = { it.read },
+        )
+            .map { ChapterUpdate(it.id) { read = true } }
+
+        // only take into account continuous reading
+        val localLastRead = chapters.sortedBy { it.chapterNumber }
+            .takeWhile { it.read }.lastOrNull()?.chapterNumber ?: 0.0
+        val lastRead = max(remoteTrack.lastChapterRead, localLastRead)
+
+        try {
+            if (lastRead > remoteTrack.lastChapterRead) {
+                val updatedTrack = remoteTrack.copy(lastChapterRead = lastRead)
+                tracker.update(updatedTrack.toDbTrack())
+                insertTrack.await(updatedTrack)
+            }
+            if (chapterUpdates.isNotEmpty()) {
+                updateChapter.awaitAll(chapterUpdates)
+                return lastRead.toInt()
+            }
+        } catch (e: Throwable) {
+            logcat(LogPriority.WARN, e)
+        }
+        return null
+    }
+    // KMK <--
 }

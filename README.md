@@ -10,7 +10,7 @@
 
 # Neon Hub
 
-**Read manga and novels, watch anime, movies, TV and live TV, in one Android app.**
+**Read manga and novels, watch anime, movies and TV, in one Android app.**
 The best features of the Mihon family of apps, combined in one place for manga, novels and anime. Easy to start, with plenty for power users.
 
 <p>
@@ -72,7 +72,7 @@ Why does the app ask to install apps? Only so you can add and update sources (ex
 
 ## What you get
 
-- **Pick what you want.** The first time you open the app, choose manga, novels, anime, movies, TV or live TV. You can change it any time in Settings, and hiding something never deletes your library.
+- **Pick what you want.** The first time you open the app, choose manga, novels, anime, movies or TV. You can change it any time in Settings, and hiding something never deletes your library.
 - **Sources suggested for you.** The first run offers to install a few extensions for manga and anime, or you can choose your own. They are made by other people and you can change or remove them in Browse.
 - **Novels.** Read web novels and light novels right in the app.
 - **Better title pages.** See what to read or watch next, and in what order.

@@ -131,6 +131,22 @@ data object SettingsReaderScreen : SearchableSettings {
                     entries = (0..5).associateWith { if (it == 0) automatic else it.toString() },
                     title = stringResource(TLMR.strings.pref_reader_threads),
                 ),
+                // SY -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.cacheSize,
+                    title = stringResource(TLMR.strings.reader_cache_size),
+                    entries = mapOf("0" to stringResource(TLMR.strings.reader_cache_size_unlimited)) +
+                        listOf(50, 75, 100, 150, 250, 500, 750).associate { "$it" to "$it MB" } +
+                        listOf("1000" to "1 GB", "1500" to "1.5 GB", "2000" to "2 GB", "2500" to "2.5 GB") +
+                        listOf("3000" to "3 GB", "3500" to "3.5 GB", "4000" to "4 GB", "4500" to "4.5 GB") +
+                        ("5000" to "5 GB"),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.readerInstantRetry,
+                    title = stringResource(TLMR.strings.skip_queue_on_retry),
+                    subtitle = stringResource(TLMR.strings.skip_queue_on_retry_summary),
+                ),
+                // SY <--
                 Preference.PreferenceItem.ListPreference(
                     preference = readerPreferences.archiveReaderMode,
                     entries = mapOf(

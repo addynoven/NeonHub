@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -67,10 +69,19 @@ fun MergeEntryDialog(
 
     var query by remember { mutableStateOf("") }
     // KMK --> listed in priority order, with the way duplicates are removed
-    val mergedEntries = remember(allEntries, mergedIds) {
+    // A merged entry can be outside the library, so its title is read on its own
+    val mergedEntries by produceState(emptyList<Pair<Long, String>>(), allEntries, mergedIds) {
         val byId = allEntries.toMap()
-        mergedIds.mapNotNull { id -> byId[id]?.let { id to it } }
+        value = mergedIds.mapNotNull { id ->
+            val title = byId[id] ?: if (isManga) {
+                context.appGraph.getManga.await(id)?.title
+            } else {
+                context.appGraph.getAnime.await(id)?.title
+            }
+            title?.let { id to it }
+        }
     }
+    val sourceFlags by remember { MergedSourceSettings.flowOf(context) }.collectAsState()
     val modes by MergedEntryStore.modes.collectAsState()
     val mode = modes[MergedEntryStore.key(isManga, entryId)] ?: MergedChapters.DEDUPE_PRIORITY
     // KMK <--
@@ -103,39 +114,58 @@ fun MergeEntryDialog(
                 ) {
                     if (mergedEntries.isNotEmpty()) {
                         items(mergedEntries, key = { "merged_${it.first}" }) { (id, title) ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                // KMK -->
-                                IconButton(
-                                    onClick = { MergedEntryStore.moveUp(context, isManga, entryId, id) },
-                                    enabled = id != mergedEntries.first().first,
+                            // KMK -->
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.ArrowUpward,
-                                        contentDescription = stringResource(TLMR.strings.merge_move_up),
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    // KMK -->
+                                    IconButton(
+                                        onClick = { MergedEntryStore.moveUp(context, isManga, entryId, id) },
+                                        enabled = id != mergedEntries.first().first,
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.ArrowUpward,
+                                            contentDescription = stringResource(TLMR.strings.merge_move_up),
+                                        )
+                                    }
+                                    // KMK <--
+                                    IconButton(
+                                        onClick = {
+                                            MergedEntryStore.removeMerge(context, isManga, entryId, id)
+                                        },
+                                    ) {
+                                        Icon(Icons.Outlined.Close, contentDescription = null)
+                                    }
                                 }
-                                // KMK <--
-                                IconButton(
-                                    onClick = {
-                                        MergedEntryStore.removeMerge(context, isManga, entryId, id)
-                                    },
-                                ) {
-                                    Icon(Icons.Outlined.Close, contentDescription = null)
+                                val flags = sourceFlags[MergedSourceSettings.key(isManga, entryId, id)] ?: 0
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf(
+                                        MergedSourceSettings.NO_UPDATES to TLMR.strings.merge_source_updates,
+                                        MergedSourceSettings.NO_DOWNLOADS to TLMR.strings.merge_source_downloads,
+                                    ).forEach { (flag, label) ->
+                                        FilterChip(
+                                            selected = flags and flag == 0,
+                                            onClick = {
+                                                MergedSourceSettings.toggle(context, isManga, entryId, id, flag)
+                                            },
+                                            label = { Text(stringResource(label)) },
+                                        )
+                                    }
                                 }
                             }
+                            // KMK <--
                         }
                         // KMK -->
                         item {

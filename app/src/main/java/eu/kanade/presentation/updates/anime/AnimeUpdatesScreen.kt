@@ -90,7 +90,7 @@ fun AnimeUpdateScreen(
             state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
             state.items.isEmpty() &&
-                state.quickFilter == UpdatesQuickFilter.ALL &&
+                state.stateFilters.activeCount == 0 &&
                 state.activeFilterCount == 0 -> EmptyScreen(
                 stringRes = MR.strings.information_no_recent,
                 modifier = Modifier.padding(contentPadding),
@@ -98,7 +98,7 @@ fun AnimeUpdateScreen(
 
             state.items.isEmpty() -> Column(Modifier.padding(bottom = contentPadding.calculateBottomPadding())) {
                 UpdatesQuickFilterRow(
-                    selected = state.quickFilter,
+                    filters = state.stateFilters,
                     activeMoreFilters = state.activeFilterCount,
                     onOpenMoreFilters = onOpenMoreFilters,
                     unseenLabel = unseenLabel,
@@ -149,7 +149,7 @@ fun AnimeUpdateScreen(
                             GridItemSpan(maxLineSpan)
                         }, contentType = "filters") {
                             UpdatesQuickFilterRow(
-                                selected = state.quickFilter,
+                                filters = state.stateFilters,
                                 activeMoreFilters = state.activeFilterCount,
                                 onOpenMoreFilters = onOpenMoreFilters,
                                 unseenLabel = unseenLabel,

@@ -123,7 +123,8 @@ abstract class SyncService(
         }
 
         fun mangaCompositeKey(manga: BackupManga): String {
-            return "${manga.source}|${manga.url}|${manga.title.lowercase().trim()}|${manga.author?.lowercase()?.trim()}"
+            // Not by title: an entry edited on one device is still the same entry
+            return "${manga.source}|${manga.url}"
         }
 
         // Create maps using composite keys
@@ -213,7 +214,8 @@ abstract class SyncService(
         }
 
         fun animeCompositeKey(anime: BackupAnime): String {
-            return "${anime.source}|${anime.url}|${anime.title.lowercase().trim()}|${anime.author?.lowercase()?.trim()}"
+            // Not by title: an entry edited on one device is still the same entry
+            return "${anime.source}|${anime.url}"
         }
 
         // Create maps using composite keys

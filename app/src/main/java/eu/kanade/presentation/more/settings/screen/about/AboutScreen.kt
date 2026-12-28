@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.easteregg.rememberLogoTaps
 import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
@@ -67,6 +68,7 @@ fun AboutScreen() {
     val uriHandler = LocalUriHandler.current
     val navigator = LocalNavigator.current
     val backButtonVisible = LocalBackButtonVisibility.current
+    val onClickLogo = rememberLogoTaps()
     var isCheckingUpdates by remember { mutableStateOf(false) }
     val crashLogUtil = remember { context.appGraph.crashLogUtil }
     val uiPreferences = remember { context.appGraph.uiPreferences }
@@ -91,6 +93,7 @@ fun AboutScreen() {
             item {
                 LogoHeader(
                     iconPadding = PaddingValues(vertical = 56.dp),
+                    onClickIcon = onClickLogo,
                 )
             }
 

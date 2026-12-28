@@ -16,7 +16,7 @@ data class ContentVisibility(
     val manga: Boolean = true,
     val novels: Boolean = true,
     val anime: Boolean = true,
-    val live: Boolean = true,
+    val live: Boolean = false,
 ) {
     operator fun get(kind: ContentKind): Boolean = when (kind) {
         ContentKind.MANGA -> manga

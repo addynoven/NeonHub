@@ -40,6 +40,12 @@ class ChapterRepositoryImpl(
         partialUpdate(*chapterUpdates.toTypedArray())
     }
 
+    // KMK -->
+    override suspend fun removeChaptersWithIds(chapterIds: List<Long>) {
+        database.chapterQueries.removeChaptersWithIds(chapterIds)
+    }
+    // KMK <--
+
     override suspend fun updateFromRemote(
         removedIds: List<Long>,
         added: List<Chapter>,

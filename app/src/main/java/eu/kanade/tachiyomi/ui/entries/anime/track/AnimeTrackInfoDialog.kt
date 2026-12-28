@@ -58,6 +58,11 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.domain.track.anime.interactor.RefreshAnimeTracks
 import eu.kanade.domain.track.anime.interactor.RefreshResult
 import eu.kanade.domain.track.anime.model.toDbTrack
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackStore
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.defaultTrackQuery
+import eu.kanade.domain.track.auto.dialogSearchNames
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.track.TrackDateSelector
@@ -69,6 +74,7 @@ import eu.kanade.presentation.track.anime.AnimeTrackerSearch
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.DeletableAnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
+import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.canTrack
@@ -78,6 +84,8 @@ import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -104,6 +112,7 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
+import tachiyomi.domain.track.TrackerTitleSearch
 import tachiyomi.domain.track.anime.interactor.DeleteAnimeTrack
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.model.AnimeTrack
@@ -200,7 +209,7 @@ private fun AnimeTrackInfoDialogHomeScreen(
                 navigator.push(
                     AnimeTrackerSearchRoute(
                         animeId = animeId,
-                        initialQuery = it.track?.title ?: animeTitle,
+                        initialQuery = it.track?.title ?: defaultTrackQuery(animeTitle),
                         currentUrl = it.track?.remoteUrl,
                         serviceId = it.tracker.id,
                     ),
@@ -860,6 +869,12 @@ private fun AnimeTrackerSearchScreen(
         },
         onDismissRequest = navigator::pop,
         supportsPrivateTracking = viewModel.supportsPrivateTracking,
+        trackerName = viewModel.trackerName,
+        listedOn = state.listedOn,
+        onOpenTracker = { otherId ->
+            navigator.pop()
+            navigator.push(AnimeTrackerSearchRoute(animeId, initialQuery, currentUrl = null, serviceId = otherId))
+        },
     )
 
     // Show Trakt season picker when the model requests it.
@@ -880,7 +895,7 @@ class AnimeTrackerSearchViewModel(
     @Assisted private val currentUrl: String? = null,
     @Assisted initialQuery: String,
     @Assisted private val trackerId: Long,
-    trackerManager: TrackerManager,
+    private val trackerManager: TrackerManager,
     private val getAnime: GetAnime,
 ) : ViewModel() {
 
@@ -899,7 +914,11 @@ class AnimeTrackerSearchViewModel(
         ): AnimeTrackerSearchViewModel
     }
 
+    private var searchJob: Job? = null
+
     private val tracker = trackerManager.get(trackerId)!!
+
+    val trackerName = tracker.name
 
     val supportsPrivateTracking = tracker.supportsPrivateTracking
 
@@ -911,17 +930,27 @@ class AnimeTrackerSearchViewModel(
     }
 
     fun trackingSearch(query: String) {
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             // To show loading state
-            mutableState.update { it.copy(queryResult = null, selected = null) }
+            mutableState.update { it.copy(queryResult = null, selected = null, listedOn = emptyList()) }
 
-            val result = withIOContext {
-                try {
-                    val results = tracker.animeService.searchAnime(query)
-                    Result.success(results)
-                } catch (e: Throwable) {
-                    Result.failure(e)
+            val entry = withIOContext { getAnime.await(animeId) }
+            val names = dialogSearchNames(query, entry?.title, entry?.ogTitle, entry?.description)
+
+            suspend fun search(searched: Tracker) = withIOContext {
+                val service = searched.animeService
+                TrackerTitleSearch.search(names, AnimeTrackSearch::title, AnimeTrackSearch::remote_id) {
+                    service.searchAnime(it)
                 }
+            }
+
+            val result = try {
+                Result.success(search(tracker))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
             }
             mutableState.update { oldState ->
                 oldState.copy(
@@ -929,6 +958,21 @@ class AnimeTrackerSearchViewModel(
                     selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
                 )
             }
+
+            if (result.getOrNull()?.isEmpty() != true) return@launch
+            // This tracker does not list it: offer the ones that do
+            trackerManager.loggedInTrackers()
+                .filter { it.id != trackerId && it is AnimeTracker && it !is EnhancedTracker }
+                .forEach { other ->
+                    val found = try {
+                        TrackerTitleSearch.suggestion(names, search(other), AnimeTrackSearch::title) != null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        false
+                    }
+                    if (found) mutableState.update { it.copy(listedOn = it.listedOn + (other.id to other.name)) }
+                }
         }
     }
 
@@ -1015,6 +1059,7 @@ class AnimeTrackerSearchViewModel(
 
     @Immutable
     data class State(
+        val listedOn: List<Pair<Long, String>> = emptyList(),
         val queryResult: Result<List<AnimeTrackSearch>>? = null,
         val selected: AnimeTrackSearch? = null,
         val seasonPickerData: SeasonPickerData? = null,
@@ -1107,6 +1152,7 @@ class TrackerAnimeRemoveViewModel(
     @Assisted private val trackerId: Long,
     private val deleteTrack: DeleteAnimeTrack,
     trackerManager: TrackerManager,
+    private val autoTrackStore: AutoTrackStore,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -1137,6 +1183,7 @@ class TrackerAnimeRemoveViewModel(
     }
 
     fun unregisterTracking(serviceId: Long) {
+        autoTrackStore.block(AutoTrackEntry(AutoTrackType.ANIME, animeId))
         viewModelScope.launchNonCancellable { deleteTrack.await(animeId, serviceId) }
     }
 }

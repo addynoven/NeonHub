@@ -34,6 +34,10 @@ enum class ItemCover(val ratio: Float) {
     Square(1f / 1f),
     Book(2f / 3f),
     Thumb(16f / 9f),
+
+    // KMK -->
+    Panorama(3f / 2f),
+    // KMK <--
     ;
 
     /**
@@ -52,6 +56,7 @@ enum class ItemCover(val ratio: Float) {
         tint: Color? = null,
         // KMK --> show a wide cover whole instead of cropping it
         fitWideCover: Boolean = false,
+        onImageSize: ((width: Int, height: Int) -> Unit)? = null,
         // KMK <--
     ) {
         // KMK -->
@@ -104,6 +109,7 @@ enum class ItemCover(val ratio: Float) {
             onSuccess = { state ->
                 val image = state.result.image
                 isWide = fitWideCover && image.width * 3 >= image.height * 4
+                onImageSize?.invoke(image.width, image.height)
             },
             contentScale = if (isWide) ContentScale.Fit else ContentScale.Crop,
             // KMK <--

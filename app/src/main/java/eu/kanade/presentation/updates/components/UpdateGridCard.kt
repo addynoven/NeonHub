@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.entries.components.rememberUpdatesCoverScale
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
@@ -98,13 +98,17 @@ fun UpdateGridCard(
             .updateCardBorder(CardShape)
             .combinedClickable(onClick = onClick, onLongClick = longClick),
     ) {
+        // KMK -->
+        val coverScale = rememberUpdatesCoverScale(cover)
+        // KMK <--
         AsyncImage(
             model = cover,
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (seen) SEEN_COVER_ALPHA else 1f),
-            contentScale = ContentScale.Crop,
+            contentScale = coverScale.contentScale,
+            onSuccess = coverScale::onCoverLoaded,
         )
         UpdateCoverScrim(
             modifier = Modifier

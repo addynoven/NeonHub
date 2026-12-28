@@ -41,6 +41,9 @@ class LibraryPreferences(
 
     val historyNotInLibrary: Preference<TriState> =
         preferenceStore.getEnum("history_filter_not_in_library", TriState.DISABLED)
+
+    val historyUsePanoramaCover: Preference<Boolean> =
+        preferenceStore.getBoolean("history_use_panorama_cover", false)
     // KMK <--
 
     // KMK -->
@@ -170,6 +173,13 @@ class LibraryPreferences(
     val localBadge: Preference<Boolean> = preferenceStore.getBoolean("display_local_badge", true)
 
     val languageBadge: Preference<Boolean> = preferenceStore.getBoolean("display_language_badge", false)
+
+    // KMK -->
+    val useLangIcon: Preference<Boolean> = preferenceStore.getBoolean("display_language_icon", false)
+
+    val showEmptyCategoriesSearch: Preference<Boolean> =
+        preferenceStore.getBoolean("show_empty_categories_search", true)
+    // KMK <--
 
     val newShowUpdatesCount: Preference<Boolean> = preferenceStore.getBoolean("library_show_updates_count", true)
     val newUpdatesCount: Preference<Int> = preferenceStore.getInt("library_unread_updates_count", 0)

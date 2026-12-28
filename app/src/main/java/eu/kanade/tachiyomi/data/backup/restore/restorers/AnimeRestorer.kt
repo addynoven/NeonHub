@@ -12,6 +12,7 @@ import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.entries.anime.interactor.AnimeFetchInterval
 import tachiyomi.domain.entries.anime.interactor.GetAnimeByUrlAndSourceId
+import tachiyomi.domain.entries.anime.interactor.SetCustomAnimeInfo
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.items.episode.model.Episode
@@ -32,6 +33,9 @@ class AnimeRestorer(
     private val getTracks: GetAnimeTracks,
     private val upsertTrack: UpsertAnimeTrack,
     fetchInterval: AnimeFetchInterval,
+    // SY -->
+    private val setCustomAnimeInfo: SetCustomAnimeInfo,
+    // SY <--
 ) {
 
     private var now = ZonedDateTime.now()
@@ -89,6 +93,9 @@ class AnimeRestorer(
                 tracks = backupAnime.tracking,
                 isSync = isSync,
             )
+
+            // SY: a backup without edits leaves the ones made here alone
+            backupAnime.getCustomAnimeInfo()?.let { setCustomAnimeInfo.set(it.copy(id = restoredAnime.id)) }
 
             if (isSync) {
                 animesQueries.resetIsSyncing()

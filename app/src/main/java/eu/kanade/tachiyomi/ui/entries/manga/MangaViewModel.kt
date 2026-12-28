@@ -39,6 +39,9 @@ import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.related.SyncMangaRelatedTitles
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.AutoTracker
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
 import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.interactor.TrackChapter
@@ -51,11 +54,13 @@ import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.MangaSource
@@ -161,6 +166,7 @@ class MangaViewModel(
     private val getCategories: GetMangaCategories,
     private val getTracks: GetMangaTracks,
     private val addTracks: AddMangaTracks,
+    private val autoTracker: AutoTracker,
     private val setMangaCategories: SetMangaCategories,
     private val mangaRepository: MangaRepository,
     private val filterChaptersForDownload: FilterChaptersForDownload,
@@ -173,6 +179,9 @@ class MangaViewModel(
     // KMK <--
     private val refreshTracks: RefreshMangaTracks,
     private val coverCache: MangaCoverCache,
+    // KMK -->
+    private val mergedSourceRefresher: MergedSourceRefresher,
+    // KMK <--
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -250,11 +259,18 @@ class MangaViewModel(
 
     init {
         viewModelScope.launchIO {
+            autoTracker.offerSuggestion(context, AutoTrackEntry(AutoTrackType.MANGA, mangaId), snackbarHostState)
+        }
+
+        viewModelScope.launchIO {
             combine(
                 getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),
                 merge(
                     downloadCache.changes,
                     MergedEntryStore.mergesFlow(context).map {},
+                    // KMK -->
+                    MergedSourceSettings.refreshed.map {},
+                    // KMK <--
                 ),
                 downloadManager.queueState,
                 basePreferences.downloadedOnly.changes(),
@@ -346,6 +362,10 @@ class MangaViewModel(
             updateSuccessState { it.copy(isRefreshingData = false) }
 
             // KMK -->
+            launch { syncTrackerProgress() }
+            // KMK <--
+
+            // KMK -->
             loadRelatedTitles()
             // KMK <--
         }
@@ -356,6 +376,9 @@ class MangaViewModel(
             updateSuccessState { it.copy(isRefreshingData = true) }
             fetchMangaAndChaptersFromSource(manualFetch)
             updateSuccessState { it.copy(isRefreshingData = false) }
+            // KMK -->
+            launch { syncTrackerProgress() }
+            // KMK <--
         }
     }
 
@@ -499,6 +522,9 @@ class MangaViewModel(
                 if (manualFetch) {
                     downloadNewChapters(newChapters)
                 }
+                // KMK -->
+                mergedSourceRefresher.refreshManga(state.manga, download = manualFetch)
+                // KMK <--
                 deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
@@ -1149,8 +1175,15 @@ class MangaViewModel(
         }
     }
 
-    private suspend fun refreshTrackers() {
-        refreshTracks.await(mangaId)
+    // KMK -->
+    private suspend fun syncTrackerProgress() {
+        if (!trackPreferences.autoSyncProgressFromTrackers.get()) return
+        refreshTrackers(allTrackers = true)
+    }
+    // KMK <--
+
+    private suspend fun refreshTrackers(allTrackers: Boolean = false) {
+        refreshTracks.await(mangaId, allTrackers)
             .filter { it.first != null }
             .forEach { (track, e) ->
                 logcat(LogPriority.ERROR, e) {

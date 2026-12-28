@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.easteregg.SecretWordSurprise
 import kotlinx.coroutines.flow.drop
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -335,6 +336,8 @@ fun SearchToolbar(
             }
         }
     }
+
+    SecretWordSurprise(searchQuery)
 
     AppBar(
         modifier = modifier,

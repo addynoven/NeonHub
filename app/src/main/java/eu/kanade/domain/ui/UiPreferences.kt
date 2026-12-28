@@ -33,6 +33,15 @@ class UiPreferences(
 
     val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
+    val midnightMonsterUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_midnight_monster_unlocked", false)
+
+    val goldenUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_golden_unlocked", false)
+
+    /** Epoch millis of the first install, kept here so it follows a backup to a new phone. */
+    val installedAt: Preference<Long> = preferenceStore.getLong("easter_installed_at", 0)
+
+    val birthdaysCelebrated: Preference<Int> = preferenceStore.getInt("easter_birthdays_celebrated", 0)
+
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
@@ -125,6 +134,17 @@ class UiPreferences(
 
     val usePanoramaCoverMangaInfo: Preference<Boolean> =
         preferenceStore.getBoolean("use_panorama_cover_manga_info", false)
+
+    /** Widen wide covers in the rows of search results, feeds and related titles. */
+    val usePanoramaCoverFlow: Preference<Boolean> =
+        preferenceStore.getBoolean("use_panorama_cover_flow", false)
+
+    // SY: whether these entry page actions stay in the overflow menu instead of getting a button
+    val recommendsInOverflow: Preference<Boolean> =
+        preferenceStore.getBoolean("recommends_in_overflow", false)
+
+    val mergeInOverflow: Preference<Boolean> =
+        preferenceStore.getBoolean("merge_in_overflow", true)
 
     val topAlignCover: Preference<Boolean> =
         preferenceStore.getBoolean("top_align_cover", false)

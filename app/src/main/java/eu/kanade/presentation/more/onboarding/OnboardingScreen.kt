@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.defaults.suggested
 import eu.kanade.domain.ui.model.ContentVisibility
 import eu.kanade.domain.ui.model.OnboardingStepKind
@@ -25,6 +27,7 @@ import eu.kanade.domain.ui.model.onboardingPlan
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.RocketLaunch
+import neonmanga.feature.mascot.Mascot
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.i18n.MR
@@ -47,6 +50,8 @@ fun OnboardingScreen(
     val defaultSources = remember { context.appGraph.defaultSourcesManager }
     // Opened again from Settings: start from what is set now instead of the first-run defaults
     val alreadyOnboarded = remember { context.appGraph.basePreferences.shownOnboardingFlow.get() }
+
+    val offerLive = remember { modePreferences.liveAvailable() }
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val initial = remember {
@@ -79,6 +84,7 @@ fun OnboardingScreen(
                     live = it.live
                 },
                 onRestoreBackup = onRestoreBackup,
+                offerLive = offerLive,
             ),
             OnboardingStepKind.SOURCES to SourcesStep(
                 suggested = {
@@ -104,6 +110,7 @@ fun OnboardingScreen(
 
     InfoScreen(
         icon = MaterialSymbols.Rounded.RocketLaunch,
+        header = { Mascot(modifier = Modifier.size(96.dp)) },
         headingText = stringResource(MR.strings.onboarding_heading),
         subtitleText = stringResource(MR.strings.onboarding_description),
         acceptText = stringResource(
@@ -116,7 +123,9 @@ fun OnboardingScreen(
         canAccept = step.isComplete,
         onAcceptClick = {
             if (isLastStep) {
-                onComplete(visibility, hasSources && !skipSources)
+                onComplete(
+                    // Not offered: leave it as it is, a backup restored during setup may have turned it on
+                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()), hasSources && !skipSources)
             } else {
                 currentStep = index + 1
             }

@@ -13,12 +13,16 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.easteregg.MascotPeek
+import eu.kanade.presentation.easteregg.NightOwlHeader
+import eu.kanade.presentation.easteregg.rememberMascotPeek
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
@@ -33,6 +37,7 @@ import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
+import neonmanga.feature.mascot.rememberMascotState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -65,12 +70,20 @@ fun MoreScreen(
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
+    val mascot = rememberMascotPeek()
+    val logoMascot = rememberMascotState()
     Scaffold { contentPadding ->
-        ScrollbarLazyColumn(contentPadding = contentPadding) {
+        ScrollbarLazyColumn(
+            modifier = Modifier.nestedScroll(mascot.connection),
+            contentPadding = contentPadding,
+        ) {
             item {
-                LogoHeader(
-                    iconPadding = PaddingValues(vertical = 32.dp),
-                )
+                NightOwlHeader {
+                    LogoHeader(
+                        iconPadding = PaddingValues(vertical = 32.dp),
+                        mascot = logoMascot,
+                    )
+                }
             }
             item {
                 SwitchPreferenceWidget(
@@ -192,5 +205,6 @@ fun MoreScreen(
                 )
             }
         }
+        MascotPeek(mascot, logoMascot, Modifier.padding(top = contentPadding.calculateTopPadding()))
     }
 }

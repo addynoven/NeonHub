@@ -48,6 +48,7 @@ data object SettingsBrowseScreen : SearchableSettings {
         val animeReposCount by getAnimeExtensionStoreCountAsFlow.subscribe().collectAsState(0)
         val novelStores by remember { context.appGraph.lnReaderPluginStore.storesFlow }.collectAsState()
         val liveSources by remember { context.appGraph.liveSourceStore }.sources.collectAsState()
+        val offerLive = remember { context.appGraph.modePreferences.liveAvailable() }
 
         // SY -->
         val scope = rememberCoroutineScope()
@@ -59,21 +60,13 @@ data object SettingsBrowseScreen : SearchableSettings {
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.label_sources),
                 preferenceItems = listOf(
-//                    kotlin.run {
-//                        val count by sourcePreferences.sourcesTabCategories().collectAsState()
-//                        Preference.PreferenceItem.TextPreference(
-//                            title = stringResource(MR.strings.action_edit_categories),
-//                            subtitle = pluralStringResource(MR.plurals.num_categories, count.size, count.size),
-//                            onClick = {
-//                                navigator.push(SourceCategoryScreen())
-//                            },
-//                        )
-//                    },
-//                    Preference.PreferenceItem.SwitchPreference(
-//                        pref = sourcePreferences.sourcesTabCategoriesFilter(),
-//                        title = stringResource(SYMR.strings.pref_source_source_filtering),
-//                        subtitle = stringResource(SYMR.strings.pref_source_source_filtering_summery),
-//                    ),
+                    // SY -->
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.sourcesTabCategoriesFilter,
+                        title = stringResource(TLMR.strings.pref_source_source_filtering),
+                        subtitle = stringResource(TLMR.strings.pref_source_source_filtering_summary),
+                    ),
+                    // SY <--
                     Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.useNewSourceNavigation,
                         title = stringResource(TLMR.strings.pref_source_navigation),
@@ -126,6 +119,11 @@ data object SettingsBrowseScreen : SearchableSettings {
                         preference = sourcePreferences.relatedAnimes,
                         title = stringResource(TLMR.strings.pref_related_search_fallback),
                         subtitle = stringResource(TLMR.strings.pref_related_search_fallback_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.showHomeOnRelatedAnimes,
+                        title = stringResource(TLMR.strings.pref_show_home_on_related_animes),
+                        subtitle = stringResource(TLMR.strings.pref_show_home_on_related_animes_summary),
                     ),
                 ),
             ),
@@ -202,6 +200,7 @@ data object SettingsBrowseScreen : SearchableSettings {
                             navigator.push(NovelStoresRoute)
                         },
                     ),
+                ) + listOfNotNull(
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(TLMR.strings.label_live_playlists),
                         subtitle = pluralStringResource(
@@ -212,7 +211,7 @@ data object SettingsBrowseScreen : SearchableSettings {
                         onClick = {
                             navigator.push(LiveSourcesRoute)
                         },
-                    ),
+                    ).takeIf { offerLive },
                 ),
             ),
             // KMK -->

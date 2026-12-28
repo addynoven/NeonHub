@@ -282,5 +282,7 @@ sealed class Preference {
 
         val preferenceItems: List<PreferenceItem<out Any>>,
 
+        val onTitleClick: (() -> Unit)? = null,
+
     ) : Preference()
 }

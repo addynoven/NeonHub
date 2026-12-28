@@ -3,6 +3,7 @@ package eu.kanade.domain.track.manga.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.manga.model.toDbTrack
 import eu.kanade.domain.track.manga.model.toDomainTrack
+import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.async
@@ -24,7 +25,11 @@ class RefreshMangaTracks(
      *
      * @return Failed updates.
      */
-    suspend fun await(mangaId: Long): List<Pair<Tracker?, Throwable>> {
+    suspend fun await(
+        mangaId: Long,
+        // KMK: also follow the progress of trackers that aren't enhanced
+        allTrackers: Boolean = false,
+    ): List<Pair<Tracker?, Throwable>> {
         return supervisorScope {
             return@supervisorScope getTracks.await(mangaId)
                 .map { it to trackerManager.get(it.trackerId) }
@@ -34,7 +39,11 @@ class RefreshMangaTracks(
                         return@async try {
                             val updatedTrack = service!!.mangaService.refresh(track.toDbTrack()).toDomainTrack()!!
                             insertTrack.await(updatedTrack)
-                            syncChapterProgressWithTrack.await(mangaId, updatedTrack, service.mangaService)
+                            if (allTrackers && service.mangaService !is EnhancedMangaTracker) {
+                                syncChapterProgressWithTrack.sync(mangaId, updatedTrack, service.mangaService)
+                            } else {
+                                syncChapterProgressWithTrack.await(mangaId, updatedTrack, service.mangaService)
+                            }
                             null
                         } catch (e: Throwable) {
                             service to e

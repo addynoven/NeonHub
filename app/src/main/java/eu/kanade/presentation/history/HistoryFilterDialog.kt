@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.presentation.updates.UpdatesPanoramaCoverItem
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
@@ -42,6 +43,9 @@ fun HistoryFilterDialog(onDismissRequest: () -> Unit) {
                 Item(stringResource(TLMR.strings.history_filter_unfinished_title), preferences.historyUnfinishedTitle)
                 Item(stringResource(TLMR.strings.history_filter_unfinished_item), preferences.historyUnfinishedItem)
                 Item(stringResource(TLMR.strings.history_filter_not_in_library), preferences.historyNotInLibrary)
+                // KMK -->
+                UpdatesPanoramaCoverItem(preferences.historyUsePanoramaCover)
+                // KMK <--
             }
         },
     )

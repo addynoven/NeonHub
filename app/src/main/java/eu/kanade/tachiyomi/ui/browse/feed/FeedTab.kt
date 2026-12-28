@@ -15,11 +15,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.kanade.presentation.browse.FeedAddDialog
 import eu.kanade.presentation.browse.FeedAddSearchDialog
 import eu.kanade.presentation.browse.FeedOrderScreen
 import eu.kanade.presentation.browse.FeedScreen
+import eu.kanade.presentation.browse.SourceSearchArea
+import eu.kanade.presentation.browse.sourceNameMatches
 import eu.kanade.presentation.browse.components.FeedActionsDialog
 import eu.kanade.presentation.browse.components.FeedSortAlphabeticallyDialog
 import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
@@ -48,6 +51,7 @@ fun feedTab(
 ): TabContent {
     val navigator = LocalNavigator.current
     val state by screenModel.state.collectAsState()
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
 
     // KMK -->
     val scope = rememberCoroutineScope()
@@ -127,79 +131,83 @@ fun feedTab(
                     )
                 } else {
                     // KMK <--
-                    FeedScreen(
-                        state = state,
-                        contentPadding = contentPadding,
-                        onClickSavedSearch = { savedSearch, source ->
-                            screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
-                            navigator.push(
-                                BrowseAnimeSourceRoute(
-                                    source.id,
-                                    listingQuery = null,
-                                    savedSearch = savedSearch.id,
-                                ),
-                            )
-                        },
-                        onClickSource = { source ->
-                            screenModel.sourcePreferences.lastUsedSource.set(source.id)
-                            navigator.push(
-                                BrowseAnimeSourceRoute(
-                                    source.id,
-                                    // KMK -->
-                                    listingQuery = if (!source.supportsLatest) {
-                                        GetRemoteAnime.QUERY_POPULAR
-                                    } else {
-                                        // KMK <--
-                                        GetRemoteAnime.QUERY_LATEST
-                                    },
-                                ),
-                            )
-                        },
-                        // KMK -->
-                        onLongClickFeed = screenModel::openActionsDialog,
-                        // KMK <--
-                        onClickManga = {
+                    SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
+                        FeedScreen(
+                            state = state.copy(
+                                items = state.items?.filter { sourceNameMatches(it.title, searchQuery) },
+                            ),
+                            contentPadding = listPadding,
+                            onClickSavedSearch = { savedSearch, source ->
+                                screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
+                                navigator.push(
+                                    BrowseAnimeSourceRoute(
+                                        source.id,
+                                        listingQuery = null,
+                                        savedSearch = savedSearch.id,
+                                    ),
+                                )
+                            },
+                            onClickSource = { source ->
+                                screenModel.sourcePreferences.lastUsedSource.set(source.id)
+                                navigator.push(
+                                    BrowseAnimeSourceRoute(
+                                        source.id,
+                                        // KMK -->
+                                        listingQuery = if (!source.supportsLatest) {
+                                            GetRemoteAnime.QUERY_POPULAR
+                                        } else {
+                                            // KMK <--
+                                            GetRemoteAnime.QUERY_LATEST
+                                        },
+                                    ),
+                                )
+                            },
                             // KMK -->
-                            scope.launchIO {
-                                val manga = screenModel.networkToLocalAnime.getLocal(it)
-                                // KMK <--
-                                navigator.push(AnimeRoute(manga.id, true))
-                            }
-                        },
-                        // KMK -->
-                        onLongClickManga = {
-                            scope.launchIO {
-                                val manga = screenModel.networkToLocalAnime.getLocal(it)
-                                navigator.push(AnimeRoute(manga.id, true))
-                            }
-                        },
-                        // KMK <--
-                        onRefresh = screenModel::init,
-                        getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
-                        onClickMangaSource = { source, savedSearch ->
-                            screenModel.sourcePreferences.lastUsedSource.set(source.id)
-                            navigator.push(
-                                BrowseMangaSourceRoute(
-                                    source.id,
-                                    savedSearch = savedSearch?.id,
-                                    listingQuery = if (savedSearch != null) {
-                                        null
-                                    } else if (source.supportsLatest) {
-                                        tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_LATEST
-                                    } else {
-                                        tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_POPULAR
-                                    },
-                                ),
-                            )
-                        },
-                        onClickMangaEntry = { manga ->
-                            scope.launchIO {
-                                val local = screenModel.networkToLocalManga.await(manga)
-                                navigator.push(MangaRoute(local.id, true))
-                            }
-                        },
-                        getMangaState = { manga -> screenModel.getMangaEntry(initialManga = manga) },
-                    )
+                            onLongClickFeed = screenModel::openActionsDialog,
+                            // KMK <--
+                            onClickManga = {
+                                // KMK -->
+                                scope.launchIO {
+                                    val manga = screenModel.networkToLocalAnime.getLocal(it)
+                                    // KMK <--
+                                    navigator.push(AnimeRoute(manga.id, true))
+                                }
+                            },
+                            // KMK -->
+                            onLongClickManga = {
+                                scope.launchIO {
+                                    val manga = screenModel.networkToLocalAnime.getLocal(it)
+                                    navigator.push(AnimeRoute(manga.id, true))
+                                }
+                            },
+                            // KMK <--
+                            onRefresh = screenModel::init,
+                            getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
+                            onClickMangaSource = { source, savedSearch ->
+                                screenModel.sourcePreferences.lastUsedSource.set(source.id)
+                                navigator.push(
+                                    BrowseMangaSourceRoute(
+                                        source.id,
+                                        savedSearch = savedSearch?.id,
+                                        listingQuery = if (savedSearch != null) {
+                                            null
+                                        } else if (source.supportsLatest) {
+                                            tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_LATEST
+                                        } else {
+                                            tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_POPULAR
+                                        },
+                                    ),
+                                )
+                            },
+                            onClickMangaEntry = { manga ->
+                                scope.launchIO {
+                                    val local = screenModel.networkToLocalManga.await(manga)
+                                    navigator.push(MangaRoute(local.id, true))
+                                }
+                            },
+                            getMangaState = { manga -> screenModel.getMangaEntry(initialManga = manga) },
+                        )
+                    }
                 }
             }
 

@@ -108,6 +108,9 @@ internal fun ThemeColorPickerWidget(
                         },
                     )
                 }
+                // KMK -->
+                ThemeColorPalettes(controller)
+                // KMK <--
             }
         },
     )

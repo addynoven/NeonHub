@@ -229,6 +229,10 @@ fun MangaScreen(
 
         is MangaViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
+                // KMK -->
+                manga = dialog.manga,
+                onOpenDuplicate = { navigator.push(MangaRoute(it)) },
+                // KMK <--
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },
                 onOpenManga = { navigator.push(MangaRoute(dialog.duplicate.id)) },

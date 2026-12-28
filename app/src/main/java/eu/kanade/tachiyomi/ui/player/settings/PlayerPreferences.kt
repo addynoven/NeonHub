@@ -54,6 +54,8 @@ class PlayerPreferences(
 
     fun showFailedHosters() = preferenceStore.getBoolean("pref_show_failed_hosters", false)
     fun showEmptyHosters() = preferenceStore.getBoolean("pref_show_empty_hosters", false)
+    // Height the streams are limited to on mobile data, 0 for no limit
+    fun mobileQualityCap() = preferenceStore.getInt("pref_mobile_quality_cap", 0)
     fun hosterPriority() = preferenceStore.getString("pref_hoster_priority", "")
     fun disabledHosters() = preferenceStore.getString("pref_disabled_hosters", "")
     fun videoOptionPriority() = preferenceStore.getString("pref_video_option_priority", "")

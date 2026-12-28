@@ -3,6 +3,7 @@ package eu.kanade.presentation.more.settings.screen
 import android.app.Activity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -219,14 +220,19 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         // KMK --> app icon choice, from Anikku
         val appIconContext = LocalContext.current
-        val appIcons = mapOf(
+        val midnightMonsterUnlocked by uiPreferences.midnightMonsterUnlocked.collectAsState()
+        val goldenUnlocked by uiPreferences.goldenUnlocked.collectAsState()
+        LaunchedEffect(Unit) { appIconContext.appGraph.goldenUnlock.check() }
+        val appIcons = listOfNotNull(
             AppIcon.DEFAULT to stringResource(MR.strings.label_default),
             AppIcon.WHITE to stringResource(TLMR.strings.app_icon_white),
             AppIcon.BLACK to stringResource(TLMR.strings.app_icon_black),
             AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
             AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
             AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
-        )
+            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf { midnightMonsterUnlocked },
+            (AppIcon.GOLDEN to stringResource(TLMR.strings.app_icon_golden)).takeIf { goldenUnlocked },
+        ).toMap()
         // KMK <--
 
         return Preference.PreferenceGroup(
@@ -344,11 +350,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
             stringResource(TLMR.strings.pref_category_fork),
             preferenceItems = listOf(
                 // KMK -->
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.usePanoramaCoverFlow(),
-//                    title = stringResource(KMR.strings.pref_panorama_cover_flow),
-//                    subtitle = stringResource(KMR.strings.pref_panorama_cover_flow_summary),
-//                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.usePanoramaCoverFlow,
+                    title = stringResource(TLMR.strings.pref_panorama_cover_flow),
+                    subtitle = stringResource(TLMR.strings.pref_panorama_cover_flow_summary),
+                ),
                 // KMK <--
 //                Preference.PreferenceItem.SwitchPreference(
 //                    pref = uiPreferences.expandFilters,
@@ -361,16 +367,18 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     subtitle = stringResource(TLMR.strings.pref_show_cast_summary),
                 ),
                 // KMK <--
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.recommendsInOverflow(),
-//                    title = stringResource(SYMR.strings.put_recommends_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_recommends_in_overflow_summary),
-//                ),
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.mergeInOverflow(),
-//                    title = stringResource(SYMR.strings.put_merge_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_merge_in_overflow_summary),
-//                ),
+                // SY -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.recommendsInOverflow,
+                    title = stringResource(TLMR.strings.put_recommends_in_overflow),
+                    subtitle = stringResource(TLMR.strings.put_recommends_in_overflow_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.mergeInOverflow,
+                    title = stringResource(TLMR.strings.put_merge_in_overflow),
+                    subtitle = stringResource(TLMR.strings.put_merge_in_overflow_summary),
+                ),
+                // SY <--
 //                Preference.PreferenceItem.SliderPreference(
 //                    value = previewsRowCount,
 //                    title = stringResource(SYMR.strings.pref_previews_row_count),

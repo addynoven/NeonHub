@@ -50,6 +50,12 @@ class AnimeSourcesFilterViewModel(
         toggleSource.await(source)
     }
 
+    // SY -->
+    fun toggleSources(enable: Boolean, sources: List<AnimeSource>) {
+        toggleSource.await(sources.map { it.id }, enable)
+    }
+    // SY <--
+
     fun toggleLanguage(language: String) {
         toggleLanguage.await(language)
     }

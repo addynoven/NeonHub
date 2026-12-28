@@ -160,7 +160,17 @@ class AnimeDownloadQueueViewModel(
                 val failed = download.failure?.failedVideos.orEmpty()
                 val hosters = EpisodeLoader.getHosters(context, download.episode, download.anime, download.source)
                 val videos = hosters
-                    .map { async { EpisodeLoader.loadHosterVideos(context, download.source, it, force = true) } }
+                    .map {
+                        async {
+                            EpisodeLoader.loadHosterVideos(
+                                context,
+                                download.source,
+                                it,
+                                force = true,
+                                forStreaming = false,
+                            )
+                        }
+                    }
                     .awaitAll()
                     .filterIsInstance<HosterState.Ready>()
                     .flatMap { hoster ->

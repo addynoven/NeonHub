@@ -3,6 +3,7 @@ package eu.kanade.domain.entries.manga.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.manga.model.toSManga
 import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
 import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
@@ -33,6 +34,7 @@ class AddMangaToLibrary(
     private val getManga: GetManga,
     private val libraryPreferences: LibraryPreferences,
     private val syncChaptersWithSource: SyncChaptersWithSource,
+    private val autoTrackQueue: AutoTrackQueue,
 ) {
 
     /** @param categoryIds the categories to put it in, or null to leave them as they are. */
@@ -43,6 +45,7 @@ class AddMangaToLibrary(
         setMangaDefaultChapterFlags.await(manga)
         addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source))
         updateManga.await(MangaUpdate(manga.id) { favoriteAt = Clock.System.now().toEpochMilliseconds() })
+        autoTrackQueue.manga(manga.id)
         fetchFromSource(manga)
     }
 

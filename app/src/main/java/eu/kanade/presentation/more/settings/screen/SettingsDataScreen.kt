@@ -42,6 +42,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.data.StorageInfo
+import eu.kanade.presentation.more.settings.screen.data.syncQrScanPreference
 import eu.kanade.presentation.more.settings.widget.BasePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.util.relativeTimeSpanString
@@ -295,6 +296,12 @@ data object SettingsDataScreen : SearchableSettings {
                         "\n\n" +
                         stringResource(MR.strings.last_auto_backup_info, relativeTimeSpanString(lastAutoBackup)),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = backupPreferences.showRestoringProgressBanner,
+                    title = stringResource(TLMR.strings.pref_show_restoring_progress_banner),
+                ),
+                // KMK <--
             ),
         )
     }
@@ -584,7 +591,16 @@ data object SettingsDataScreen : SearchableSettings {
 
     @Composable
     private fun getAdditionalPreferences(syncPreferences: SyncPreferences): List<Preference> {
-        return listOf(getSyncNowPref(), getAutomaticSyncGroup(syncPreferences))
+        return listOf(
+            getSyncNowPref(),
+            getAutomaticSyncGroup(syncPreferences),
+            // KMK -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = syncPreferences.showSyncingProgressBanner(),
+                title = stringResource(TLMR.strings.pref_show_syncing_progress_banner),
+            ),
+            // KMK <--
+        )
     }
 
     @Composable
@@ -697,6 +713,9 @@ data object SettingsDataScreen : SearchableSettings {
                 subtitle = stringResource(TLMR.strings.pref_sync_api_key_summ),
                 preference = syncPreferences.clientAPIKey(),
             ),
+            // SY -->
+            syncQrScanPreference(syncPreferences),
+            // SY <--
         )
     }
 

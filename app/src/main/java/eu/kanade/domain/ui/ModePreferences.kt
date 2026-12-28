@@ -13,8 +13,8 @@ import tachiyomi.core.common.preference.PreferenceStore
 /**
  * Which content types are shown.
  *
- * These are normal (backed up) preferences on purpose, and every default shows everything, so an
- * install or a backup without these keys behaves exactly as before.
+ * These are normal (backed up) preferences on purpose. Every default shows its type except Live TV, and
+ * [resolveLiveDefault] keeps that one on for installs that already had it.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -24,7 +24,26 @@ class ModePreferences(
     val showManga: Preference<Boolean> = preferenceStore.getBoolean("show_content_manga", true)
     val showNovels: Preference<Boolean> = preferenceStore.getBoolean("show_content_novels", true)
     val showAnime: Preference<Boolean> = preferenceStore.getBoolean("show_content_anime", true)
-    val showLive: Preference<Boolean> = preferenceStore.getBoolean("show_content_live", true)
+    val showLive: Preference<Boolean> = preferenceStore.getBoolean("show_content_live", false)
+
+    /** Whether the [showLive] switch is offered at all. See [liveAvailable]. */
+    val liveUnlocked: Preference<Boolean> = preferenceStore.getBoolean("live_tv_unlocked", false)
+
+    private val liveDefaultResolved: Preference<Boolean> =
+        preferenceStore.getBoolean(Preference.appStateKey("live_default_resolved"), false)
+
+    /** Having it on counts too, for a restored backup that only carries [showLive]. */
+    fun liveAvailable(): Boolean = liveUnlocked.get() || showLive.get()
+
+    /**
+     * Live TV used to be on unless switched off. Run once at startup: an install that predates this keeps it on.
+     */
+    fun resolveLiveDefault(existingInstall: Boolean) {
+        if (liveDefaultResolved.get()) return
+        if (existingInstall && !showLive.isSet()) showLive.set(true)
+        if (showLive.get()) liveUnlocked.set(true)
+        liveDefaultResolved.set(true)
+    }
 
     fun visibility(): ContentVisibility = ContentVisibility(
         manga = showManga.get(),

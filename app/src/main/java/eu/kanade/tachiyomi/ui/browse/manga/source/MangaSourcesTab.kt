@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
+import eu.kanade.presentation.browse.SourceSearchArea
 import eu.kanade.presentation.browse.searchSources
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,9 +76,6 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
 
     return TabContent(
         titleRes = if (novelsOnly) TLMR.strings.label_novel_sources else AYMR.strings.label_manga_sources,
-        searchEnabled = true,
-        searchQuery = searchQuery,
-        onChangeSearchQuery = { searchQuery = it },
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
@@ -99,16 +97,18 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
             ),
         ),
         content = { contentPadding, snackbarHostState ->
-            MangaSourcesScreen(
-                state = shownState,
-                contentPadding = contentPadding,
-                onClickItem = { source, listing ->
-                    navigator.push(BrowseMangaSourceRoute(source.id, listing.query))
-                },
-                onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = false)) },
-                onClickPin = viewModel::togglePin,
-                onLongClickItem = viewModel::showSourceDialog,
-            )
+            SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
+                MangaSourcesScreen(
+                    state = shownState,
+                    contentPadding = listPadding,
+                    onClickItem = { source, listing ->
+                        navigator.push(BrowseMangaSourceRoute(source.id, listing.query))
+                    },
+                    onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = false)) },
+                    onClickPin = viewModel::togglePin,
+                    onLongClickItem = viewModel::showSourceDialog,
+                )
+            }
 
             state.dialog?.let { dialog ->
                 val source = dialog.source

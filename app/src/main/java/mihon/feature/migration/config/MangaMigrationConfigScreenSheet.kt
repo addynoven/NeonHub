@@ -40,6 +40,7 @@ import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Warning
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -49,6 +50,9 @@ import tachiyomi.presentation.core.util.collectAsState
 fun MangaMigrationConfigScreenSheet(
     onDismissRequest: () -> Unit,
     onStartMigration: (extraSearchQuery: String?) -> Unit,
+    // KMK -->
+    isSingleEntry: Boolean = false,
+    // KMK <--
 ) {
     val preferences = LocalContext.current.appGraph.sourcePreferences
     var extraSearchQuery by rememberSaveable { mutableStateOf("") }
@@ -138,8 +142,7 @@ fun MangaMigrationConfigScreenSheet(
                             vertical = MaterialTheme.padding.extraSmall,
                         ),
                 )
-                // Note: These preferences might not exist yet in Aniyomi, so they will be ignored for now or added to SourcePreferences
-                /*
+                // SY -->
                 MigrationSheetSwitchItem(
                     title = stringResource(MR.strings.migrationConfigScreen_hideUnmatchedTitle),
                     subtitle = null,
@@ -151,18 +154,30 @@ fun MangaMigrationConfigScreenSheet(
                     preference = preferences.migrationHideWithoutUpdates,
                 )
                 MigrationSheetDividerItem()
-                MigrationSheetWarningItem(stringResource(MR.strings.migrationConfigScreen_enhancedOptionsWarning))
-                MigrationSheetSwitchItem(
-                    title = stringResource(MR.strings.migrationConfigScreen_deepSearchModeTitle),
-                    subtitle = stringResource(MR.strings.migrationConfigScreen_deepSearchModeSubtitle),
-                    preference = preferences.migrationDeepSearchMode,
-                )
-                MigrationSheetSwitchItem(
-                    title = stringResource(MR.strings.migrationConfigScreen_prioritizeByChaptersTitle),
-                    subtitle = stringResource(MR.strings.migrationConfigScreen_prioritizeByChaptersSubtitle),
-                    preference = preferences.migrationPrioritizeByChapters,
-                )
-                 */
+                // KMK -->
+                val smartSearchSingleEntry by preferences.migrationSmartSearchSingleEntry.collectAsState()
+                if (isSingleEntry) {
+                    MigrationSheetSwitchItem(
+                        title = stringResource(TLMR.strings.migrationConfigScreen_smartSearchSingleEntryTitle),
+                        subtitle = stringResource(TLMR.strings.migrationConfigScreen_smartSearchSingleEntrySubtitle),
+                        preference = preferences.migrationSmartSearchSingleEntry,
+                    )
+                }
+                // KMK <--
+                if (!isSingleEntry || smartSearchSingleEntry) {
+                    MigrationSheetWarningItem(stringResource(MR.strings.migrationConfigScreen_enhancedOptionsWarning))
+                    MigrationSheetSwitchItem(
+                        title = stringResource(MR.strings.migrationConfigScreen_deepSearchModeTitle),
+                        subtitle = stringResource(MR.strings.migrationConfigScreen_deepSearchModeSubtitle),
+                        preference = preferences.migrationDeepSearchMode,
+                    )
+                    MigrationSheetSwitchItem(
+                        title = stringResource(MR.strings.migrationConfigScreen_prioritizeByChaptersTitle),
+                        subtitle = stringResource(MR.strings.migrationConfigScreen_prioritizeByChaptersSubtitle),
+                        preference = preferences.migrationPrioritizeByChapters,
+                    )
+                }
+                // SY <--
             }
             HorizontalDivider()
             Button(
