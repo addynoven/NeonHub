@@ -13,12 +13,16 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.presentation.easteregg.MascotPeek
+import eu.kanade.presentation.easteregg.NightOwlHeader
+import eu.kanade.presentation.easteregg.rememberMascotPeek
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
@@ -65,12 +69,18 @@ fun MoreScreen(
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
+    val mascot = rememberMascotPeek()
     Scaffold { contentPadding ->
-        ScrollbarLazyColumn(contentPadding = contentPadding) {
+        ScrollbarLazyColumn(
+            modifier = Modifier.nestedScroll(mascot.connection),
+            contentPadding = contentPadding,
+        ) {
             item {
-                LogoHeader(
-                    iconPadding = PaddingValues(vertical = 32.dp),
-                )
+                NightOwlHeader {
+                    LogoHeader(
+                        iconPadding = PaddingValues(vertical = 32.dp),
+                    )
+                }
             }
             item {
                 SwitchPreferenceWidget(
@@ -192,5 +202,6 @@ fun MoreScreen(
                 )
             }
         }
+        MascotPeek(mascot, Modifier.padding(top = contentPadding.calculateTopPadding()))
     }
 }

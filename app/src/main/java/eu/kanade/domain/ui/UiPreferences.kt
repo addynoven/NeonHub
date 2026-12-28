@@ -33,6 +33,15 @@ class UiPreferences(
 
     val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
+    val secretUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_secret_unlocked", false)
+
+    val goldenUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_golden_unlocked", false)
+
+    /** Epoch millis of the first install, kept here so it follows a backup to a new phone. */
+    val installedAt: Preference<Long> = preferenceStore.getLong("easter_installed_at", 0)
+
+    val birthdaysCelebrated: Preference<Int> = preferenceStore.getInt("easter_birthdays_celebrated", 0)
+
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(

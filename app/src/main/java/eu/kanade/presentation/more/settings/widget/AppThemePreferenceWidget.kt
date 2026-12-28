@@ -46,6 +46,7 @@ import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
+import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
@@ -79,8 +80,10 @@ private fun AppThemesList(
 ) {
     val context = LocalContext.current
     val appThemes = remember {
+        val secretUnlocked = context.appGraph.uiPreferences.secretUnlocked.get()
         AppTheme.entries
             .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
+            .filterNot { it == AppTheme.SECRET && !secretUnlocked }
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = PrefsHorizontalPadding),

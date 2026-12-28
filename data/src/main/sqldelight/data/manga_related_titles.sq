@@ -67,3 +67,9 @@ VALUES (:mangaId, :section, :sortOrder, :providerId, :externalId, :title, :cover
 deleteTitles:
 DELETE FROM manga_related_titles
 WHERE manga_id = :mangaId;
+
+getReadStoryLinks:
+SELECT M.remote_title, coalesce(T.title, ''), coalesce(T.format, '')
+FROM manga M
+LEFT JOIN manga_related_titles T ON T.manga_id = M.id AND T.kind IN ('SOURCE', 'ADAPTATION')
+WHERE EXISTS (SELECT 1 FROM chapter C WHERE C.manga_id = M.id AND C.user_read = 1);

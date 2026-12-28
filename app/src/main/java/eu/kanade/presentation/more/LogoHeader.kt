@@ -1,12 +1,13 @@
 package eu.kanade.presentation.more
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.R
 @Composable
 fun LogoHeader(
     iconPadding: PaddingValues = PaddingValues(),
+    onClickIcon: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -28,7 +30,15 @@ fun LogoHeader(
             contentDescription = null,
             modifier = Modifier
                 .padding(iconPadding)
-                .size(96.dp),
+                .size(96.dp)
+                // No ripple: the logo must not look clickable.
+                .then(
+                    if (onClickIcon == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(interactionSource = null, indication = null, onClick = onClickIcon)
+                    },
+                ),
         )
 
         HorizontalDivider()

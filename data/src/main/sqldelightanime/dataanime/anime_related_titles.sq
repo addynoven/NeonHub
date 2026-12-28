@@ -67,3 +67,9 @@ VALUES (:animeId, :section, :sortOrder, :providerId, :externalId, :title, :cover
 deleteTitles:
 DELETE FROM anime_related_titles
 WHERE anime_id = :animeId;
+
+getWatchedStoryLinks:
+SELECT A.title, coalesce(T.title, ''), coalesce(T.format, '')
+FROM animes A
+LEFT JOIN anime_related_titles T ON T.anime_id = A._id AND T.kind IN ('SOURCE', 'ADAPTATION')
+WHERE EXISTS (SELECT 1 FROM episodes EP WHERE EP.anime_id = A._id AND EP.seen = 1);

@@ -1342,6 +1342,12 @@
     <string name="app_icon_red">Red</string>
     <string name="app_icon_blue">Blue</string>
     <string name="app_icon_purple">Purple</string>
+    <string name="theme_neon_neko">Secret Neon</string>
+    <string name="app_icon_golden">Golden</string>
+    <string name="neon_neko_unlocked">Secret theme and icon unlocked. Look under Appearance.</string>
+    <string name="night_owl_line">one more chapter?</string>
+    <string name="birthday_thanks">Thanks for another year with Neon Hub!</string>
+    <string name="neon_neko_surprise">Boo! You found me.</string>
     <string name="pref_split_tall_images">Split tall images</string>
     <string name="pref_split_tall_images_summary">Cuts very tall manga pages into parts while downloading</string>
     <string name="pref_clean_downloads">Clean up downloads</string>

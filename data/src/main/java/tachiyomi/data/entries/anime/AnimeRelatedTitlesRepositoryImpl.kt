@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
+import tachiyomi.domain.easteregg.ConsumedStory
 import tachiyomi.domain.related.model.RelatedKind
 import tachiyomi.domain.related.model.RelatedMedia
 import tachiyomi.domain.related.model.RelatedTitles
@@ -58,6 +59,10 @@ class AnimeRelatedTitlesRepositoryImpl(
                     adaptations = bySection[SECTION_ADAPTATION].orEmpty(),
                 )
             }
+    }
+
+    override suspend fun getWatchedStoryLinks(): List<ConsumedStory> {
+        return handler.awaitList { anime_related_titlesQueries.getWatchedStoryLinks(::ConsumedStory) }
     }
 
     override suspend fun getExpiresAt(entryId: Long): Long? {

@@ -3,6 +3,7 @@ package eu.kanade.presentation.more.settings.screen
 import android.app.Activity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -219,14 +220,19 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         // KMK --> app icon choice, from Anikku
         val appIconContext = LocalContext.current
-        val appIcons = mapOf(
+        val secretUnlocked by uiPreferences.secretUnlocked.collectAsState()
+        val goldenUnlocked by uiPreferences.goldenUnlocked.collectAsState()
+        LaunchedEffect(Unit) { appIconContext.appGraph.goldenUnlock.check() }
+        val appIcons = listOfNotNull(
             AppIcon.DEFAULT to stringResource(MR.strings.label_default),
             AppIcon.WHITE to stringResource(TLMR.strings.app_icon_white),
             AppIcon.BLACK to stringResource(TLMR.strings.app_icon_black),
             AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
             AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
             AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
-        )
+            (AppIcon.SECRET to stringResource(TLMR.strings.theme_neon_neko)).takeIf { secretUnlocked },
+            (AppIcon.GOLDEN to stringResource(TLMR.strings.app_icon_golden)).takeIf { goldenUnlocked },
+        ).toMap()
         // KMK <--
 
         return Preference.PreferenceGroup(

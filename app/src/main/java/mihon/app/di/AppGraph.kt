@@ -1,7 +1,6 @@
 package mihon.app.di
 
 import android.content.Context
-import neonmanga.feature.mpvfiles.MpvConfig
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
@@ -130,6 +129,7 @@ import mihon.domain.extension.anime.interactor.GetAnimeExtensionStores
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStoreCountAsFlow
 import mihon.domain.extension.manga.interactor.GetMangaExtensionStores
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
+import neonmanga.feature.mpvfiles.MpvConfig
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -280,6 +280,7 @@ interface AppGraph : ViewModelGraph {
     val basePreferences: BasePreferences
     val downloadCleaner: eu.kanade.tachiyomi.data.download.DownloadCleaner
     val uiPreferences: UiPreferences
+    val goldenUnlock: eu.kanade.domain.easteregg.GoldenUnlock
     val modePreferences: eu.kanade.domain.ui.ModePreferences
     val extensionHealthPreferences: eu.kanade.tachiyomi.extension.health.ExtensionHealthPreferences
     val defaultSourcesManager: eu.kanade.tachiyomi.data.defaultsources.DefaultSourcesManager
