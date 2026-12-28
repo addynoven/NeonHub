@@ -166,6 +166,7 @@ class HosterLoader {
             hosterList: List<Hoster>,
             useCache: Boolean = true,
             stepTimeout: Duration? = null,
+            forStreaming: Boolean = true,
             isExcluded: (Hoster, Video) -> Boolean = { _, _ -> false },
         ): Pair<Hoster, Video>? {
             // A server that doesn't answer in time is skipped, so one stuck server doesn't use up the
@@ -180,7 +181,15 @@ class HosterLoader {
             }
 
             hosterList.forEach { hoster ->
-                val hosterState = step { EpisodeLoader.loadHosterVideos(context, source, hoster, useCache = useCache) }
+                val hosterState = step {
+                    EpisodeLoader.loadHosterVideos(
+                        context,
+                        source,
+                        hoster,
+                        useCache = useCache,
+                        forStreaming = forStreaming,
+                    )
+                }
                     ?.markExcluded { isExcluded(hoster, it) }
                 if (hosterState !is HosterState.Ready) return@forEach
 

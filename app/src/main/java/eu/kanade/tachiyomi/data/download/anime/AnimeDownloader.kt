@@ -839,6 +839,7 @@ class AnimeDownloader(
             hosters,
             useCache,
             stepTimeout = LINK_TIMEOUT,
+            forStreaming = false,
             isExcluded = skipVideo,
         )
     }

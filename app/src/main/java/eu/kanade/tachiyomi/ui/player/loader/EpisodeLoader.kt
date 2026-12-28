@@ -295,6 +295,7 @@ class EpisodeLoader {
             hoster: Hoster,
             force: Boolean = false,
             useCache: Boolean = true,
+            forStreaming: Boolean = true,
         ): HosterState {
             if (!force && hoster.lazy) {
                 return HosterState.Idle(hoster.hosterName)
@@ -319,7 +320,12 @@ class EpisodeLoader {
                 } else {
                     sortVariants(hoster.hosterName, loaded)
                 }
-                HosterState.Ready(hoster.hosterName, videos, List(videos.size) { Video.State.QUEUE })
+                val capped = if (forStreaming) {
+                    MobileQualityCap.sort(videos, MobileQualityCap.active(context))
+                } else {
+                    videos
+                }
+                HosterState.Ready(hoster.hosterName, capped, List(capped.size) { Video.State.QUEUE })
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     throw e
