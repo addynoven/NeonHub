@@ -108,6 +108,7 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   CbzCrypto.kt and its archive changes.
   E-Hentai gallery tools (exh/gallery/) follow the features of exh/ui/batchadd, exh/favorites, exh/pagepreview
   and exh/ui/metadata.
+  The always visible source search field (SourceSearchArea.kt) follows Komikku's SourceSearchBox.kt.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
 
 Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, browse, migration and extension settings
