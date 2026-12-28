@@ -51,6 +51,8 @@ object FillerTags {
     private const val MAX_OFFSET = 1900
     private const val RETRY_AFTER_MS = 60_000L
 
+    private const val DESKTOP_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     private const val BY_ID_QUERY = "query(\$id:Int){Media(id:\$id,type:ANIME){idMal}}"
     private const val SEARCH_QUERY = "query(\$search:String){Page(perPage:10){" +
         "media(search:\$search,type:ANIME){idMal title{romaji english native} synonyms}}}"
@@ -150,7 +152,15 @@ object FillerTags {
 
     /** Publishes what is known after every page of 100 episodes. */
     private suspend fun fetch(graph: AppGraph, malId: Int, onPage: (Set<Double>) -> Unit) {
-        val headers = Headers.headersOf("Accept", "text/html", "Accept-Language", "en-US,en;q=0.9")
+        val headers = Headers.headersOf(
+            // MyAnimeList sends phones a page without the episode table.
+            "User-Agent",
+            DESKTOP_USER_AGENT,
+            "Accept",
+            "text/html",
+            "Accept-Language",
+            "en-US,en;q=0.9",
+        )
         val cache = CacheControl.Builder().maxAge(1, TimeUnit.DAYS).build()
         val filler = mutableSetOf<Double>()
         for (offset in 0..MAX_OFFSET step PAGE_SIZE) {
