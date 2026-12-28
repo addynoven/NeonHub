@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 5,
+  "revision": 6,
   "minAppVersionCode": 0,
   "ttlHours": 12,
   "blocked": [],
@@ -10,17 +10,16 @@
       "activeCount": 3,
       "entries": [
         { "id": "mangafire", "name": "MangaFire", "kind": "manga", "pkg": "eu.kanade.tachiyomi.extension.all.mangafire" },
-        { "id": "mangadot", "name": "MangaDot", "kind": "manga", "pkg": "eu.kanade.tachiyomi.extension.en.mangadotnet" },
-        { "id": "atsumaru", "name": "Atsumaru", "kind": "manga", "pkg": "eu.kanade.tachiyomi.extension.en.atsumaru" }
+        { "id": "mangadex", "name": "MangaDex", "kind": "manga", "pkg": "eu.kanade.tachiyomi.extension.all.mangadex" },
+        { "id": "mangakakalot", "name": "Mangakakalot", "kind": "manga", "pkg": "eu.kanade.tachiyomi.extension.en.mangakakalot" }
       ]
     },
     "anime": {
       "enabled": true,
-      "activeCount": 3,
+      "activeCount": 2,
       "entries": [
-        { "id": "reanime", "name": "Re:ANIME", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.reanime" },
-        { "id": "anipm", "name": "AniPM", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.anipm" },
-        { "id": "kickassanime", "name": "KickAssAnime", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.kickassanime" }
+        { "id": "anikoto", "name": "Anikoto", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.anikoto" },
+        { "id": "reanime", "name": "Re:ANIME", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.reanime" }
       ]
     },
     "movies": {

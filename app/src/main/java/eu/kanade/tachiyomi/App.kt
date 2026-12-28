@@ -397,15 +397,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
             .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
 
-        // Simple mode: keep the managed default sources installed. Main process only: WorkManager is not
-        // initialised in the secondary processes (error handler)
+        // Default sources: retry a pending setup on start and keep installed ones updated. Main process only:
+        // WorkManager is not initialised in the secondary processes (error handler)
         if (isMainProcess()) {
-            eu.kanade.tachiyomi.ui.simple.DefaultSourcesJob.setupTask(this)
+            eu.kanade.tachiyomi.data.defaultsources.DefaultSourcesJob.setupTask(this)
             eu.kanade.tachiyomi.data.updater.AppUpdateCheckJob.sync(this, basePreferences.backgroundUpdateCheck.get())
-            kotlinx.coroutines.flow.combine(
-                graph.modePreferences.appMode.changes(),
-                graph.modePreferences.visibilityFlow(),
-            ) { mode, _ -> mode }
+            graph.modePreferences.visibilityFlow()
                 .onEach { graph.defaultSourcesManager.ensureAsync() }
                 .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
         }

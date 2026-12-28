@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.more
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -24,8 +23,6 @@ import eu.kanade.presentation.more.MoreScreen
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
-import mihon.app.di.appGraph
-import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
@@ -43,7 +40,6 @@ import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.LibraryUpdateErrorsRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.NetworkStreamRoute
 import mihon.core.navigation.StatsRoute
 import mihon.core.navigation.StorageRoute
 import mihon.presentation.core.util.isTabletUi
@@ -58,8 +54,6 @@ fun MoreTab() {
     val libraryUpdateErrors by viewModel.libraryUpdateErrors.collectAsState()
     val navStyle = currentNavigationStyle()
     val twoPane = isTabletUi()
-    val modePreferences = remember { context.appGraph.modePreferences }
-    val appMode by modePreferences.appMode.collectPreferenceAsState()
 
     MoreScreen(
         downloadQueueStateProvider = { downloadQueueState },
@@ -72,8 +66,6 @@ fun MoreTab() {
         showNavHistory = viewModel.showNavHistory,
         // SY <--
         navStyle = navStyle,
-        appMode = appMode,
-        onAppModeChange = { modePreferences.setMode(it) },
         onClickAlt = { navigator.push(navStyle.moreTab) },
         onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
@@ -81,7 +73,6 @@ fun MoreTab() {
         onClickStats = { navigator.push(StatsRoute) },
         hasLibraryUpdateErrors = libraryUpdateErrors.isNotEmpty(),
         onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
-        onClickNetworkStream = { navigator.push(NetworkStreamRoute) },
         onClickStorage = { navigator.push(StorageRoute) },
         onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, twoPane = twoPane) },
         onClickSettings = { navigator.openSettings(twoPane = twoPane) },

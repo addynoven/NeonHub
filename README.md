@@ -73,8 +73,8 @@ Why does the app ask to install apps? Only so you can add and update sources (ex
 
 ## What you get
 
-- **Two modes.** The first time you open the app, pick what you want: manga, novels, anime, movies, TV, live TV. **Simple** mode is a clean reader and player with Library, Feed and Browse, and rows like Popular, Latest and Seasonal. **Advanced** mode is everything the app can do. You can switch any time in Settings, and switching never deletes your library.
-- **Sources set up for you.** No hunting for websites or extensions. The app installs a working set and quietly switches to the next one if a site is down.
+- **Pick what you want.** The first time you open the app, choose manga, novels, anime, movies, TV or live TV. You can change it any time in Settings, and hiding something never deletes your library.
+- **Sources suggested for you.** The first run offers to install a few extensions for manga and anime, or you can choose your own. They are made by other people and you can change or remove them in Browse.
 - **Novels.** Read web novels and light novels right in the app.
 - **Better title pages.** See what to read or watch next, and in what order.
 - **Everything you would expect:** keep a library with categories, download chapters to read offline, sync your progress with AniList, MyAnimeList and others, back up your data, dark and light themes, and a reader that works the way you like (swipe, scroll, webtoon).
@@ -85,7 +85,7 @@ The app comes with no content of its own. Sources are provided by third parties.
 
 **Is it free?** Yes, free with no ads.
 
-**Where are the manga and anime from?** The app has no content of its own. It uses sources made by other people, and sets up a working set for you. If one site goes down, it switches to the next.
+**Where are the manga and anime from?** The app has no content of its own. It uses sources made by other people, and can set a few up for you the first time.
 
 **Will updating delete my library?** No. Install the new version over the old one and everything stays.
 
@@ -99,13 +99,11 @@ The app comes with no content of its own. Sources are provided by third parties.
 
 ## Credits
 
-Built on [Animetail](https://github.com/Animetailapp/Animetail), [Aniyomi](https://github.com/aniyomiorg/aniyomi) and [Mihon](https://github.com/mihonapp/mihon). The Simple mode screens are inspired by [Neko](https://github.com/nekomangaorg/Neko). See [NOTICE](./NOTICE).
+Built on [Animetail](https://github.com/Animetailapp/Animetail), [Aniyomi](https://github.com/aniyomiorg/aniyomi) and [Mihon](https://github.com/mihonapp/mihon). See [NOTICE](./NOTICE).
 
 ## Contributing
 
 Pull requests are welcome; open an issue first for big changes. See the [code of conduct](./CODE_OF_CONDUCT.md) and [contributing guide](./CONTRIBUTING.md). Upstream projects: [Animetail](https://github.com/Animetailapp/Animetail), [Aniyomi](https://github.com/aniyomiorg/aniyomi), [Mihon](https://github.com/mihonapp/mihon).
-
-The Simple-mode screens are inspired by [Neko](https://github.com/nekomangaorg/Neko) (Apache-2.0); see [NOTICE](./NOTICE).
 
 ## Disclaimer
 

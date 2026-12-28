@@ -1,9 +1,13 @@
 package eu.kanade.domain.ui
 
 import eu.kanade.domain.ui.defaults.DefaultSourcesConfig
-import eu.kanade.domain.ui.defaults.DefaultSourcesPlanner
 import eu.kanade.domain.ui.defaults.ManagedEntry
 import eu.kanade.domain.ui.defaults.SourceHealth
+import eu.kanade.domain.ui.defaults.planSetup
+import eu.kanade.domain.ui.defaults.suggested
+import eu.kanade.domain.ui.model.ContentVisibility
+import eu.kanade.domain.ui.model.OnboardingStepKind
+import eu.kanade.domain.ui.model.onboardingPlan
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -20,8 +24,21 @@ class DefaultSourcesTest {
     fun `shipped asset parses and keeps the owner order`() {
         val text = File("src/main/assets/default-sources.json").readText()
         val c = DefaultSourcesConfig.parse(text, 1)!!
-        assertEquals(listOf("mangafire", "mangadot", "atsumaru"), c.entries("manga").map { it.id })
-        assertEquals(listOf("reanime", "anipm", "kickassanime"), c.entries("anime").map { it.id })
+        assertEquals(6, c.revision)
+        assertEquals(listOf("mangafire", "mangadex", "mangakakalot"), c.entries("manga").map { it.id })
+        assertEquals(listOf("anikoto", "reanime"), c.entries("anime").map { it.id })
+        assertEquals(
+            listOf(
+                "eu.kanade.tachiyomi.extension.all.mangafire",
+                "eu.kanade.tachiyomi.extension.all.mangadex",
+                "eu.kanade.tachiyomi.extension.en.mangakakalot",
+                "eu.kanade.tachiyomi.animeextension.en.anikoto",
+                "eu.kanade.tachiyomi.animeextension.en.reanime",
+            ),
+            c.suggested(ContentVisibility()).flatMap { it.entries }.map { it.pkg },
+        )
+        assertEquals(3, c.activeCount("manga"))
+        assertEquals(2, c.activeCount("anime"))
         assertTrue(c.entries("movies").isEmpty())
         assertTrue(c.entries("novels").isEmpty())
     }
@@ -85,21 +102,75 @@ class DefaultSourcesTest {
         assertEquals(a, DefaultSourcesConfig.choose(a, null, null))
     }
 
+    private val shipped = DefaultSourcesConfig.parse(File("src/main/assets/default-sources.json").readText(), 1)!!
+
+    private fun plan(
+        pending: Boolean = true,
+        config: DefaultSourcesConfig = shipped,
+        visibility: ContentVisibility = ContentVisibility(),
+        dead: Set<String> = emptySet(),
+        installed: Set<String> = emptySet(),
+    ) = planSetup(pending, config, visibility, dead) { it.id in installed }
+
     @Test
-    fun `planner takes the first usable entries and skips dead ones`() {
-        val e = listOf(m("a"), m("b"), m("c"))
-        val p = DefaultSourcesPlanner.plan(e, 2, dead = setOf("a"), isInstalled = { it.id == "c" })
-        assertEquals(listOf("c"), p.active.map { it.id })
-        assertEquals(listOf("b"), p.toInstall.map { it.id })
-        assertFalse(p.exhausted)
+    fun `no pending setup plans nothing, so users updating the app get nothing installed`() {
+        assertNull(plan(pending = false))
+        assertNull(plan(pending = false, installed = setOf("mangafire")))
     }
 
     @Test
-    fun `planner reports exhausted when all are dead`() {
-        val e = listOf(m("a"), m("b"))
-        val p = DefaultSourcesPlanner.plan(e, 1, dead = setOf("a", "b"), isInstalled = { false })
-        assertTrue(p.exhausted)
-        assertTrue(p.toInstall.isEmpty())
+    fun `a pending setup installs what is missing for the ticked types`() {
+        assertEquals(
+            listOf("mangafire", "mangadex", "mangakakalot", "anikoto", "reanime"),
+            plan()!!.toInstall.map { it.id },
+        )
+        assertEquals(
+            listOf("anikoto", "reanime"),
+            plan(visibility = ContentVisibility(manga = false))!!.toInstall.map { it.id },
+        )
+        assertEquals(listOf("mangadex"), plan(installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime"))!!.toInstall.map { it.id })
+    }
+
+    @Test
+    fun `setup is finished once everything was installed`() {
+        val all = shipped.suggested(ContentVisibility()).flatMap { it.entries }.map { it.id }.toSet()
+        val done = plan(installed = all)!!
+        assertTrue(done.finished)
+        assertTrue(done.givenUp.isEmpty())
+    }
+
+    @Test
+    fun `an entry the loaded listing never has ends after repeated failures`() {
+        val health = SourceHealth()
+        val installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime")
+        repeat(2) { health.failure("mangadex") }
+        assertFalse(plan(dead = health.dead(), installed = installed)!!.finished)
+        health.failure("mangadex")
+        val left = plan(dead = health.dead(), installed = installed)!!
+        assertTrue(left.finished)
+        assertEquals(listOf("mangadex"), left.givenUp.map { it.id })
+    }
+
+    @Test
+    fun `nothing to suggest for only novels or only live tv`() {
+        val onlyNovels = ContentVisibility(manga = false, novels = true, anime = false, live = false)
+        assertTrue(shipped.suggested(onlyNovels).isEmpty())
+        assertTrue(plan(visibility = onlyNovels)!!.finished)
+        assertTrue(shipped.suggested(onlyNovels.copy(novels = false, live = true)).isEmpty())
+    }
+
+    @Test
+    fun `the wizard has the sources step only when there is something to suggest`() {
+        val full = listOf(
+            OnboardingStepKind.CONTENT_TYPES,
+            OnboardingStepKind.SOURCES,
+            OnboardingStepKind.THEME,
+            OnboardingStepKind.STORAGE,
+            OnboardingStepKind.PERMISSION,
+            OnboardingStepKind.GUIDES,
+        )
+        assertEquals(full, onboardingPlan(hasSources = true))
+        assertEquals(full - OnboardingStepKind.SOURCES, onboardingPlan(hasSources = false))
     }
 
     @Test

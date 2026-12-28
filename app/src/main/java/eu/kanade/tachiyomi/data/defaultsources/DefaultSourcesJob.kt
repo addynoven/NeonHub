@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.ui.simple
+package eu.kanade.tachiyomi.data.defaultsources
 
 import android.content.Context
 import androidx.work.Constraints
@@ -12,8 +12,8 @@ import mihon.app.di.appGraph
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps the managed default sources current: refreshes the config, updates only the sources the app installed
- * itself (never ones the user installed), and replaces dead ones with the next fallback.
+ * Retries a pending first-run setup and updates the sources the app installed itself (never ones the user
+ * installed).
  */
 class DefaultSourcesJob(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -34,7 +34,9 @@ class DefaultSourcesJob(context: Context, params: WorkerParameters) : CoroutineW
                 .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
                 .addTag(TAG)
                 .build()
-            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.KEEP, request)
+            // UPDATE, not KEEP: WorkManager stores the worker's class name, and installs from before this class
+            // moved would keep pointing at the old one
+            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 }

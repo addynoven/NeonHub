@@ -148,17 +148,6 @@ fun BrowseMangaSourceScreen(
     var topBarHeight by remember { mutableIntStateOf(0) }
     val mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
 
-    // A managed default source (Simple's Browse tab) that keeps failing is swapped for the next one. Other sources are ignored.
-    val defaultSources = remember { context.appGraph.defaultSourcesManager }
-    val refresh = mangaList.loadState.refresh
-    LaunchedEffect(source.id, refresh) {
-        when {
-            refresh is androidx.paging.LoadState.Error -> defaultSources.reportSource(source.id, anime = false, ok = false)
-            refresh is androidx.paging.LoadState.NotLoading && mangaList.itemCount > 0 ->
-                defaultSources.reportSource(source.id, anime = false, ok = true)
-        }
-    }
-
     BackHandler(enabled = bulkState.selectionMode) {
         viewModel.bulk.setSelectionMode(false)
     }

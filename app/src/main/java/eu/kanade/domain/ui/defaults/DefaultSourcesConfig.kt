@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The list of sources Simple mode installs and falls back between, per content type.
+ * The list of sources the first-run setup suggests and installs, per content type.
  *
  * Shipped in `assets/default-sources.json`, refreshed from `config/default-sources.json` in the repo.
  * The config can only name extensions by package (they are then looked up in the extension stores the app
@@ -24,7 +24,7 @@ data class DefaultSourcesConfig(
     val blocked: List<String> = emptyList(),
     val content: Map<String, ContentConfig> = emptyMap(),
 ) {
-    /** The entries of [key] that may be used right now, in fallback order. */
+    /** The entries of [key] that may be used right now, in order. */
     fun entries(key: String): List<ManagedEntry> {
         val c = content[key] ?: return emptyList()
         if (!c.enabled) return emptyList()
@@ -70,7 +70,7 @@ data class DefaultSourcesConfig(
 @Serializable
 data class ContentConfig(
     val enabled: Boolean = true,
-    /** How many of the first non-dead entries are kept installed at once. */
+    /** How many of the first entries the setup installs. */
     val activeCount: Int = 1,
     val entries: List<ManagedEntry> = emptyList(),
 )

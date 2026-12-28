@@ -89,9 +89,6 @@ data class GlobalMangaSearchRoute(
     val extensionFilter: String? = null,
 ) : NavKey
 
-/** Simple mode's search: one box over the content types the user picked, no source concepts. */
-@Serializable
-data class SimpleSearchRoute(val searchQuery: String = "") : NavKey
 
 @Serializable
 data object UpcomingMangaRoute : NavKey
