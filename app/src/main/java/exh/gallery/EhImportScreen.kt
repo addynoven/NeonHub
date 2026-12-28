@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +28,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
-import exh.source.EHENTAI_SOURCE_ID
 import exh.source.EHentaiSource
-import exh.source.EXHENTAI_SOURCE_ID
 import exh.source.ExhPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -104,7 +103,7 @@ class EhImportViewModel(
     }
 
     private suspend fun source(exhentai: Boolean): EHentaiSource {
-        val id = if (exhentai) EXHENTAI_SOURCE_ID else EHENTAI_SOURCE_ID
+        val id = if (exhentai) EHentaiSource.EXHENTAI_SOURCE_ID else EHentaiSource.EHENTAI_SOURCE_ID
         return sourceManager.get(id) as? EHentaiSource ?: error("Enable the source first")
     }
 
