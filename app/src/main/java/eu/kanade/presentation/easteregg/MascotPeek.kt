@@ -48,6 +48,9 @@ private val SIZE = 68.dp
 private val OVERHANG = 27.dp
 private const val CONTENT = 0.91f
 
+private const val SURPRISE_DELAY_MS = 250L
+private const val SURPRISE_HOP = 0.12f
+
 class MascotPeekState(private val threshold: Float) {
     /** 0 to 1, how close the current drag is to the threshold. */
     var progress by mutableFloatStateOf(0f)
@@ -128,8 +131,13 @@ fun MascotPeek(state: MascotPeekState, logo: MascotState, modifier: Modifier = M
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        // The logo monster looks up at the visitor until it has gone.
-        val watching = launch { logo.look(0f, -1f) }
+        // The logo monster hops in surprise and looks up at the visitor until it has gone. The eyes alone
+        // move about 1dp, which nobody sees.
+        val watching = launch {
+            launch { logo.look(0f, -1f) }
+            delay(SURPRISE_DELAY_MS)
+            logo.bounce(SURPRISE_HOP)
+        }
         if (isStill()) {
             drop.snapTo(1f)
             delay(1_500)
