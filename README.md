@@ -11,7 +11,7 @@
 # Neon Hub
 
 **Read manga and novels, watch anime, movies, TV and live TV, in one Android app.**
-An easy app for manga, novels, anime, movies, TV and live TV. Pick what you like, and it sets everything up for you.
+The best features of the Mihon family of apps, combined in one place for manga, novels and anime. Easy to start, with plenty for power users.
 
 <p>
   <a href="https://github.com/addynoven/NeonHub/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2FNeonHub%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
@@ -32,14 +32,13 @@ An easy app for manga, novels, anime, movies, TV and live TV. Pick what you like
 
   See [Obtainium: how apps are tracked](https://wiki.obtainium.imranr.dev/app_tracking/).
 
-**Verify your download.** Each APK has a `.sha256` file next to it on the release page. Compare it with your download:
+**Verify your download.** The release notes list the SHA-256 of each APK. Compare it with your download:
 
 ```
 sha256sum app-arm64-v8a-release.apk     # Linux / Termux
-cat app-arm64-v8a-release.apk.sha256    # the value to match
 ```
 
-The two hashes must be identical. The APK is signed with a certificate whose SHA-256 fingerprint is `1dc8e688aad1288413c2ab19fbbf673a1ebd5e0d80acbe614c0749c1babe7fab` (check with `apksigner verify --print-certs`, or the app info in Obtainium).
+It must match the one in the notes. The APK is signed with a certificate whose SHA-256 fingerprint is `1dc8e688aad1288413c2ab19fbbf673a1ebd5e0d80acbe614c0749c1babe7fab` (check with `apksigner verify --print-certs`, or the app info in Obtainium).
 
 **Google Play Protect.** Android may show "Harmful app blocked" or "App not installed as app isn't certified" for apps installed outside the Play Store. Play Protect scans apps on the phone and judges them by reputation, so a new app gets flagged often. It is not a verdict on the file. Tap **More details**, then **Install anyway**. If there is no such button, turn off **Play Store > profile picture > Play Protect > Settings > Scan apps with Play Protect**, install, then turn it back on. More detail: [docs/play-protect.md](docs/play-protect.md).
 
@@ -77,9 +76,18 @@ Why does the app ask to install apps? Only so you can add and update sources (ex
 - **Sources suggested for you.** The first run offers to install a few extensions for manga and anime, or you can choose your own. They are made by other people and you can change or remove them in Browse.
 - **Novels.** Read web novels and light novels right in the app.
 - **Better title pages.** See what to read or watch next, and in what order.
+- **Made for power users too.** Merge the same title from several sources, move your library to another source in bulk, save searches as feeds, and group your library your way.
 - **Everything you would expect:** keep a library with categories, download chapters to read offline, sync your progress with AniList, MyAnimeList and others, back up your data, dark and light themes, and a reader that works the way you like (swipe, scroll, webtoon).
 
 The app comes with no content of its own. Sources are provided by third parties.
+
+## One story, three ways to enjoy it
+
+Many stories exist as an anime, a manga and a light novel, and each tells it a little differently. An anime often skips or cuts chapters, so reading the manga afterwards can feel new again.
+
+Open a title and you will find its other versions there, next to the watch order: the manga or novel an anime is based on, or the anime made from a manga. Go to it whenever you like, from the first chapter or wherever you want.
+
+Neon Hub never pushes you to. There are no pop-ups and no reminders. If you only watch anime, it is simply an anime app.
 
 ## Questions
 
