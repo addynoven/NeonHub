@@ -38,6 +38,7 @@ import eu.kanade.presentation.components.AppBar
 import mihon.core.navigation.LocalNavigator
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -120,6 +121,29 @@ fun EditHomeScreen() {
                     Text(stringResource(TLMR.strings.home_add_row))
                 }
             }
+            // Each title's "because you read" row can go on its own; the kind as a whole is one of the rows above
+            val because = state.content?.rows.orEmpty().filter { it.spec.type == HomeRowType.BECAUSE }
+            if (because.isNotEmpty() && rows.any { it.spec.key == HomeRowKeys.BECAUSE }) {
+                item(key = "header-because") { SectionHeader(stringResource(TLMR.strings.home_because_rows)) }
+                items(because, key = { "shown-" + it.spec.key }) { row ->
+                    val title = homeRowTitle(row).first
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .padding(start = MaterialTheme.padding.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RowText(title, "", Modifier.weight(1f))
+                        IconButton(onClick = { viewModel.hide(row) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(TLMR.strings.home_remove_row, title),
+                            )
+                        }
+                    }
+                }
+            }
             if (state.suggestions.isNotEmpty()) {
                 item(key = "header-suggested") { SectionHeader(stringResource(TLMR.strings.home_suggested)) }
                 items(state.suggestions, key = { "suggest-" + it.spec.key }) { suggestion ->
@@ -158,11 +182,13 @@ private fun SectionHeader(text: String) {
 private fun RowText(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(text = title, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (subtitle.isNotEmpty()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

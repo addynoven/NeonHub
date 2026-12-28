@@ -262,7 +262,8 @@ class NeonHomeViewModel(
             val stored = store.rows()
             val automatic = state.first { it.content != null }.content!!.rows
                 .map { it.spec }
-                .filter { it.type.isAutomatic }
+                // The rows of single titles are listed apart, they are not moved one by one
+                .filter { it.type.isAutomatic && it.type != HomeRowType.BECAUSE }
             // Continue and "because you read" can be moved or removed even while they have nothing to show
             val always = listOf(HomeRowType.CONTINUE, HomeRowType.BECAUSE)
                 .map { HomeRowKeys.spec(it) }
@@ -288,6 +289,9 @@ class NeonHomeViewModel(
     }
 
     fun remove(row: HomeEditRow) = edit { store.remove(row.spec) }
+
+    /** Takes the "because you read" row of one title off for good. */
+    fun hide(row: HomeRow) = edit { store.remove(row.spec) }
 
     fun add(type: HomeRowType, source: Long = 0, savedSearch: Long? = null) = edit {
         store.add(type, source, savedSearch)

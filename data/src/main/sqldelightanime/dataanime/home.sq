@@ -105,7 +105,13 @@ SELECT
     CAST(L.lastSeen AS INTEGER) AS lastRead,
     CASE WHEN EXISTS (SELECT 1 FROM episodes E1 WHERE E1.anime_id = A._id)
         AND NOT EXISTS (SELECT 1 FROM episodes E2 WHERE E2.anime_id = A._id AND E2.seen = 0)
-        THEN 1 ELSE 0 END AS completed
+        THEN 1 ELSE 0 END AS completed,
+    CASE WHEN EXISTS (SELECT 1 FROM episodes E3 WHERE E3.anime_id = A._id AND E3.seen = 1)
+        THEN 1 ELSE 0 END AS started,
+    CASE WHEN EXISTS (SELECT 1 FROM anime_related_titles R WHERE R.anime_id = A._id)
+        OR EXISTS (SELECT 1 FROM anime_source_suggestions S WHERE S.anime_id = A._id)
+        OR EXISTS (SELECT 1 FROM anime_relations AR WHERE AR.anime_id = A._id)
+        THEN 1 ELSE 0 END AS hasRelated
 FROM animes A
 LEFT JOIN (
     SELECT EP.anime_id AS animeId, max(H.last_seen) AS lastSeen
@@ -113,3 +119,11 @@ LEFT JOIN (
     JOIN episodes EP ON EP._id = H.episode_id
     GROUP BY EP.anime_id
 ) AS L ON L.animeId = A._id;
+
+-- What the trackers say about a title: their id for it, the score and when it was finished
+trackedIds:
+SELECT anime_id, sync_id, remote_id, score, finish_date FROM anime_sync;
+
+-- The ids the related titles services gave a title
+serviceIds:
+SELECT anime_id, provider_id, external_id FROM anime_related_ids WHERE external_id IS NOT NULL;

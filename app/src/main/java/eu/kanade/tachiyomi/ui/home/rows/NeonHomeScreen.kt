@@ -56,6 +56,7 @@ import mihon.core.navigation.EditHomeRoute
 import mihon.core.navigation.HomeRecentsRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.domain.home.HomeRowKeys
+import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -153,7 +154,9 @@ fun NeonHomeScreen() {
     if (adding) {
         AddHomeRowDialog(
             viewModel = viewModel,
-            shown = state.content?.rows.orEmpty().mapTo(HashSet()) { it.spec.key },
+            shown = state.content?.rows.orEmpty().mapTo(HashSet()) {
+                if (it.spec.type == HomeRowType.BECAUSE) HomeRowKeys.BECAUSE else it.spec.key
+            },
             onDismiss = { adding = false },
         )
     }
@@ -227,7 +230,7 @@ private fun HomeRowSection(
         val cards = row.cards
         when {
             // Two lines of three
-            row.spec.key == HomeRowKeys.BECAUSE -> Column(
+            row.grid -> Column(
                 modifier = Modifier.padding(horizontal = HomeCoverEdge),
             ) {
                 cards.orEmpty().take(GRID_CARDS).chunked(GRID_COLUMNS).forEach { line ->

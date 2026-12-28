@@ -112,10 +112,13 @@ class HomeStore(
                     secret,
                     lastRead,
                     completed,
+                    started,
+                    hasRelated,
                 ->
                 HomeTitle(
                     false, id, source, url, title, author, artist, genre.orEmpty(), cover,
                     favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
+                    started = started == 1L, hasRelated = hasRelated == 1L,
                 )
             }
         }
@@ -133,14 +136,47 @@ class HomeStore(
                     secret,
                     lastRead,
                     completed,
+                    started,
+                    hasRelated,
                 ->
                 HomeTitle(
                     true, id, source, url, title, author, artist, genre.orEmpty(), cover,
                     favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
+                    started = started == 1L, hasRelated = hasRelated == 1L,
                 )
             }
         }
-        return manga + anime
+        return withTracking(manga, false) + withTracking(anime, true)
+    }
+
+    private class Tracked(val entryId: Long, val id: String?, val score: Double, val finishDate: Long)
+
+    /** Adds what trackers and services know: their ids for the title, the best score and the finish date. */
+    private suspend fun withTracking(titles: List<HomeTitle>, isAnime: Boolean): List<HomeTitle> {
+        val track = { entryId: Long, tracker: Long, remoteId: Long, score: Double, finishDate: Long ->
+            val service = TRACKER_SERVICES[tracker]
+            // Some trackers score out of 100
+            Tracked(entryId, service?.let { "$it:$remoteId" }, if (score > 10) score / 10 else score, finishDate)
+        }
+        val service = { entryId: Long, provider: String, externalId: String? ->
+            Tracked(entryId, externalId?.let { "$provider:$it" }, 0.0, 0)
+        }
+        val known = if (isAnime) {
+            animeHandler.awaitList { homeQueries.trackedIds(track) } +
+                animeHandler.awaitList { homeQueries.serviceIds(service) }
+        } else {
+            mangaHandler.awaitList { homeQueries.trackedIds(track) } +
+                mangaHandler.awaitList { homeQueries.serviceIds(service) }
+        }
+        val byEntry = known.groupBy { it.entryId }
+        return titles.map { title ->
+            val rows = byEntry[title.id] ?: return@map title
+            title.copy(
+                ids = rows.mapNotNullTo(HashSet()) { it.id },
+                score = rows.maxOf { it.score },
+                finishDate = rows.maxOf { it.finishDate },
+            )
+        }
     }
 
     suspend fun suggestions(isAnime: Boolean, entryId: Long): List<HomeSourceSuggestion> = if (isAnime) {
@@ -222,4 +258,9 @@ class HomeStore(
         position = position,
         hidden = hidden != 0L,
     )
+
+    private companion object {
+        /** Tracker ids whose remote id is the id a related titles service uses, by that service's name. */
+        val TRACKER_SERVICES = mapOf(1L to "jikan", 2L to "anilist", 3L to "kitsu", 7L to "mangaupdates")
+    }
 }

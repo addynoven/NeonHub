@@ -13,8 +13,10 @@ data class BecauseCandidate<T>(
     val item: T,
     val title: String,
     val kind: RelatedKind,
-    /** The service and its id for this title, when it came from one. The same id is the same work. */
-    val id: String? = null,
+    /** The names services know this title by, each "service:id". A shared one means the same work. */
+    val ids: Set<String> = emptySet(),
+    /** A manga and an anime of one name are two works. */
+    val isAnime: Boolean = false,
 )
 
 data class BecauseItem<T>(val item: T, val label: BecauseLabel?)
@@ -38,10 +40,12 @@ object BecauseMix {
         isDone: (BecauseCandidate<T>) -> Boolean,
         isExcluded: (BecauseCandidate<T>) -> Boolean,
         limit: Int,
+        entryIsAnime: Boolean = false,
+        entryIds: Set<String> = emptySet(),
     ): List<BecauseItem<T>> {
         // Every name and id the entry itself goes by
         val seen = candidates.filter { it.kind == RelatedKind.CURRENT }.flatMapTo(HashSet()) { keys(it) }
-        seen.add(TitleMatcher.normalize(entryTitle))
+        seen.addAll(keys(entryIsAnime, entryTitle, entryIds))
         val usable = candidates.filter { candidate ->
             candidate.kind != RelatedKind.CURRENT && keys(candidate).none { it in seen }
         }
@@ -64,7 +68,11 @@ object BecauseMix {
     }
 
     private fun keys(candidate: BecauseCandidate<*>): List<String> =
-        listOfNotNull(TitleMatcher.normalize(candidate.title), candidate.id)
+        keys(candidate.isAnime, candidate.title, candidate.ids)
+
+    /** Every key one work goes by, for comparing across rows. */
+    fun keys(isAnime: Boolean, title: String, ids: Set<String>): List<String> =
+        listOf("$isAnime ${TitleMatcher.normalize(title)}") + ids.map { "$isAnime id $it" }
 
     private const val TIER_SEQUEL = 0
     private const val TIER_SIDE = 1

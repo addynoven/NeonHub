@@ -43,10 +43,23 @@ SELECT
     CAST(L.lastReadAt AS INTEGER) AS lastRead,
     CASE WHEN EXISTS (SELECT 1 FROM chapter C1 WHERE C1.manga_id = M.id)
         AND NOT EXISTS (SELECT 1 FROM chapter C2 WHERE C2.manga_id = M.id AND C2.user_read = 0)
-        THEN 1 ELSE 0 END AS completed
+        THEN 1 ELSE 0 END AS completed,
+    CASE WHEN EXISTS (SELECT 1 FROM chapter C3 WHERE C3.manga_id = M.id AND C3.user_read = 1)
+        THEN 1 ELSE 0 END AS started,
+    CASE WHEN EXISTS (SELECT 1 FROM manga_related_titles R WHERE R.manga_id = M.id)
+        OR EXISTS (SELECT 1 FROM manga_source_suggestions S WHERE S.manga_id = M.id)
+        THEN 1 ELSE 0 END AS hasRelated
 FROM manga M
 LEFT JOIN (
     SELECT manga_id AS mangaId, max(read_at) AS lastReadAt
     FROM history
     GROUP BY manga_id
 ) AS L ON L.mangaId = M.id;
+
+-- What the trackers say about a title: their id for it, the score and when it was finished
+trackedIds:
+SELECT manga_id, tracker_id, remote_id, score, finish_date FROM manga_track;
+
+-- The ids the related titles services gave a title
+serviceIds:
+SELECT manga_id, provider_id, external_id FROM manga_related_ids WHERE external_id IS NOT NULL;

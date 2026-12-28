@@ -32,7 +32,8 @@ enum class HomeRowType {
  *
  * @property source the extension the row searches, 0 for rows that are not of one extension.
  * @property savedSearch the saved search of a [HomeRowType.SEARCH] row.
- * @property person the author or artist of an author row, or the tag of a [HomeRowType.TAG] entry.
+ * @property person the author or artist of an author row, the tag of a [HomeRowType.TAG] entry, or the url of the
+ * title one "because you read" row is about.
  * @property position where the user put it; `null` keeps the default place.
  */
 data class HomeRowSpec(
@@ -53,7 +54,7 @@ object HomeRowKeys {
         when (type) {
             HomeRowType.CONTINUE -> CONTINUE
 
-            HomeRowType.BECAUSE -> BECAUSE
+            HomeRowType.BECAUSE -> if (person == null) BECAUSE else "$BECAUSE:$source:$person"
 
             HomeRowType.POPULAR -> "popular:$source"
 
@@ -97,6 +98,22 @@ object HomeRowOrder {
         HomeRowType.BECAUSE -> -1
         HomeRowType.AUTHOR -> Long.MAX_VALUE
         else -> 0
+    }
+
+    /**
+     * Puts [extras] further down the page: the next one after each row that follows [anchor], so rows of one kind are
+     * not all in a heap. What is left over goes to the end.
+     */
+    fun <T> spread(rows: List<T>, anchor: (T) -> Boolean, extras: List<T>): List<T> {
+        val start = rows.indexOfFirst(anchor)
+        if (start < 0) return rows
+        val waiting = ArrayDeque(extras)
+        val spread = rows.take(start + 1).toMutableList()
+        rows.drop(start + 1).forEach { row ->
+            spread += row
+            waiting.removeFirstOrNull()?.let(spread::add)
+        }
+        return spread + waiting
     }
 
     /** [rows] in the order the user left them, with the positions to store. */

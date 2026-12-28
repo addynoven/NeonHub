@@ -15,6 +15,8 @@ data class HomeCard(
     val source: Long? = null,
     val url: String? = null,
     val label: BecauseLabel? = null,
+    /** The names services know it by, to tell that two covers are one work. */
+    val ids: Set<String> = emptySet(),
 ) {
     val cover: EntryCover
         get() = if (isAnime) {
@@ -47,6 +49,8 @@ data class HomeRow(
     /** The title a "because you read" row is about. */
     val becauseTitle: String = "",
     val becauseIsAnime: Boolean = false,
+    /** The first "because you read" row: two lines of three. */
+    val grid: Boolean = false,
     /** `null` until an extension row has been asked for the first time. */
     val cards: List<HomeCard>? = emptyList(),
 )

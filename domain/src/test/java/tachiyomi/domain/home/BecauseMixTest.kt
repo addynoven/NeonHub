@@ -61,10 +61,10 @@ class BecauseMixTest {
         val found = BecauseMix.mix(
             "Watched Show",
             listOf(
-                BecauseCandidate("here", "Its Other Name", RelatedKind.CURRENT, "anilist:1"),
+                BecauseCandidate("here", "Its Other Name", RelatedKind.CURRENT, setOf("anilist:1")),
                 BecauseCandidate("same name", "Its Other Name", RelatedKind.SIDE_STORY),
-                BecauseCandidate("same id", "Short Name", RelatedKind.RECOMMENDATION, "anilist:1"),
-                BecauseCandidate("other", "The Movie", RelatedKind.SIDE_STORY, "anilist:2"),
+                BecauseCandidate("same id", "Short Name", RelatedKind.RECOMMENDATION, setOf("anilist:1")),
+                BecauseCandidate("other", "The Movie", RelatedKind.SIDE_STORY, setOf("anilist:2")),
             ),
             { false },
             { false },
@@ -79,8 +79,8 @@ class BecauseMixTest {
         val found = BecauseMix.mix(
             "Show",
             listOf(
-                BecauseCandidate("recommended", "Another name", RelatedKind.RECOMMENDATION, "anilist:3"),
-                BecauseCandidate("sequel", "Show 2", RelatedKind.SEQUEL, "anilist:3"),
+                BecauseCandidate("recommended", "Another name", RelatedKind.RECOMMENDATION, setOf("anilist:3")),
+                BecauseCandidate("sequel", "Show 2", RelatedKind.SEQUEL, setOf("anilist:3")),
             ),
             { false },
             { false },
