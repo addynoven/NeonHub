@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -38,6 +37,7 @@ import eu.kanade.domain.history.HistoryMedia
 import eu.kanade.domain.history.HistoryProgressState
 import eu.kanade.domain.history.HistoryRow
 import eu.kanade.domain.history.progressState
+import eu.kanade.presentation.entries.components.rememberHistoryCoverScale
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistorySelectionState
 import eu.kanade.presentation.history.components.HistorySelectedMark
@@ -150,10 +150,14 @@ internal fun CompactStatus(
 private fun CompactCover(entry: HistoryEntry, selected: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Box(modifier = Modifier.clip(CoverShape).then(modifier), contentAlignment = Alignment.Center) {
+        // KMK -->
+        val coverScale = rememberHistoryCoverScale(entry.coverData)
+        // KMK <--
         AsyncImage(
             model = entry.coverData,
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            contentScale = coverScale.contentScale,
+            onSuccess = coverScale::onCoverLoaded,
             modifier = Modifier.size(width = CoverWidth, height = 70.dp).background(colors.surfaceContainerHighest),
         )
         if (selected) HistorySelectedMark()

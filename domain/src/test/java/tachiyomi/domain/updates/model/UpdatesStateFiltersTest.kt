@@ -1,0 +1,39 @@
+package tachiyomi.domain.updates.model
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.TriState
+
+class UpdatesStateFiltersTest {
+
+    @Test
+    fun `no filter lets everything through`() {
+        val filters = UpdatesStateFilters()
+
+        assertTrue(filters.matches(seen = true, hasProgress = true, isDownloaded = false))
+        assertEquals(0, filters.activeCount)
+    }
+
+    @Test
+    fun `filters combine`() {
+        val filters = UpdatesStateFilters(downloaded = TriState.ENABLED_IS, unread = TriState.ENABLED_IS)
+
+        assertTrue(filters.matches(seen = false, hasProgress = false, isDownloaded = true))
+        assertFalse(filters.matches(seen = true, hasProgress = false, isDownloaded = true))
+        assertFalse(filters.matches(seen = false, hasProgress = false, isDownloaded = false))
+        assertEquals(2, filters.activeCount)
+    }
+
+    @Test
+    fun `a finished item is neither started nor not started`() {
+        val started = UpdatesStateFilters(started = TriState.ENABLED_IS)
+        val notStarted = UpdatesStateFilters(started = TriState.ENABLED_NOT)
+
+        assertTrue(started.matches(seen = false, hasProgress = true, isDownloaded = false))
+        assertTrue(notStarted.matches(seen = false, hasProgress = false, isDownloaded = false))
+        assertFalse(started.matches(seen = true, hasProgress = true, isDownloaded = false))
+        assertFalse(notStarted.matches(seen = true, hasProgress = false, isDownloaded = false))
+    }
+}

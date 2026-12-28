@@ -1398,4 +1398,5 @@
     <string name="put_merge_in_overflow_summary">Put the merge button in the overflow menu instead of on the entry page</string>
     <string name="az_recommends">See Recommendations</string>
     <string name="action_merge_button">Merge</string>
+    <string name="action_panorama_cover">Panorama cover</string>
 </resources>

@@ -9,9 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.entries.components.rememberHistoryCoverScale
 
 private val DefaultPosterShape = RoundedCornerShape(12.dp)
 
@@ -24,10 +24,14 @@ fun HistoryPoster(
     onClick: (() -> Unit)? = null,
     shape: Shape = DefaultPosterShape,
 ) {
+    // KMK -->
+    val coverScale = rememberHistoryCoverScale(cover)
+    // KMK <--
     AsyncImage(
         model = cover,
         contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
+        contentScale = coverScale.contentScale,
+        onSuccess = coverScale::onCoverLoaded,
         modifier = modifier
             .shadow(6.dp, shape)
             .clip(shape)

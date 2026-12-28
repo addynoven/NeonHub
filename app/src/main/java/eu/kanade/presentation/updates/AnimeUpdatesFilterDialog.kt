@@ -31,6 +31,13 @@ fun AnimeUpdatesFilterDialog(
         tabTitles = listOf(stringResource(TLMR.strings.updates_more_filters)),
     ) {
         Column(modifier = Modifier.padding(vertical = TabbedDialogPaddings.Vertical)) {
+            // KMK -->
+            UpdatesStateFilterItems(
+                downloaded = preferences.animeFilterDownloaded,
+                unread = preferences.animeFilterUnread,
+                started = preferences.animeFilterStarted,
+            )
+            // KMK <--
             TriStateItem(
                 label = stringResource(MR.strings.action_filter_bookmarked),
                 state = bookmarked,
@@ -41,6 +48,9 @@ fun AnimeUpdatesFilterDialog(
                 state = fillermarked,
                 onClick = { preferences.animeFilterFillermarked.getAndSet { it.next() } },
             )
+            // KMK -->
+            UpdatesPanoramaCoverItem(preferences.usePanoramaCover)
+            // KMK <--
         }
     }
 }

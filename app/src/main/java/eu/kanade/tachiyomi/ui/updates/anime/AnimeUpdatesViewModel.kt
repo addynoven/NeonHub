@@ -67,6 +67,7 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.updates.anime.interactor.GetAnimeUpdates
 import tachiyomi.domain.updates.anime.model.AnimeUpdatesWithRelations
 import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.UpdatesStateFilters
 import tachiyomi.domain.updates.model.matchesMarkFilters
 import tachiyomi.domain.updates.model.toBooleanOrNull
 import tachiyomi.domain.updates.service.UpdatesPreferences
@@ -154,27 +155,55 @@ class AnimeUpdatesViewModel(
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
 
+    // KMK -->
+    private val stateFilters = combine(
+        updatesPreferences.animeFilterDownloaded.changes(),
+        updatesPreferences.animeFilterUnread.changes(),
+        updatesPreferences.animeFilterStarted.changes(),
+        ::UpdatesStateFilters,
+    )
+    // KMK <--
+
     private val updateItems = combine(
         combine(
             updatesPreferences.animeQuickFilter.changes(),
             updatesPreferences.animeFilterBookmarked.changes(),
             updatesPreferences.animeFilterFillermarked.changes(),
-            ::Triple,
+            stateFilters,
+            ::QueryFilters,
         )
             .distinctUntilChanged()
-            .flatMapLatest { (quickFilter, bookmarkFilter, fillermarkFilter) ->
+            .flatMapLatest { (quickFilter, bookmarkFilter, fillermarkFilter, filters) ->
                 getUpdates.subscribe(
                     Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()),
-                    seen = if (quickFilter == UpdatesQuickFilter.UNSEEN) false else null,
-                    started = if (quickFilter == UpdatesQuickFilter.STARTED) true else null,
+                    seen = if (quickFilter == UpdatesQuickFilter.UNSEEN) {
+                        false
+                    } else {
+                        filters.unread.toBooleanOrNull()?.not()
+                    },
+                    // The anime query only knows how to ask for started episodes
+                    started = if (
+                        quickFilter == UpdatesQuickFilter.STARTED || filters.started == TriState.ENABLED_IS
+                    ) {
+                        true
+                    } else {
+                        null
+                    },
                     bookmarked = bookmarkFilter.toBooleanOrNull(),
                     fillermarked = fillermarkFilter.toBooleanOrNull(),
                 ).distinctUntilChanged()
+                    .map { updates -> filters to updates }
             },
         downloadCache.changes,
         downloadManager.queueState,
-    ) { updates, _, _ ->
-        updates.toUpdateItems()
+    ) { (filters, updates), _, _ ->
+        updates.toUpdateItems().filter {
+            filters.matches(
+                seen = it.update.seen,
+                hasProgress = it.update.lastSecondSeen > 0L,
+                isDownloaded = it.downloadStateProvider() == AnimeDownload.State.DOWNLOADED,
+            )
+        }
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
@@ -189,14 +218,17 @@ class AnimeUpdatesViewModel(
             updatesPreferences.animeFilterBookmarked.changes(),
             updatesPreferences.animeFilterFillermarked.changes(),
             newCount,
+            stateFilters,
             ::MarkFilters,
         ),
-    ) { items, selectedIds, downloads, dialog, (quickFilter, bookmarkFilter, fillermarkFilter, newCount) ->
+    ) { items, selectedIds, downloads, dialog, markFilters ->
+        val (quickFilter, bookmarkFilter, fillermarkFilter, newCount) = markFilters
         State(
             isLoading = items == null,
             quickFilter = quickFilter,
             newCount = newCount,
-            activeFilterCount = listOf(bookmarkFilter, fillermarkFilter).count { it != TriState.DISABLED },
+            activeFilterCount = listOf(bookmarkFilter, fillermarkFilter).count { it != TriState.DISABLED } +
+                markFilters.stateFilters.activeCount,
             items = items.orEmpty().map { item ->
                 val downloadState = downloads[item.update.episodeId]
                 item.copy(
@@ -519,11 +551,19 @@ class AnimeUpdatesViewModel(
         libraryPreferences.newAnimeUpdatesCount.set(0)
     }
 
+    private data class QueryFilters(
+        val quickFilter: UpdatesQuickFilter,
+        val bookmarked: TriState,
+        val fillermarked: TriState,
+        val stateFilters: UpdatesStateFilters,
+    )
+
     private data class MarkFilters(
         val quickFilter: UpdatesQuickFilter,
         val bookmarked: TriState,
         val fillermarked: TriState,
         val newCount: Int,
+        val stateFilters: UpdatesStateFilters,
     )
 
     @Immutable

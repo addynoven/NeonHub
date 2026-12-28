@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
 import mihon.app.di.appGraph
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.presentation.core.util.collectAsState
 
 // KMK -->
@@ -40,5 +43,38 @@ fun rememberPanoramaCoverFlow(data: Any?): PanoramaCoverFlowState {
     val preference = remember(context) { context.appGraph.uiPreferences.usePanoramaCoverFlow }
     val enabled by preference.collectAsState()
     return remember(data, enabled) { PanoramaCoverFlowState(enabled) }
+}
+
+/** Shows a wide cover whole, instead of cropping it, inside a card that keeps its size. */
+class PanoramaCoverScale(private val enabled: Boolean) {
+    private var isWide by mutableStateOf(false)
+
+    val contentScale: ContentScale
+        get() = if (enabled && isWide) ContentScale.Fit else ContentScale.Crop
+
+    fun onCoverLoaded(state: AsyncImagePainter.State.Success) {
+        isWide = isPanoramaCover(state.result.image.width, state.result.image.height)
+    }
+}
+
+/** For the covers of the Updates screens. */
+@Composable
+fun rememberUpdatesCoverScale(data: Any?): PanoramaCoverScale {
+    val context = LocalContext.current
+    return rememberPanoramaCoverScale(data, remember(context) { context.appGraph.updatesPreferences.usePanoramaCover })
+}
+
+/** For the covers of the History screens. */
+@Composable
+fun rememberHistoryCoverScale(data: Any?): PanoramaCoverScale {
+    val context = LocalContext.current
+    val preference = remember(context) { context.appGraph.libraryPreferences.historyUsePanoramaCover }
+    return rememberPanoramaCoverScale(data, preference)
+}
+
+@Composable
+private fun rememberPanoramaCoverScale(data: Any?, preference: Preference<Boolean>): PanoramaCoverScale {
+    val enabled by preference.collectAsState()
+    return remember(data, enabled) { PanoramaCoverScale(enabled) }
 }
 // KMK <--

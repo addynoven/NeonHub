@@ -63,6 +63,7 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
 import tachiyomi.domain.updates.manga.model.MangaUpdatesWithRelations
 import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.UpdatesStateFilters
 import tachiyomi.domain.updates.model.toBooleanOrNull
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import java.util.Locale
@@ -145,28 +146,43 @@ class MangaUpdatesViewModel(
                 prefs.filterBookmarked != TriState.DISABLED,
                 prefs.filterExcludedScanlators,
                 prefs.filterIncludedCategories.isNotEmpty() || prefs.filterExcludedCategories.isNotEmpty(),
-            ).count { it }
+            ).count { it } + prefs.stateFilters.activeCount
         }
         .distinctUntilChanged()
 
     private val updateItems = combine(
         getUpdatesItemPreferenceFlow()
             .distinctUntilChanged()
-            .flatMapLatest {
+            .flatMapLatest { prefs ->
                 getUpdates.subscribe(
                     threeMonthsAgo(),
-                    unread = if (it.quickFilter == UpdatesQuickFilter.UNSEEN) true else null,
-                    started = if (it.quickFilter == UpdatesQuickFilter.STARTED) true else null,
-                    bookmarked = it.filterBookmarked.toBooleanOrNull(),
-                    hideExcludedScanlators = it.filterExcludedScanlators,
-                    includedCategories = it.filterIncludedCategories,
-                    excludedCategories = it.filterExcludedCategories,
+                    unread = if (prefs.quickFilter == UpdatesQuickFilter.UNSEEN) {
+                        true
+                    } else {
+                        prefs.stateFilters.unread.toBooleanOrNull()
+                    },
+                    started = if (prefs.quickFilter == UpdatesQuickFilter.STARTED) {
+                        true
+                    } else {
+                        prefs.stateFilters.started.toBooleanOrNull()
+                    },
+                    bookmarked = prefs.filterBookmarked.toBooleanOrNull(),
+                    hideExcludedScanlators = prefs.filterExcludedScanlators,
+                    includedCategories = prefs.filterIncludedCategories,
+                    excludedCategories = prefs.filterExcludedCategories,
                 ).distinctUntilChanged()
+                    .map { updates -> prefs.stateFilters to updates }
             },
         downloadCache.changes,
         downloadManager.queueState,
-    ) { updates, _, _ ->
-        updates.toUpdateItems()
+    ) { (stateFilters, updates), _, _ ->
+        updates.toUpdateItems().filter {
+            stateFilters.matches(
+                seen = it.update.read,
+                hasProgress = it.update.lastPageRead > 0L,
+                isDownloaded = it.downloadStateProvider() == MangaDownload.State.DOWNLOADED,
+            )
+        }
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
@@ -469,6 +485,12 @@ class MangaUpdatesViewModel(
             updatesPreferences.filterIncludedCategories.changes(),
             updatesPreferences.filterExcludedCategories.changes(),
             updatesPreferences.mangaQuickFilter.changes(),
+            combine(
+                updatesPreferences.filterDownloaded.changes(),
+                updatesPreferences.filterUnread.changes(),
+                updatesPreferences.filterStarted.changes(),
+                ::UpdatesStateFilters,
+            ),
         ) {
             @Suppress("UNCHECKED_CAST")
             ItemPreferences(
@@ -477,6 +499,7 @@ class MangaUpdatesViewModel(
                 filterIncludedCategories = it[2] as List<Long>,
                 filterExcludedCategories = it[3] as List<Long>,
                 quickFilter = it[4] as UpdatesQuickFilter,
+                stateFilters = it[5] as UpdatesStateFilters,
             )
         }
     }
@@ -492,6 +515,7 @@ class MangaUpdatesViewModel(
         val filterIncludedCategories: List<Long>,
         val filterExcludedCategories: List<Long>,
         val quickFilter: UpdatesQuickFilter,
+        val stateFilters: UpdatesStateFilters,
     )
 
     @Immutable

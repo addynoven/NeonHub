@@ -16,6 +16,29 @@ class UpdatesPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
+    // KMK -->
+    val filterDownloaded: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_downloaded", TriState.DISABLED)
+
+    val filterUnread: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_unread", TriState.DISABLED)
+
+    val filterStarted: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_started", TriState.DISABLED)
+
+    val animeFilterDownloaded: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_anime_downloaded", TriState.DISABLED)
+
+    val animeFilterUnread: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_anime_unread", TriState.DISABLED)
+
+    val animeFilterStarted: Preference<TriState> =
+        preferenceStore.getEnum("pref_filter_updates_anime_started", TriState.DISABLED)
+
+    val usePanoramaCover: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_updates_history_screen_use_panorama_cover", false)
+    // KMK <--
+
     val filterBookmarked: Preference<TriState> = preferenceStore.getEnum(
         "pref_filter_updates_bookmarked",
         TriState.DISABLED,
