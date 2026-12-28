@@ -14,4 +14,12 @@ data class SyncSettings(
     val appSettings: Boolean = true,
     val sourceSettings: Boolean = true,
     val privateSettings: Boolean = false,
+    val extensionStores: Boolean = true,
+    val customButton: Boolean = true,
+    val savedSearchesFeeds: Boolean = true,
+    // SY -->
+    val customInfo: Boolean = true,
+    // Off by default: entries that aren't in the library were never uploaded before
+    val readEntries: Boolean = false,
+    // SY <--
 )

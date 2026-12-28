@@ -1393,4 +1393,5 @@
     <string name="pref_auto_sync_progress_from_trackers">Auto sync progress from all trackers</string>
     <string name="pref_tracker_resolve_using_source_metadata">Select entries using source metadata</string>
     <string name="pref_tracker_resolve_using_source_metadata_summary">Automatically selects the matching title if the source provides links to trackers. Currently supported by MangaDex</string>
+    <string name="custom_entry_info">Custom entry info</string>
 </resources>

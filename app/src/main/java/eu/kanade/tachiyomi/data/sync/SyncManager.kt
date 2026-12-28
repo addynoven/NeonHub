@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.data.sync
 
-import eu.kanade.tachiyomi.data.backup.MergeBackup
-import eu.kanade.tachiyomi.data.sync.service.hasExtrasMissingFrom
 import android.content.Context
 import android.net.Uri
 import dataanime.Episodes
@@ -9,6 +7,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.backup.MergeBackup
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -24,6 +23,7 @@ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
 import eu.kanade.tachiyomi.data.sync.service.WebDavSyncService
+import eu.kanade.tachiyomi.data.sync.service.hasExtrasMissingFrom
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -37,7 +37,9 @@ import tachiyomi.data.handlers.manga.MangaDatabaseHandler
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
 import tachiyomi.domain.category.manga.interactor.GetMangaCategories
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.entries.anime.repository.AnimeRepository
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.entries.manga.repository.MangaRepository
 import java.io.File
 import java.io.IOException
 import java.util.Date
@@ -67,6 +69,8 @@ class SyncManager(
     private val json: Json,
     private val protoBuf: ProtoBuf,
     private val mergeBackup: MergeBackup,
+    private val mangaRepository: MangaRepository,
+    private val animeRepository: AnimeRepository,
 ) {
     private val backupCreator: BackupCreator = backupCreatorFactory.create(isAutoBackup = false)
 
@@ -97,8 +101,13 @@ class SyncManager(
         }
 
         val syncOptions = syncPreferences.getSyncSettings()
-        val databaseManga = (getAllMangaThatNeedsSync() + mergeBackup.mergedManga()).distinctBy { it.id }
-        val databaseAnime = (getAllAnimeThatNeedsSync() + mergeBackup.mergedAnime()).distinctBy { it.id }
+        // SY -->
+        val readManga = if (syncOptions.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
+        val watchedAnime = if (syncOptions.readEntries) animeRepository.getWatchedAnimeNotInLibrary() else emptyList()
+        // SY <--
+        val databaseManga = (getAllMangaThatNeedsSync() + readManga + mergeBackup.mergedManga()).distinctBy { it.id }
+        val databaseAnime =
+            (getAllAnimeThatNeedsSync() + watchedAnime + mergeBackup.mergedAnime()).distinctBy { it.id }
 
         val backupOptions = BackupOptions(
             libraryEntries = syncOptions.libraryEntries,
@@ -109,6 +118,11 @@ class SyncManager(
             appSettings = syncOptions.appSettings,
             sourceSettings = syncOptions.sourceSettings,
             privateSettings = syncOptions.privateSettings,
+            extensionStores = syncOptions.extensionStores,
+            customButton = syncOptions.customButton,
+            savedSearchesFeeds = syncOptions.savedSearchesFeeds,
+            customInfo = syncOptions.customInfo,
+            readEntries = syncOptions.readEntries,
         )
 
         logcat(LogPriority.DEBUG) { "Begin create backup" }
@@ -402,7 +416,7 @@ class SyncManager(
         val elapsedTimeMillis = measureTimeMillis {
             val databaseManga = getAllMangaFromDB()
             val localMangaMap = databaseManga.associateBy {
-                Triple(it.source, it.url, it.title)
+                Triple(it.source, it.url, it.ogTitle)
             }
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
@@ -449,7 +463,7 @@ class SyncManager(
         val elapsedTimeMillis = measureTimeMillis {
             val databaseAnime = getAllAnimeFromDB()
             val localAnimeMap = databaseAnime.associateBy {
-                Triple(it.source, it.url, it.title)
+                Triple(it.source, it.url, it.ogTitle)
             }
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
@@ -494,9 +508,9 @@ class SyncManager(
     private suspend fun mangaUpdateNonFavorites(nonFavorites: List<BackupManga>) {
         val localMangaList = getAllMangaFromDB()
 
-        val localMangaMap = localMangaList.associateBy { Triple(it.source, it.url, it.title) }
+        val localMangaMap = localMangaList.associateBy { Triple(it.source, it.url, it.ogTitle) }
 
-        nonFavorites.forEach { nonFavorite ->
+        nonFavorites.filter { it.favoriteModifiedAt != null }.forEach { nonFavorite ->
             val key = Triple(nonFavorite.source, nonFavorite.url, nonFavorite.title)
             localMangaMap[key]?.let { localManga ->
                 if (localManga.favorite != nonFavorite.favorite) {
@@ -522,9 +536,9 @@ class SyncManager(
     private suspend fun animeUpdateNonFavorites(nonFavorites: List<BackupAnime>) {
         val localAnimeList = getAllAnimeFromDB()
 
-        val localAnimeMap = localAnimeList.associateBy { Triple(it.source, it.url, it.title) }
+        val localAnimeMap = localAnimeList.associateBy { Triple(it.source, it.url, it.ogTitle) }
 
-        nonFavorites.forEach { nonFavorite ->
+        nonFavorites.filter { it.favoriteModifiedAt != null }.forEach { nonFavorite ->
             val key = Triple(nonFavorite.source, nonFavorite.url, nonFavorite.title)
             localAnimeMap[key]?.let { localAnime ->
                 if (localAnime.favorite != nonFavorite.favorite) {

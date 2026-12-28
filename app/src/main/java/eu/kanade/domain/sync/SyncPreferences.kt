@@ -73,6 +73,11 @@ class SyncPreferences(
             appSettings = preferenceStore.getBoolean("appSettings", true).get(),
             sourceSettings = preferenceStore.getBoolean("sourceSettings", true).get(),
             privateSettings = preferenceStore.getBoolean("privateSettings", true).get(),
+            extensionStores = preferenceStore.getBoolean("sync_extension_stores", true).get(),
+            customButton = preferenceStore.getBoolean("sync_custom_buttons", true).get(),
+            savedSearchesFeeds = preferenceStore.getBoolean("sync_saved_searches_feeds", true).get(),
+            customInfo = preferenceStore.getBoolean("sync_custom_info", true).get(),
+            readEntries = preferenceStore.getBoolean("sync_read_entries", false).get(),
         )
     }
 
@@ -85,10 +90,16 @@ class SyncPreferences(
         preferenceStore.getBoolean("episodes", true).set(syncSettings.episodes)
         preferenceStore.getBoolean("tracking", true).set(syncSettings.tracking)
         preferenceStore.getBoolean("anime_tracking", true).set(syncSettings.animeTracking)
+        preferenceStore.getBoolean("history", true).set(syncSettings.history)
         preferenceStore.getBoolean("anime_history", true).set(syncSettings.history)
         preferenceStore.getBoolean("appSettings", true).set(syncSettings.appSettings)
         preferenceStore.getBoolean("sourceSettings", true).set(syncSettings.sourceSettings)
         preferenceStore.getBoolean("privateSettings", true).set(syncSettings.privateSettings)
+        preferenceStore.getBoolean("sync_extension_stores", true).set(syncSettings.extensionStores)
+        preferenceStore.getBoolean("sync_custom_buttons", true).set(syncSettings.customButton)
+        preferenceStore.getBoolean("sync_saved_searches_feeds", true).set(syncSettings.savedSearchesFeeds)
+        preferenceStore.getBoolean("sync_custom_info", true).set(syncSettings.customInfo)
+        preferenceStore.getBoolean("sync_read_entries", false).set(syncSettings.readEntries)
     }
 
     fun getSyncTriggerOptions(): SyncTriggerOptions {
