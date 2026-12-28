@@ -423,6 +423,12 @@ private fun MangaDetailContent(
         onEditNotesClicked = {
             navigator.push(MangaNotesRoute(mangaId = successState.manga.id))
         },
+        onGalleryInfoClicked = {
+            navigator.push(mihon.core.navigation.EhGalleryRoute(successState.manga.id))
+        }.takeIf {
+            successState.source is exh.source.EHentaiSource &&
+                context.appGraph.exhPreferences.galleryTools().get()
+        },
         // KMK -->
         onRelatedMangasScreenClick = showRelatedMangasScreen,
         onRelatedMangaClick = { relatedManga ->

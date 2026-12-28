@@ -406,6 +406,12 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<LockTimesRoute> {
         LockTimesScreen()
     }
+    entry<EhImportRoute> {
+        exh.gallery.EhImportScreen()
+    }
+    entry<EhGalleryRoute> { route ->
+        exh.gallery.EhGalleryScreen(route.mangaId)
+    }
     entry<SortTagsRoute> {
         SortTagsScreen()
     }

@@ -89,4 +89,6 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   app update install (AppUpdateInstaller.kt), fetch-on-add and download rescan options, hidden folders in the
   local source, smaller tap zones, tap scrolling by page, separate border cropping for long strip with gaps,
   reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
+  E-Hentai gallery tools (exh/gallery/) follow the features of exh/ui/batchadd, exh/favorites, exh/pagepreview
+  and exh/ui/metadata.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.

@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import tachiyomi.presentation.core.util.collectAsState
 import exh.ui.login.EhLoginActivity
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.Serializable
@@ -28,6 +30,8 @@ data object SettingsEhScreen : SearchableSettings {
         val context = LocalContext.current
         val exhPreferences = remember { context.appGraph.exhPreferences }
         var loggedIn by remember { mutableStateOf(exhPreferences.isLoggedIn()) }
+        val navigator = mihon.core.navigation.LocalNavigator.current
+        val galleryTools by exhPreferences.galleryTools().collectAsState()
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
@@ -80,6 +84,24 @@ data object SettingsEhScreen : SearchableSettings {
                 preference = exhPreferences.useHentaiAtHome(),
                 title = stringResource(TLMR.strings.pref_eh_use_hah),
                 subtitle = stringResource(TLMR.strings.pref_eh_use_hah_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = exhPreferences.galleryTools(),
+                title = stringResource(TLMR.strings.pref_eh_gallery_tools),
+                subtitle = stringResource(TLMR.strings.pref_eh_gallery_tools_summary),
+            ),
+            Preference.PreferenceItem.TextPreference(
+                title = stringResource(TLMR.strings.eh_add_galleries),
+                enabled = galleryTools,
+                onClick = { navigator.push(mihon.core.navigation.EhImportRoute) },
+            ),
+            Preference.PreferenceItem.TextPreference(
+                title = stringResource(TLMR.strings.pref_eh_watched_tags),
+                enabled = galleryTools && loggedIn,
+                onClick = {
+                    val site = if (exhPreferences.enableExhentai().get()) "exhentai" else "e-hentai"
+                    context.startActivity(WebViewActivity.newIntent(context, "https://$site.org/mytags"))
+                },
             ),
         )
     }
