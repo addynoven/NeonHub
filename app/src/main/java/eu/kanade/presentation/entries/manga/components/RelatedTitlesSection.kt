@@ -3,10 +3,10 @@ package eu.kanade.presentation.entries.manga.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.entries.components.RelatedTitlesSectionContent
 import eu.kanade.presentation.entries.components.SuggestionsButton
 import eu.kanade.presentation.entries.components.SuggestionsPlacement
 import eu.kanade.presentation.entries.components.rememberSuggestionsPlacement
-import eu.kanade.presentation.entries.components.RelatedTitlesSectionContent
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.asMangaCover
 import tachiyomi.domain.related.model.RelatedMedia
