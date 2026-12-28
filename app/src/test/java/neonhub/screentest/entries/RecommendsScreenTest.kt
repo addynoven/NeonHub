@@ -61,13 +61,5 @@ class RecommendsScreenTest : ScreenTest() {
         showRecommendations(emptyList())
 
         compose.onNodeWithText(string(TLMR.strings.recommendations_empty)).assertIsDisplayed()
-        snapshot("recommendations/empty")
-    }
-
-    @Test
-    fun `recommendations loading`() {
-        showRecommendations(null)
-
-        snapshot("recommendations/loading")
     }
 }

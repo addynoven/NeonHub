@@ -192,8 +192,12 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // The preview tests list their parameters once outside Robolectric, where android.jar is stubs
+            isReturnDefaultValues = true
             all {
                 it.maxHeapSize = "2g"
+                // Roborazzi: draw through the hardware renderer, which is closer to a phone
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A changed picture alone must run the tests again, not reuse the last result
                 it.inputs.files(layout.projectDirectory.dir("src/test/screenshots").asFileTree)
                     .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -378,6 +382,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.previewScanner)
+    testImplementation(libs.composablePreviewScanner)
     testRuntimeOnly(libs.junit.vintage.engine)
     // An in-memory database on the JVM, for tests of what is stored
     testImplementation(libs.sqldelight.sqliteDriver)
@@ -479,10 +485,20 @@ apollo {
     }
 }
 
+@OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
 roborazzi {
     outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
     compare {
         outputDir.set(layout.buildDirectory.dir("outputs/roborazzi"))
+    }
+    // A picture test for every @Preview of app and presentation-core, private ones too
+    generateComposePreviewRobolectricTests {
+        enable.set(true)
+        packages.set(listOf("eu.kanade", "tachiyomi.presentation", "mihon", "exh", "neonmanga"))
+        includePrivatePreviews.set(true)
+        testerQualifiedClassName.set("neonhub.screentest.previews.PreviewTester")
+        useScanOptionParametersInTester.set(true)
+        robolectricConfig.set(mapOf("sdk" to "[36]", "qualifiers" to "\"w411dp-h919dp-420dpi\""))
     }
 }
 

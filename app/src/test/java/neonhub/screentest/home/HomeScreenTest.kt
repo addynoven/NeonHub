@@ -60,11 +60,4 @@ class HomeScreenTest : ScreenTest() {
         compose.onNodeWithText(string(TLMR.strings.home_row_failed)).assertIsDisplayed()
         snapshot("home/loading-and-failed")
     }
-
-    @Test
-    fun `home before anything is known`() {
-        showHome(NeonHomeViewModel.State(content = null))
-
-        snapshot("home/loading")
-    }
 }

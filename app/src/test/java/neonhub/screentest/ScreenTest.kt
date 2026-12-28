@@ -46,12 +46,16 @@ import java.util.TimeZone
 import kotlin.time.Clock
 
 /** The same phone for every run: English, UTC, fake covers, no network, and an activity to draw into. */
-private class ScreenTestEnvironment : TestWatcher() {
+internal class ScreenTestEnvironment : TestWatcher() {
     private lateinit var locale: Locale
     private lateinit var zone: TimeZone
     private var proxies: ProxySelector? = null
 
-    override fun starting(description: Description) {
+    override fun starting(description: Description) = setUp()
+
+    override fun finished(description: Description) = tearDown()
+
+    fun setUp() {
         locale = Locale.getDefault()
         zone = TimeZone.getDefault()
         proxies = ProxySelector.getDefault()
@@ -71,7 +75,7 @@ private class ScreenTestEnvironment : TestWatcher() {
         FakeCovers.install(app)
     }
 
-    override fun finished(description: Description) {
+    fun tearDown() {
         unmockkObject(Clock.System)
         Locale.setDefault(locale)
         TimeZone.setDefault(zone)
