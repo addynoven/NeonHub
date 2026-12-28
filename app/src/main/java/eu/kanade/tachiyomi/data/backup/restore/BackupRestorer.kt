@@ -209,6 +209,8 @@ class BackupRestorer(
         // Only now are all the entries in the database
         if (options.libraryEntries) {
             mergeBackup.restore(backup.backupMergedEntries)
+            // The anime library can miss the restore's own change notification and stay empty until a restart
+            animeHandler.notifyLibraryChanged()
         }
     }
 
