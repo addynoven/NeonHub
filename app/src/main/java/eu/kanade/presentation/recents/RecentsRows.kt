@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.selectedBackground
 
 private val CoverWidth = 48.dp
 private val RowMinHeight = 80.dp
@@ -81,7 +83,7 @@ fun RecentsListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectedBackground(selected)
             .combinedClickable(onClick = onClick, onLongClick = longClick)
             .semantics { this.selected = selected }
             .heightIn(min = RowMinHeight)
@@ -138,7 +140,9 @@ fun RecentsListRow(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        .padding(top = 4.dp)
+                        .height(3.dp),
+                    gapSize = 0.dp,
                     drawStopIndicator = {},
                 )
             }
@@ -163,7 +167,7 @@ fun RecentsChildRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .selectedBackground(selected)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {

@@ -302,6 +302,7 @@ fun RecentsScreen(fixedSection: RecentsSection? = null, navigateUp: (() -> Unit)
         },
     )
 
+    BackHandler(enabled = query != null) { query = null }
     BackHandler(enabled = selectionMode) { selection = emptySet() }
 
     val title = stringResource(
