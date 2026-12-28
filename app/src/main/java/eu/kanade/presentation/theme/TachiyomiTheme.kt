@@ -36,6 +36,7 @@ import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import mihon.app.di.appGraph
+import neonmanga.feature.mascot.ProvideEmptyScreenMascot
 
 @Composable
 fun TachiyomiTheme(
@@ -76,7 +77,7 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
-        content = content,
+        content = { ProvideEmptyScreenMascot(content) },
     )
 }
 
