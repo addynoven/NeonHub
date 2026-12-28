@@ -26,11 +26,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.util.rememberResourceBitmapPainter
+import eu.kanade.tachiyomi.R
 import tachiyomi.domain.related.WatchOrder
 import tachiyomi.domain.related.model.RelatedKind
 import tachiyomi.domain.related.model.RelatedMedia
@@ -100,7 +103,17 @@ fun <L> RelatedTitlesSectionContent(
                         top = MaterialTheme.padding.small,
                     ),
                 )
-                ItemsRow(merged.adaptations, titleOf, coverOf, onRelatedClick, onRelatedLongClick, onRelatedMediaClick, onRelatedMediaLongClick)
+                ItemsRow(
+                    merged.adaptations,
+                    titleOf,
+                    coverOf,
+                    onRelatedClick,
+                    onRelatedLongClick,
+                    onRelatedMediaClick,
+                    onRelatedMediaLongClick,
+                    // The "Based on" heading already says it
+                    showCaptions = !onlySources,
+                )
             }
             if (merged.sideStories.isNotEmpty()) {
                 var expanded by rememberSaveable { mutableStateOf(false) }
@@ -177,6 +190,7 @@ private fun <L> ItemsRow(
     onRelatedLongClick: (L) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
+    showCaptions: Boolean = true,
 ) {
     LazyRow(
         contentPadding = PaddingValues(MaterialTheme.padding.small),
@@ -187,7 +201,7 @@ private fun <L> ItemsRow(
                 is WatchOrder.Item.Local -> RelatedCard(
                     cover = coverOf(item.entry),
                     title = titleOf(item.entry),
-                    caption = item.label,
+                    caption = item.label.takeIf { showCaptions },
                     highlighted = false,
                     onClick = { onRelatedClick(item.entry) },
                     onLongClick = { onRelatedLongClick(item.entry) },
@@ -197,7 +211,7 @@ private fun <L> ItemsRow(
                     RelatedCard(
                         cover = item.media.coverUrl,
                         title = item.media.title,
-                        caption = item.caption(),
+                        caption = if (showCaptions) item.caption() else null,
                         highlighted = isCurrent,
                         // The open entry is the one thing in the list there is nothing to open for.
                         onClick = if (isCurrent) null else ({ onRelatedMediaClick(item.media) }),
@@ -264,6 +278,9 @@ private fun RelatedCard(
                 model = cover,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                // A plain patch while loading, the broken cover art when there is no cover to load
+                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
+                error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
                 // KMK -->
                 onSuccess = { panoramaFlow.onCoverLoaded(it.result.image.width, it.result.image.height) },
                 // KMK <--

@@ -26,7 +26,7 @@
   <string name="action_edit_info">Edit info</string>
   <string name="special_services">Special Services</string>
   <string name="pref_category_connections">Connections</string>
-  <string name="pref_connections_summary">Discord, more to come..</string>
+  <string name="pref_connections_summary">Discord status</string>
   <string name="connections_info">Special Services that are unique to Neon Hub and enhance the way you use the app</string>
   <string name="connections_discord">Discord</string>
   <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and Neon Hub does not share it anywhere else</string>
@@ -82,7 +82,7 @@
   <string name="pref_center_margin_summary">Insert spacer to accommodate deadspace on foldable devices.</string>
   <string name="pref_custom_color">Custom Color Picker</string>
   <string name="custom_color_description">Pick a color for the custom Theme</string>
-  <string name="theme_custom">Custom Theme</string>
+  <string name="theme_custom">Custom theme</string>
   <string name="label_sync">Sync</string>
   <string name="label_triggers">Triggers</string>
   <string name="pref_backup_and_sync_summary">Manual &amp; automatic backups and sync</string>
