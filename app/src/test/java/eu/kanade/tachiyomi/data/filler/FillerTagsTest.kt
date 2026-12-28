@@ -26,4 +26,15 @@ class FillerTagsTest {
     fun `a page without episodes is empty`() {
         assertEquals(FillerTags.Page(0, emptySet()), FillerTags.parse("<html></html>"))
     }
+
+    @Test
+    fun `takes the MyAnimeList id of the matching title only`() {
+        val response = """{"data":{"Page":{"media":[
+            {"idMal":2472,"title":{"romaji":"Naruto Shippuuden Movie"},"synonyms":[]},
+            {"idMal":1735,"title":{"romaji":"NARUTO: Shippuuden","english":"Naruto: Shippuden"}}
+        ]}}}"""
+
+        assertEquals(1735, FillerTags.matchMalId(response, listOf("Naruto Shippuden")))
+        assertEquals(null, FillerTags.matchMalId(response, listOf("Bleach")))
+    }
 }

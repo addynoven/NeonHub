@@ -72,5 +72,5 @@ App icon choice and reader zoom/seekbar options
 
 Shushi (https://github.com/AldrosOH/Shushi), GNU GPL version 3
   Filler tags (eu/kanade/tachiyomi/data/filler/FillerTags.kt): reading MyAnimeList's episode pages and their
-  filler badges is adapted from getEpisodeFillerFlags in AnilistDiscoveryRepository.kt. This file is GPL-3.0 code
-  taken from others, so the additional permission above does not cover it.
+  filler badges is adapted from getEpisodeFillerFlags in AnilistDiscoveryRepository.kt. This
+  file is GPL-3.0 code taken from others, so the additional permission above does not cover it.

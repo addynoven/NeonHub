@@ -7,22 +7,33 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.related.RelatedProviderSetup
+import eu.kanade.tachiyomi.data.related.AnilistRelatedProvider
 import eu.kanade.tachiyomi.data.related.JikanRelatedProvider
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import okhttp3.CacheControl
 import okhttp3.Headers
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.jsoup.Jsoup
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
-import tachiyomi.domain.related.model.RelatedEntryType
-import tachiyomi.domain.related.model.RelatedQuery
+import tachiyomi.domain.related.TitleMatcher
 import tachiyomi.presentation.core.util.collectAsState
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -40,6 +51,13 @@ object FillerTags {
     private const val MAX_OFFSET = 1900
     private const val RETRY_AFTER_MS = 60_000L
 
+    private const val BY_ID_QUERY = "query(\$id:Int){Media(id:\$id,type:ANIME){idMal}}"
+    private const val SEARCH_QUERY = "query(\$search:String){Page(perPage:10){" +
+        "media(search:\$search,type:ANIME){idMal title{romaji english native} synonyms}}}"
+
+    private val AUDIO_SUFFIX = Regex("\\s*[\\[(](dub|sub|dubbed|subbed)[\\])]\\s*$", RegexOption.IGNORE_CASE)
+    private val json = Json { ignoreUnknownKeys = true }
+    private val scope = CoroutineScope(SupervisorJob())
     private val byAnime = mutableStateMapOf<Long, Set<Double>>()
 
     /** Anime id to the time it may be asked again. */
@@ -59,7 +77,7 @@ object FillerTags {
         val now = System.currentTimeMillis()
         if (now < (nextTry[anime.id] ?: 0L)) return
         nextTry[anime.id] = Long.MAX_VALUE
-        launchIO {
+        scope.launchIO {
             try {
                 val malId = findMalId(graph, anime)
                 if (malId != null) fetch(graph, malId) { byAnime[anime.id] = it }
@@ -71,20 +89,64 @@ object FillerTags {
         }
     }
 
-    /** The MyAnimeList tracker's id if the entry is tracked there, otherwise a strict title match through Jikan. */
+    /**
+     * The MyAnimeList tracker's id if the entry is tracked there. Otherwise AniList is asked, by the AniList
+     * tracker's id or by a strict title match, for the MyAnimeList id.
+     */
     private suspend fun findMalId(graph: AppGraph, anime: Anime): Int? {
         val tracked = RelatedProviderSetup.trackerIds(
             graph.getAnimeTracks.await(anime.id).map { it.trackerId to it.remoteId },
-        )[JikanRelatedProvider.ID]
-        if (tracked != null) return tracked.toIntOrNull()
-        val query = RelatedQuery(
-            entryId = anime.id,
-            type = RelatedEntryType.ANIME,
-            title = anime.title,
-            alternativeTitles = listOf(anime.ogTitle),
         )
-        return JikanRelatedProvider(graph.networkHelper, graph.sourcePreferences).resolve(query)?.toIntOrNull()
+        tracked[JikanRelatedProvider.ID]?.toIntOrNull()?.let { return it }
+
+        val anilistId = tracked[AnilistRelatedProvider.ID]?.toIntOrNull()
+        val titles = listOf(anime.title, anime.ogTitle).map { it.replace(AUDIO_SUFFIX, "") }.distinct()
+        val body = buildJsonObject {
+            put("query", if (anilistId != null) BY_ID_QUERY else SEARCH_QUERY)
+            putJsonObject("variables") {
+                if (anilistId != null) put("id", anilistId) else put("search", titles.first())
+            }
+        }.toString().toRequestBody("application/json".toMediaType())
+        val response = graph.networkHelper.client.newCall(POST("https://graphql.anilist.co", body = body))
+            .awaitSuccess()
+            .use { it.body.string() }
+        return matchMalId(response, titles.takeIf { anilistId == null })
     }
+
+    /** [titles] is `null` when AniList was asked by id, so its answer needs no matching. */
+    internal fun matchMalId(response: String, titles: List<String>?): Int? {
+        val data = json.decodeFromString<AnilistResponse>(response).data ?: return null
+        val media = data.media?.let(::listOf) ?: data.page?.media.orEmpty()
+        if (titles == null) return media.firstOrNull()?.idMal
+        val candidates = media.mapNotNull { item ->
+            val id = item.idMal ?: return@mapNotNull null
+            val names = listOfNotNull(item.title?.romaji, item.title?.english, item.title?.native)
+            TitleMatcher.Candidate(id, names + item.synonyms)
+        }
+        return TitleMatcher.bestMatch(titles, candidates)
+    }
+
+    @Serializable
+    private data class AnilistResponse(val data: AnilistData? = null)
+
+    @Serializable
+    private data class AnilistData(
+        @SerialName("Media") val media: AnilistMedia? = null,
+        @SerialName("Page") val page: AnilistPage? = null,
+    )
+
+    @Serializable
+    private data class AnilistPage(val media: List<AnilistMedia> = emptyList())
+
+    @Serializable
+    private data class AnilistMedia(
+        val idMal: Int? = null,
+        val title: AnilistTitle? = null,
+        val synonyms: List<String> = emptyList(),
+    )
+
+    @Serializable
+    private data class AnilistTitle(val romaji: String? = null, val english: String? = null, val native: String? = null)
 
     /** Publishes what is known after every page of 100 episodes. */
     private suspend fun fetch(graph: AppGraph, malId: Int, onPage: (Set<Double>) -> Unit) {
