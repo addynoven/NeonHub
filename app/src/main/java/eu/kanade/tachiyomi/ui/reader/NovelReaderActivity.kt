@@ -119,6 +119,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
@@ -168,6 +169,7 @@ import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -194,7 +196,7 @@ class NovelReaderActivity : BaseActivity() {
     }
 
     private enum class NovelTheme(
-        val label: String,
+        val label: StringResource,
         val background: Color,
         val text: Color,
         val barSurface: Color,
@@ -202,7 +204,7 @@ class NovelReaderActivity : BaseActivity() {
         val ttsHighlight: Color,
     ) {
         LIGHT(
-            label = "Light",
+            label = TLMR.strings.novel_reader_theme_light,
             background = Color(0xFFFAFAFA),
             text = Color(0xFF1A1A1A),
             barSurface = Color(0xFFF0F0F0),
@@ -210,7 +212,7 @@ class NovelReaderActivity : BaseActivity() {
             ttsHighlight = Color(0x223B82F6),
         ),
         PAPER(
-            label = "Paper",
+            label = TLMR.strings.novel_reader_theme_paper,
             background = Color(0xFFFBF8F1),
             text = Color(0xFF2B2620),
             barSurface = Color(0xFFF2ECE0),
@@ -218,7 +220,7 @@ class NovelReaderActivity : BaseActivity() {
             ttsHighlight = Color(0x24D97706),
         ),
         SEPIA(
-            label = "Sepia",
+            label = TLMR.strings.novel_reader_theme_sepia,
             background = Color(0xFFF4ECD8),
             text = Color(0xFF3E3121),
             barSurface = Color(0xFFE9DEC4),
@@ -226,7 +228,7 @@ class NovelReaderActivity : BaseActivity() {
             ttsHighlight = Color(0x28B45309),
         ),
         TWILIGHT(
-            label = "Twilight",
+            label = TLMR.strings.novel_reader_theme_twilight,
             background = Color(0xFF1E293B),
             text = Color(0xFFE2E8F0),
             barSurface = Color(0xFF0F172A),
@@ -234,7 +236,7 @@ class NovelReaderActivity : BaseActivity() {
             ttsHighlight = Color(0x3338BDF8),
         ),
         DARK(
-            label = "Dark",
+            label = TLMR.strings.novel_reader_theme_dark,
             background = Color(0xFF18181B),
             text = Color(0xFFE4E4E7),
             barSurface = Color(0xFF27272A),
@@ -242,7 +244,7 @@ class NovelReaderActivity : BaseActivity() {
             ttsHighlight = Color(0x3360A5FA),
         ),
         AMOLED(
-            label = "AMOLED",
+            label = TLMR.strings.novel_reader_theme_amoled,
             background = Color(0xFF000000),
             text = Color(0xFFD4D4D8),
             barSurface = Color(0xFF121212),
@@ -251,16 +253,16 @@ class NovelReaderActivity : BaseActivity() {
         ),
     }
 
-    private enum class NovelFont(val label: String, val family: FontFamily) {
-        SANS("Sans", FontFamily.SansSerif),
-        SERIF("Serif", FontFamily.Serif),
-        MONO("Mono", FontFamily.Monospace),
+    private enum class NovelFont(val label: StringResource, val family: FontFamily) {
+        SANS(TLMR.strings.novel_reader_font_sans, FontFamily.SansSerif),
+        SERIF(TLMR.strings.novel_reader_font_serif, FontFamily.Serif),
+        MONO(TLMR.strings.novel_reader_font_mono, FontFamily.Monospace),
     }
 
-    private enum class NovelAlign(val label: String, val align: TextAlign) {
-        LEFT("Left", TextAlign.Start),
-        JUSTIFY("Justify", TextAlign.Justify),
-        CENTER("Center", TextAlign.Center),
+    private enum class NovelAlign(val label: StringResource, val align: TextAlign) {
+        LEFT(TLMR.strings.novel_reader_align_left, TextAlign.Start),
+        JUSTIFY(TLMR.strings.novel_reader_align_justify, TextAlign.Justify),
+        CENTER(TLMR.strings.novel_reader_align_center, TextAlign.Center),
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -986,13 +988,13 @@ class NovelReaderActivity : BaseActivity() {
                     enabled = neighbour(forward = false) >= 0,
                     onClick = { scope.launch { loadChapterAt(neighbour(forward = false)) } },
                 ) {
-                    Text("Previous")
+                    Text(stringResource(MR.strings.action_previous_chapter))
                 }
                 Button(
                     enabled = neighbour(forward = true) >= 0,
                     onClick = { scope.launch { loadChapterAt(neighbour(forward = true)) } },
                 ) {
-                    Text("Next Chapter")
+                    Text(stringResource(MR.strings.action_next_chapter))
                 }
             }
         }
@@ -1056,13 +1058,13 @@ class NovelReaderActivity : BaseActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = errorMessage ?: "Error",
+                            text = errorMessage ?: stringResource(MR.strings.unknown_error),
                             color = theme.text,
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = { scope.launch { loadChapterAt(currentChapterIndex.coerceAtLeast(0)) } }) {
-                            Text("Retry")
+                            Text(stringResource(MR.strings.action_retry))
                         }
                     }
                 }
@@ -1188,7 +1190,7 @@ class NovelReaderActivity : BaseActivity() {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(MR.strings.action_bar_up_description),
                                 tint = theme.barText,
                             )
                         }
@@ -1251,7 +1253,7 @@ class NovelReaderActivity : BaseActivity() {
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Previous chapter",
+                                    contentDescription = stringResource(MR.strings.action_previous_chapter),
                                     tint = theme.barText,
                                 )
                             }
@@ -1284,7 +1286,7 @@ class NovelReaderActivity : BaseActivity() {
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Next chapter",
+                                    contentDescription = stringResource(MR.strings.action_next_chapter),
                                     tint = theme.barText,
                                 )
                             }
@@ -1308,7 +1310,7 @@ class NovelReaderActivity : BaseActivity() {
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ArrowUpward,
-                                    contentDescription = "Scroll to top",
+                                    contentDescription = stringResource(TLMR.strings.novel_reader_scroll_to_top),
                                     tint = theme.barText,
                                 )
                             }
@@ -1335,7 +1337,7 @@ class NovelReaderActivity : BaseActivity() {
                             IconButton(onClick = { showChaptersSheet = true }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
-                                    contentDescription = "Chapters",
+                                    contentDescription = stringResource(MR.strings.chapters),
                                     tint = theme.barText,
                                 )
                             }
@@ -1358,7 +1360,7 @@ class NovelReaderActivity : BaseActivity() {
                                             isTtsPaused -> Icons.Default.PlayArrow
                                             else -> Icons.Default.Pause
                                         },
-                                        contentDescription = "TTS",
+                                        contentDescription = stringResource(TLMR.strings.novel_reader_read_aloud),
                                         tint = if (isTtsActive) MaterialTheme.colorScheme.primary else theme.barText,
                                     )
                                 }
@@ -1366,7 +1368,7 @@ class NovelReaderActivity : BaseActivity() {
                                     IconButton(onClick = { stopTts() }) {
                                         Icon(
                                             imageVector = Icons.Default.Stop,
-                                            contentDescription = "Stop TTS",
+                                            contentDescription = stringResource(TLMR.strings.novel_reader_stop_reading),
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -1377,7 +1379,7 @@ class NovelReaderActivity : BaseActivity() {
                             IconButton(onClick = { showSettingsSheet = true }) {
                                 Icon(
                                     imageVector = Icons.Default.Tune,
-                                    contentDescription = "Reader settings",
+                                    contentDescription = stringResource(TLMR.strings.novel_reader_settings),
                                     tint = theme.barText,
                                 )
                             }
@@ -1393,7 +1395,7 @@ class NovelReaderActivity : BaseActivity() {
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 ) {
                     Text(
-                        text = "Chapters (${chapters.size})",
+                        text = stringResource(TLMR.strings.novel_reader_chapter_count, chapters.size),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     )
@@ -1446,7 +1448,12 @@ class NovelReaderActivity : BaseActivity() {
                     onDismissRequest = { showSettingsSheet = false },
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 ) {
-                    val settingsTabs = listOf("General", "Reader", "TTS", stringResource(MR.strings.custom_filter))
+                    val settingsTabs = listOf(
+                        stringResource(TLMR.strings.novel_reader_tab_general),
+                        stringResource(TLMR.strings.novel_reader_tab_reader),
+                        stringResource(TLMR.strings.novel_reader_tab_read_aloud),
+                        stringResource(MR.strings.custom_filter),
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1488,8 +1495,8 @@ class NovelReaderActivity : BaseActivity() {
                                     )
                                     HorizontalDivider()
                                     SettingSwitchRow(
-                                        title = "Keep screen on",
-                                        subtitle = "Prevent display from sleeping while reading",
+                                        title = stringResource(TLMR.strings.novel_reader_keep_screen_on),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_keep_screen_on_summary),
                                         checked = keepScreenOn,
                                         onCheckedChange = {
                                             keepScreenOn = it
@@ -1497,8 +1504,8 @@ class NovelReaderActivity : BaseActivity() {
                                         },
                                     )
                                     SettingSwitchRow(
-                                        title = "Fullscreen mode",
-                                        subtitle = "Hide status & navigation bars while reading",
+                                        title = stringResource(TLMR.strings.novel_reader_fullscreen),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_fullscreen_summary),
                                         checked = fullscreen,
                                         onCheckedChange = {
                                             fullscreen = it
@@ -1506,8 +1513,8 @@ class NovelReaderActivity : BaseActivity() {
                                         },
                                     )
                                     SettingSwitchRow(
-                                        title = "Volume keys scroll",
-                                        subtitle = "Use volume up/down buttons to scroll",
+                                        title = stringResource(TLMR.strings.novel_reader_volume_scroll),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_volume_scroll_summary),
                                         checked = volumeScroll,
                                         onCheckedChange = {
                                             volumeScroll = it
@@ -1515,8 +1522,8 @@ class NovelReaderActivity : BaseActivity() {
                                         },
                                     )
                                     SettingSwitchRow(
-                                        title = "Show reading progress",
-                                        subtitle = "Show subtle percentage indicator at bottom",
+                                        title = stringResource(TLMR.strings.novel_reader_show_progress),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_show_progress_summary),
                                         checked = showProgress,
                                         onCheckedChange = {
                                             showProgress = it
@@ -1552,14 +1559,14 @@ class NovelReaderActivity : BaseActivity() {
                                     HorizontalDivider()
                                     if (!readingMode.isPaged) {
                                         SettingSwitchRow(
-                                            title = "Auto-scroll",
-                                            subtitle = "Continuously scroll chapter text",
+                                            title = stringResource(TLMR.strings.novel_reader_auto_scroll),
+                                            subtitle = stringResource(TLMR.strings.novel_reader_auto_scroll_summary),
                                             checked = autoScroll,
                                             onCheckedChange = { autoScroll = it },
                                         )
                                         if (autoScroll) {
                                             SliderLabelRow(
-                                                "Auto-scroll speed",
+                                                stringResource(TLMR.strings.novel_reader_auto_scroll_speed),
                                                 "${((autoScrollSpeed * 10).roundToInt() / 10f)}x",
                                             )
                                             Slider(
@@ -1572,7 +1579,7 @@ class NovelReaderActivity : BaseActivity() {
                                 }
 
                                 1 -> {
-                                    Text("Theme", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(TLMR.strings.novel_reader_theme), style = MaterialTheme.typography.labelLarge)
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1613,7 +1620,7 @@ class NovelReaderActivity : BaseActivity() {
                                                 }
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
-                                                    text = t.label,
+                                                    text = stringResource(t.label),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -1621,7 +1628,7 @@ class NovelReaderActivity : BaseActivity() {
                                         }
                                     }
 
-                                    Text("Font family", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(TLMR.strings.novel_reader_font_family), style = MaterialTheme.typography.labelLarge)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1633,12 +1640,12 @@ class NovelReaderActivity : BaseActivity() {
                                                     font = f
                                                     onSaveFont(f)
                                                 },
-                                                label = { Text(f.label, fontFamily = f.family) },
+                                                label = { Text(stringResource(f.label), fontFamily = f.family) },
                                             )
                                         }
                                     }
 
-                                    Text("Text alignment", style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(TLMR.strings.novel_reader_text_alignment), style = MaterialTheme.typography.labelLarge)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1650,7 +1657,7 @@ class NovelReaderActivity : BaseActivity() {
                                                     align = a
                                                     onSaveAlign(a)
                                                 },
-                                                label = { Text(a.label) },
+                                                label = { Text(stringResource(a.label)) },
                                             )
                                         }
                                     }
@@ -1669,14 +1676,14 @@ class NovelReaderActivity : BaseActivity() {
                                             fontSize = next
                                             onSaveFontSize(next)
                                         }) {
-                                            Icon(Icons.Default.Remove, contentDescription = "Decrease font size")
+                                            Icon(Icons.Default.Remove, contentDescription = stringResource(TLMR.strings.novel_reader_font_smaller))
                                         }
                                         IconButton(onClick = {
                                             val next = (fontSize + 1f).coerceAtMost(32f)
                                             fontSize = next
                                             onSaveFontSize(next)
                                         }) {
-                                            Icon(Icons.Default.Add, contentDescription = "Increase font size")
+                                            Icon(Icons.Default.Add, contentDescription = stringResource(TLMR.strings.novel_reader_font_larger))
                                         }
                                     }
                                     Slider(
@@ -1688,7 +1695,10 @@ class NovelReaderActivity : BaseActivity() {
                                         valueRange = 12f..32f,
                                     )
 
-                                    SliderLabelRow("Line height", "${((lineHeight * 10).roundToInt() / 10f)}x")
+                                    SliderLabelRow(
+                                        stringResource(TLMR.strings.novel_reader_line_height),
+                                        "${((lineHeight * 10).roundToInt() / 10f)}x",
+                                    )
                                     Slider(
                                         value = lineHeight,
                                         onValueChange = {
@@ -1698,7 +1708,10 @@ class NovelReaderActivity : BaseActivity() {
                                         valueRange = 1.2f..2.2f,
                                     )
 
-                                    SliderLabelRow("Paragraph spacing", "${paraSpacing.roundToInt()} dp")
+                                    SliderLabelRow(
+                                        stringResource(TLMR.strings.novel_reader_paragraph_spacing),
+                                        "${paraSpacing.roundToInt()} dp",
+                                    )
                                     Slider(
                                         value = paraSpacing,
                                         onValueChange = {
@@ -1708,7 +1721,10 @@ class NovelReaderActivity : BaseActivity() {
                                         valueRange = 4f..28f,
                                     )
 
-                                    SliderLabelRow("Side margins", "${sidePadding.roundToInt()} dp")
+                                    SliderLabelRow(
+                                        stringResource(TLMR.strings.novel_reader_side_margins),
+                                        "${sidePadding.roundToInt()} dp",
+                                    )
                                     Slider(
                                         value = sidePadding,
                                         onValueChange = {
@@ -1754,7 +1770,7 @@ class NovelReaderActivity : BaseActivity() {
                                             OutlinedButton(onClick = { stopTts() }) {
                                                 Icon(Icons.Default.Stop, contentDescription = null)
                                                 Spacer(Modifier.width(4.dp))
-                                                Text("Stop")
+                                                Text(stringResource(TLMR.strings.novel_reader_stop))
                                             }
                                         }
                                     }
@@ -1765,13 +1781,13 @@ class NovelReaderActivity : BaseActivity() {
                                         val currentLabel = availableVoices
                                             .firstOrNull { it.name == selectedVoiceName }
                                             ?.let { "${it.locale.displayLanguage} (${it.name.takeLast(12)})" }
-                                            ?: "System Default Voice"
+                                            ?: stringResource(TLMR.strings.novel_reader_system_voice)
                                         Box {
                                             OutlinedButton(
                                                 onClick = { showVoiceMenu = true },
                                                 modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Text("Voice: $currentLabel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(stringResource(TLMR.strings.novel_reader_voice, currentLabel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             DropdownMenu(
                                                 expanded = showVoiceMenu,
@@ -1813,7 +1829,7 @@ class NovelReaderActivity : BaseActivity() {
                                         }) {
                                             Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Reset")
+                                            Text(stringResource(MR.strings.action_reset))
                                         }
                                     }
                                     Slider(
@@ -1842,7 +1858,7 @@ class NovelReaderActivity : BaseActivity() {
                                         }) {
                                             Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Reset")
+                                            Text(stringResource(MR.strings.action_reset))
                                         }
                                     }
                                     Slider(
@@ -1857,8 +1873,8 @@ class NovelReaderActivity : BaseActivity() {
 
                                     HorizontalDivider()
                                     SettingSwitchRow(
-                                        title = "Auto-continue next chapter",
-                                        subtitle = "Automatically load & speak the next chapter when finished",
+                                        title = stringResource(TLMR.strings.novel_reader_auto_continue),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_auto_continue_summary),
                                         checked = ttsAutoNext,
                                         onCheckedChange = {
                                             ttsAutoNext = it
@@ -1866,8 +1882,8 @@ class NovelReaderActivity : BaseActivity() {
                                         },
                                     )
                                     SettingSwitchRow(
-                                        title = "Tap paragraph to jump TTS",
-                                        subtitle = "Tap any paragraph while TTS is active (or long-press anytime) to read from there",
+                                        title = stringResource(TLMR.strings.novel_reader_tap_to_jump),
+                                        subtitle = stringResource(TLMR.strings.novel_reader_tap_to_jump_summary),
                                         checked = ttsTapJump,
                                         onCheckedChange = {
                                             ttsTapJump = it
