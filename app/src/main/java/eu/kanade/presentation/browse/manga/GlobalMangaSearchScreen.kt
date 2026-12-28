@@ -1,15 +1,22 @@
 package eu.kanade.presentation.browse.manga
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import eu.kanade.domain.ui.model.matches
 import eu.kanade.presentation.browse.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.GlobalSearchResultItem
 import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.components.ReadFilterRow
 import eu.kanade.tachiyomi.ui.browse.bulk.BulkFavoriteState
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchCardRow
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchToolbar
@@ -18,6 +25,7 @@ import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchItemRe
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import mihon.app.di.appGraph
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -39,35 +47,43 @@ fun GlobalMangaSearchScreen(
     onClearSelection: () -> Unit = {},
     onAddSelection: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val modePreferences = remember { context.appGraph.modePreferences }
+    val readFilter by remember { modePreferences.readFilterFlow() }
+        .collectAsState(initial = remember { modePreferences.currentReadFilter() })
+
     Scaffold(
         topBar = { scrollBehavior ->
-            if (bulkState.selectionMode) {
-                BulkSelectionToolbar(
-                    selectedCount = bulkState.selection.size,
-                    isRunning = bulkState.isRunning,
-                    onClickClearSelection = onClearSelection,
-                    onChangeCategoryClick = onAddSelection,
-                )
-            } else {
-            GlobalMangaSearchToolbar(
-                searchQuery = state.searchQuery,
-                progress = state.progress,
-                total = state.total,
-                navigateUp = navigateUp,
-                onChangeSearchQuery = onChangeSearchQuery,
-                onSearch = onSearch,
-                sourceFilter = state.sourceFilter,
-                onChangeSearchFilter = onChangeSearchFilter,
-                onlyShowHasResults = state.onlyShowHasResults,
-                onToggleResults = onToggleResults,
-                onRefresh = onRefresh,
-                scrollBehavior = scrollBehavior,
-            )
+            Column {
+                if (bulkState.selectionMode) {
+                    BulkSelectionToolbar(
+                        selectedCount = bulkState.selection.size,
+                        isRunning = bulkState.isRunning,
+                        onClickClearSelection = onClearSelection,
+                        onChangeCategoryClick = onAddSelection,
+                    )
+                } else {
+                    GlobalMangaSearchToolbar(
+                        searchQuery = state.searchQuery,
+                        progress = state.progress,
+                        total = state.total,
+                        navigateUp = navigateUp,
+                        onChangeSearchQuery = onChangeSearchQuery,
+                        onSearch = onSearch,
+                        sourceFilter = state.sourceFilter,
+                        onChangeSearchFilter = onChangeSearchFilter,
+                        onlyShowHasResults = state.onlyShowHasResults,
+                        onToggleResults = onToggleResults,
+                        onRefresh = onRefresh,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                ReadFilterRow()
             }
         },
     ) { paddingValues ->
         GlobalSearchContent(
-            items = state.filteredItems,
+            items = state.filteredItems.filterKeys { readFilter.matches(it.id) },
             isRefreshing = state.isRefreshing,
             canRefresh = state.total > 0,
             onRefresh = onRefresh,

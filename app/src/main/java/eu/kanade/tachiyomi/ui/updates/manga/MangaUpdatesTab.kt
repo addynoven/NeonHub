@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.updates.manga
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -21,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.ReadFilterRow
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
@@ -71,27 +73,30 @@ fun mangaUpdatesTab(
         ),
         searchEnabled = false,
         content = { contentPadding, _ ->
-            MangaUpdateScreen(
-                state = state,
-                snackbarHostState = viewModel.snackbarHostState,
-                onQuickFilterSelected = viewModel::setQuickFilter,
-                onOpenMoreFilters = viewModel::showFilterDialog,
-                onClickCover = { item -> navigator.push(MangaRoute(item.update.mangaId)) },
-                onSelectAll = viewModel::toggleAllSelection,
-                onInvertSelection = viewModel::invertSelection,
-                onUpdateLibrary = viewModel::updateLibrary,
-                onDownloadChapter = viewModel::downloadChapters,
-                onMultiBookmarkClicked = viewModel::bookmarkUpdates,
-                onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
-                onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
-                onUpdateSelected = viewModel::toggleSelection,
-                onGroupSelected = viewModel::toggleGroupSelection,
-                onOpenChapter = {
-                    val intent =
-                        ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
-                    context.startActivity(intent)
-                },
-            )
+            Column {
+                ReadFilterRow()
+                MangaUpdateScreen(
+                    state = state,
+                    snackbarHostState = viewModel.snackbarHostState,
+                    onQuickFilterSelected = viewModel::setQuickFilter,
+                    onOpenMoreFilters = viewModel::showFilterDialog,
+                    onClickCover = { item -> navigator.push(MangaRoute(item.update.mangaId)) },
+                    onSelectAll = viewModel::toggleAllSelection,
+                    onInvertSelection = viewModel::invertSelection,
+                    onUpdateLibrary = viewModel::updateLibrary,
+                    onDownloadChapter = viewModel::downloadChapters,
+                    onMultiBookmarkClicked = viewModel::bookmarkUpdates,
+                    onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
+                    onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
+                    onUpdateSelected = viewModel::toggleSelection,
+                    onGroupSelected = viewModel::toggleGroupSelection,
+                    onOpenChapter = {
+                        val intent =
+                            ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
+                        context.startActivity(intent)
+                    },
+                )
+            }
 
             if (showDisplaySheet) UpdatesDisplaySheet(onDismissRequest = { showDisplaySheet = false })
 

@@ -41,8 +41,11 @@
     <string name="pref_power_collapsible_categories_summary">Show library categories as a single vertical list with collapsible headers</string>
     <string name="pref_power_dynamic_shortcuts">Dynamic launcher shortcuts</string>
     <string name="pref_power_dynamic_shortcuts_summary">Long-pressing the app icon offers a shortcut to resume the last-watched or last-read entry</string>
-    <string name="pref_power_combined_recents">Combined Recents tab</string>
-    <string name="pref_power_combined_recents_summary">Show a combined Recents feed instead of separate Updates and History tabs</string>
+    <string name="pref_combine_updates_history">Combine Updates and History</string>
+    <string name="pref_combine_updates_history_summary">One Recents tab instead of separate Updates and History tabs</string>
+    <string name="pref_bottom_nav_nothing_moved">All tabs in the bar</string>
+    <string name="history_clear_manga_confirmation">Are you sure? All manga history will be lost.</string>
+    <string name="history_clear_novels_confirmation">Are you sure? All novel history will be lost.</string>
     <string name="pref_power_browse_fast_scroller">Fast-scroll thumb in Browse</string>
     <string name="pref_power_browse_fast_scroller_summary">Add a draggable fast-scroll thumb on Browse grids and lists</string>
     <string name="action_bulk_select">Bulk select</string>

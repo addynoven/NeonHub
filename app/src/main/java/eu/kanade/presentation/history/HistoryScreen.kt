@@ -1,6 +1,7 @@
 package eu.kanade.presentation.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -34,6 +35,8 @@ fun HistoryScreen(
     snackbarHostState: SnackbarHostState,
     actions: HistoryActions,
     contentPadding: PaddingValues,
+    /** Drawn above the days, and above the empty screen. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val layout by remember { context.appGraph.uiPreferences.historyLayout }.collectAsState()
@@ -64,10 +67,12 @@ fun HistoryScreen(
         when {
             content == null -> LoadingScreen(Modifier.padding(contentPadding))
 
-            content.isEmpty -> EmptyScreen(
-                stringRes = if (searchQuery.isNullOrEmpty()) media.emptyStateText else MR.strings.no_results_found,
-                modifier = Modifier.padding(contentPadding),
-            )
+            content.isEmpty -> Column(Modifier.padding(contentPadding)) {
+                header?.invoke()
+                EmptyScreen(
+                    stringRes = if (searchQuery.isNullOrEmpty()) media.emptyStateText else MR.strings.no_results_found,
+                )
+            }
 
             else -> HistoryList(
                 content = content,
@@ -76,6 +81,7 @@ fun HistoryScreen(
                 showContinue = searchQuery.isNullOrEmpty(),
                 actions = actions,
                 selection = selection,
+                header = header,
                 contentPadding = PaddingValues(
                     start = contentPadding.calculateStartPadding(layoutDirection),
                     end = contentPadding.calculateEndPadding(layoutDirection),

@@ -15,6 +15,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.ui.model.RecentsMedium
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
@@ -411,10 +412,12 @@ class MangaLibraryUpdateNotifier(
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = Constants.SHORTCUT_UPDATES
+            putExtra(Constants.RECENTS_MEDIUM_EXTRA, RecentsMedium.READ.name)
         }
         return PendingIntent.getActivity(
             context,
-            0,
+            // Its own code, or this and the anime notification would share one extra
+            1,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

@@ -9,6 +9,7 @@ import eu.kanade.domain.history.HistoryLayout
 import eu.kanade.domain.ui.model.AppIcon
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.domain.ui.model.RecentsPage
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
@@ -160,7 +161,11 @@ class UiPreferences(
         preferenceStore.getBoolean("power_filler_tags", false)
 
     val combinedRecentsTab: Preference<Boolean> =
-        preferenceStore.getBoolean("power_combined_recents_tab", false)
+        preferenceStore.getBoolean("power_combined_recents_tab", true)
+
+    /** The Recents tab opened last. */
+    val recentsLastPage: Preference<RecentsPage> =
+        preferenceStore.getEnum(Preference.appStateKey("recents_last_page"), RecentsPage.UPDATES_WATCH)
 
     val browseFastScroller: Preference<Boolean> =
         preferenceStore.getBoolean("power_browse_fast_scroller", false)

@@ -58,6 +58,7 @@ fun MoreScreen(
     showNavHistory: Boolean,
     // SY <--
     navStyle: NavStyle,
+    showMovedTab: Boolean,
     onClickAlt: () -> Unit,
     onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
@@ -106,12 +107,14 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
-            item {
-                TextPreferenceWidget(
-                    title = navStyle.moreTab.options(isSelected = false).title,
-                    icon = navStyle.moreIcon,
-                    onPreferenceClick = onClickAlt,
-                )
+            if (showMovedTab) {
+                item {
+                    TextPreferenceWidget(
+                        title = navStyle.moreTab.options(isSelected = false).title,
+                        icon = navStyle.moreIcon,
+                        onPreferenceClick = onClickAlt,
+                    )
+                }
             }
 
             item {

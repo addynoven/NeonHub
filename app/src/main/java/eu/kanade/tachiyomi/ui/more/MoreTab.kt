@@ -18,6 +18,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.movedToMore
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.more.MoreScreen
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
@@ -66,6 +67,7 @@ fun MoreTab() {
         showNavHistory = viewModel.showNavHistory,
         // SY <--
         navStyle = navStyle,
+        showMovedTab = navStyle.movedToMore(viewModel.combinedRecents) != null,
         onClickAlt = { navigator.push(navStyle.moreTab) },
         onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
@@ -113,6 +115,7 @@ class MoreViewModel(
     val showNavUpdates by uiPreferences.showNavUpdates.asState(viewModelScope)
     val showNavHistory by uiPreferences.showNavHistory.asState(viewModelScope)
     // SY <--
+    val combinedRecents by uiPreferences.combinedRecentsTab.asState(viewModelScope)
 
     private var _downloadQueueState: MutableStateFlow<DownloadQueueState> = MutableStateFlow(
         DownloadQueueState.Stopped,

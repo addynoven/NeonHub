@@ -42,11 +42,6 @@ data object SettingsPowerUserScreen : SearchableSettings {
                 },
             ),
             Preference.PreferenceItem.SwitchPreference(
-                preference = uiPreferences.combinedRecentsTab,
-                title = stringResource(TLMR.strings.pref_power_combined_recents),
-                subtitle = stringResource(TLMR.strings.pref_power_combined_recents_summary),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
                 preference = uiPreferences.browseFastScroller,
                 title = stringResource(TLMR.strings.pref_power_browse_fast_scroller),
                 subtitle = stringResource(TLMR.strings.pref_power_browse_fast_scroller_summary),

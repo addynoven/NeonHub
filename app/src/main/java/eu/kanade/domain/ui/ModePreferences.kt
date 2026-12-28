@@ -4,11 +4,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.ContentVisibility
+import eu.kanade.domain.ui.model.ReadSubTab
+import eu.kanade.domain.ui.model.readFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.preference.getEnum
 
 /**
  * Which content types are shown.
@@ -28,6 +31,9 @@ class ModePreferences(
 
     /** Whether the [showLive] switch is offered at all. See [liveAvailable]. */
     val liveUnlocked: Preference<Boolean> = preferenceStore.getBoolean("live_tv_unlocked", false)
+
+    /** The All / Manga / Novels choice shared by the screens that mix the two. */
+    val readFilter: Preference<ReadSubTab> = preferenceStore.getEnum("read_media_filter", ReadSubTab.ALL)
 
     private val liveDefaultResolved: Preference<Boolean> =
         preferenceStore.getBoolean(Preference.appStateKey("live_default_resolved"), false)
@@ -59,6 +65,14 @@ class ModePreferences(
         showLive.changes(),
     ) { manga, novels, anime, live -> ContentVisibility(manga, novels, anime, live) }
         .distinctUntilChanged()
+
+    /** What the screens filter by right now. See [readFilter]. */
+    fun currentReadFilter(): ReadSubTab = visibility().readFilter(readFilter.get())
+
+    /** [currentReadFilter] and every change to it. */
+    fun readFilterFlow(): Flow<ReadSubTab> =
+        combine(visibilityFlow(), readFilter.changes()) { visibility, stored -> visibility.readFilter(stored) }
+            .distinctUntilChanged()
 
     fun setVisibility(visibility: ContentVisibility) {
         showManga.set(visibility.manga)
