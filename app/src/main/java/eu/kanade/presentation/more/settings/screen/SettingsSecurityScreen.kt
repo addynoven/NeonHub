@@ -177,7 +177,9 @@ data object SettingsSecurityScreen : SearchableSettings {
                 TextButton(onClick = onDismissRequest) { Text(text = stringResource(MR.strings.action_cancel)) }
             },
             confirmButton = {
-                TextButton(onClick = { onDaysSelected(selection) }) { Text(text = stringResource(MR.strings.action_ok)) }
+                TextButton(onClick = {
+                    onDaysSelected(selection)
+                }) { Text(text = stringResource(MR.strings.action_ok)) }
             },
         )
     }

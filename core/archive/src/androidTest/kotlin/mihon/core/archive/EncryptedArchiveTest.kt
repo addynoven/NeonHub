@@ -22,7 +22,10 @@ class EncryptedArchiveTest {
 
     private fun zip(name: String, passphrase: String?): UniFile {
         val page = File(context.cacheDir, "001.jpg").apply { writeBytes(content) }
-        val zip = File(context.cacheDir, name).apply { delete(); createNewFile() }
+        val zip = File(context.cacheDir, name).apply {
+            delete()
+            createNewFile()
+        }
         val uniZip = UniFile.fromFile(zip)!!
         ZipWriter(context, uniZip, passphrase?.toByteArray()).use { it.write(UniFile.fromFile(page)!!) }
         return uniZip

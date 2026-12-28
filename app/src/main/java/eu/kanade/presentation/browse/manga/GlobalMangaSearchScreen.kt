@@ -15,12 +15,12 @@ import eu.kanade.domain.ui.model.matches
 import eu.kanade.presentation.browse.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.GlobalSearchResultItem
-import eu.kanade.presentation.components.BulkSelectionToolbar
-import eu.kanade.presentation.components.ReadFilterRow
-import eu.kanade.tachiyomi.ui.browse.bulk.BulkFavoriteState
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchCardRow
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchToolbar
+import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.presentation.components.ReadFilterRow
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.ui.browse.bulk.BulkFavoriteState
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchItemResult
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter

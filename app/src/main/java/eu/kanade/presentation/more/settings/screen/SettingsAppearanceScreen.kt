@@ -230,7 +230,9 @@ data object SettingsAppearanceScreen : SearchableSettings {
             AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
             AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
             AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
-            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf { midnightMonsterUnlocked },
+            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf {
+                midnightMonsterUnlocked
+            },
             (AppIcon.GOLDEN to stringResource(TLMR.strings.app_icon_golden)).takeIf { goldenUnlocked },
         ).toMap()
         // KMK <--

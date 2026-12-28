@@ -69,7 +69,8 @@ class RelatedTitlesOrchestrator<L>(
         val keyword = async { request.keywordSearch?.takeIf { recommendations }?.let { guarded(it) }.orEmpty() }
         val genre = async { request.genreSearch?.takeIf { recommendations }?.let { guarded(it) }.orEmpty() }
 
-        val want = RelatedWant(order = request.sections.order && !request.extensionHasOrder, recommendations = recommendations)
+        val want =
+            RelatedWant(order = request.sections.order && !request.extensionHasOrder, recommendations = recommendations)
         val titles = async {
             if (want.any && providers.isNotEmpty()) {
                 guarded({ providerTitles(request, want) }, RelatedTitles.EMPTY)

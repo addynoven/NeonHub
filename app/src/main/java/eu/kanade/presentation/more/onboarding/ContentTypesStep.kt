@@ -71,10 +71,13 @@ internal class ContentTypesStep(
         val (title, description) = when (kind) {
             ContentKind.MANGA ->
                 TLMR.strings.content_type_manga to TLMR.strings.content_type_manga_description
+
             ContentKind.NOVELS ->
                 TLMR.strings.content_type_novels to TLMR.strings.content_type_novels_description
+
             ContentKind.ANIME ->
                 TLMR.strings.content_type_anime to TLMR.strings.content_type_anime_description
+
             ContentKind.LIVE ->
                 TLMR.strings.content_type_live to TLMR.strings.content_type_live_description
         }

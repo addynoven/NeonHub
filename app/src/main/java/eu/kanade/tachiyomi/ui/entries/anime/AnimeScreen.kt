@@ -368,13 +368,21 @@ private fun AnimeDetailContent(
             // in the manga sources.
             val anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime)
             navigator.push(
-                recommendationTapRoute(media.title, anime, entryAnime = true, entrySourceId = successState.anime.source),
+                recommendationTapRoute(
+                    media.title,
+                    anime,
+                    entryAnime = true,
+                    entrySourceId = successState.anime.source,
+                ),
             )
         },
         onRelatedMediaLongClick = { media ->
             // Long press: choose the source yourself.
             navigator.push(
-                recommendationLongPressRoute(media.title, anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime)),
+                recommendationLongPressRoute(
+                    media.title,
+                    anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime),
+                ),
             )
         },
         // KMK -->

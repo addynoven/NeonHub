@@ -1,12 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source
 
-import eu.kanade.presentation.browse.SourceSearchArea
-import eu.kanade.presentation.browse.searchSources
-import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
-import kotlinx.collections.immutable.toImmutableList
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
@@ -15,15 +8,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.browse.SourceSearchArea
 import eu.kanade.presentation.browse.anime.AnimeSourceOptionsDialog
+import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
 import eu.kanade.presentation.browse.anime.AnimeSourcesScreen
+import eu.kanade.presentation.browse.searchSources
 import eu.kanade.presentation.category.SourceCategoryPickerDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeSourcesFilterRoute
@@ -82,7 +82,7 @@ fun animeSourcesTab(): TabContent {
                         val route = when {
                             listing == BrowseAnimeSourceViewModel.Listing.Popular &&
                                 viewModel.useNewSourceNavigation -> SourceFeedRoute(source.id)
-    
+
                             else -> BrowseAnimeSourceRoute(source.id, listing.query)
                         }
                         navigator.push(route)

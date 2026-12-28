@@ -176,7 +176,15 @@ private fun Review(state: ImportState) {
     }
 
     // Found pairs first, so what needs checking is at the top and misses are together at the end
-    val rows = state.rows.sortedBy { if (it.chosen != null) 0 else if (it.searched) 2 else 1 }
+    val rows = state.rows.sortedBy {
+        if (it.chosen != null) {
+            0
+        } else if (it.searched) {
+            2
+        } else {
+            1
+        }
+    }
     LazyColumn {
         items(rows, key = { it.entry.remoteId }) { row ->
             PairRow(row, enabled = state.stage == ImportState.Stage.REVIEW) { editing = row.entry.remoteId }
@@ -266,7 +274,12 @@ private fun ChangeMatch(row: ImportRow, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: @Composable (T) -> String, onClick: (T) -> Unit) {
+private fun <T> Chips(
+    values: List<T>,
+    selected: (T) -> Boolean,
+    label: @Composable (T) -> String,
+    onClick: (T) -> Unit,
+) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -280,8 +293,11 @@ private fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: @Composa
 @Composable
 private fun ImportMessage.text(): String = when (this) {
     is ImportMessage.Reading -> stringResource(TLMR.strings.list_import_reading_list, tracker)
+
     is ImportMessage.AlreadyInLibrary -> stringResource(TLMR.strings.list_import_already_in_library, count)
+
     is ImportMessage.ReadFailed -> stringResource(TLMR.strings.list_import_read_failed, reason)
+
     is ImportMessage.Added -> if (failed.isEmpty()) {
         stringResource(TLMR.strings.list_import_added, count)
     } else {

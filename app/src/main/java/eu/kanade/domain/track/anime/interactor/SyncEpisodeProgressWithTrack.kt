@@ -1,8 +1,8 @@
 package eu.kanade.domain.track.anime.interactor
 
 import dev.zacsweers.metro.Inject
-import eu.kanade.domain.track.itemsBehindTracker
 import eu.kanade.domain.track.anime.model.toDbTrack
+import eu.kanade.domain.track.itemsBehindTracker
 import eu.kanade.tachiyomi.data.track.AnimeTracker
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import logcat.LogPriority

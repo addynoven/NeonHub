@@ -66,6 +66,7 @@ object WebtoonDetection {
     }
 
     // SY -->
+
     /**
      * Whether the series reads as a webtoon because it was detected as one, which the reader says when it opens it.
      */

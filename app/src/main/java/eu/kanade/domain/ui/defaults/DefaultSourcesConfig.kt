@@ -42,7 +42,10 @@ data class DefaultSourcesConfig(
         const val SCHEMA = 1
         const val EXTENSION_PREFIX = "eu.kanade.tachiyomi."
 
-        private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+        private val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
         /**
          * Parses and validates [text]. Returns null when it is not usable (bad JSON, other schema, needs a newer

@@ -453,6 +453,7 @@ fun MangaLibraryTab() {
                 onConfirm = { viewModel.mergeEntries(dialog.entries, it) },
             )
         }
+
         // KMK <--
 
         null -> {}

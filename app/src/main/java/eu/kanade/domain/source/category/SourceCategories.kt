@@ -90,6 +90,7 @@ fun List<AnimeSource>.inCategories(
     val categorized = source.copy(categories = own)
     when {
         source.isUsedLast -> listOf(categorized)
+
         else -> listOf(categorized).filter { !hideFromLanguage || AnimePin.Actual in source.pin } +
             own.map { categorized.copy(category = it, pin = source.pin - AnimePin.Actual) }
     }
@@ -104,6 +105,7 @@ fun List<MangaSource>.inCategories(
     val categorized = source.copy(categories = own)
     when {
         source.isUsedLast -> listOf(categorized)
+
         else -> listOf(categorized).filter { !hideFromLanguage || MangaPin.Actual in source.pin } +
             own.map { categorized.copy(category = it, pin = source.pin - MangaPin.Actual) }
     }

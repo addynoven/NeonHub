@@ -81,8 +81,10 @@ object BatchLinkParser {
         if (path[0] !in setOf("comics", "porn")) return null
         val album = when (path[1]) {
             "album" -> path.drop(2)
+
             // A picture belongs to the album above it
             "picture" -> path.drop(2).dropLast(1)
+
             else -> return null
         }
         return "/${path[0]}/album/${album.joinToString("/")}".takeIf { album.isNotEmpty() }

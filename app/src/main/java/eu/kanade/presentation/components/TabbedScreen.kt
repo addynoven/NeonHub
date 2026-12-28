@@ -102,10 +102,14 @@ fun TabbedScreen(
             val tab = tabs[currentPage]
             val searchEnabled = tab.searchEnabled
 
-            val actualQuery = if (tab.onChangeSearchQuery != null) tab.searchQuery else when (currentPage) {
-                mangaExtensionsTabIndex -> mangaSearchQuery
-                animeExtensionsTabIndex -> animeSearchQuery
-                else -> null
+            val actualQuery = if (tab.onChangeSearchQuery != null) {
+                tab.searchQuery
+            } else {
+                when (currentPage) {
+                    mangaExtensionsTabIndex -> mangaSearchQuery
+                    animeExtensionsTabIndex -> animeSearchQuery
+                    else -> null
+                }
             }
 
             val actualOnChange = tab.onChangeSearchQuery ?: when (currentPage) {

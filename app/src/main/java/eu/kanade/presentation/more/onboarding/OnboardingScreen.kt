@@ -126,7 +126,9 @@ fun OnboardingScreen(
             if (isLastStep) {
                 onComplete(
                     // Not offered: leave it as it is, a backup restored during setup may have turned it on
-                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()), hasSources && !skipSources)
+                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()),
+                    hasSources && !skipSources,
+                )
             } else {
                 currentStep = index + 1
             }

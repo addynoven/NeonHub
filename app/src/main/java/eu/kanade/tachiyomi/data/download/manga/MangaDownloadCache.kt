@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.download.manga
 
-import tachiyomi.domain.download.service.DownloadPreferences
 import android.content.Context
 import android.util.AtomicFile
 import androidx.core.net.toUri
@@ -56,6 +55,7 @@ import tachiyomi.core.common.storage.nameWithoutExtension
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.source.manga.service.MangaSourceManager
@@ -367,7 +367,9 @@ class MangaDownloadCache(
     @Synchronized
     private fun renewCache(force: Boolean = false, notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if (!force && ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob != null)) {
+        if (!force &&
+            ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob != null)
+        ) {
             return
         }
 

@@ -34,12 +34,13 @@ import eu.kanade.domain.source.anime.interactor.InsertSavedSearch
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
-import eu.kanade.tachiyomi.ui.browse.bulk.AnimeBulkFavorite
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.FilterList
 import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.ui.browse.anime.source.homeSectionsOrEmpty
+import eu.kanade.tachiyomi.ui.browse.bulk.AnimeBulkFavorite
+import eu.kanade.tachiyomi.ui.browse.feed.GlobalFeedLimit
 import eu.kanade.tachiyomi.util.removeBackgrounds
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -116,6 +117,7 @@ class BrowseAnimeSourceViewModel(
     private val deleteSavedSearchById: DeleteSavedSearchById,
     private val insertSavedSearch: InsertSavedSearch,
     private val insertFeedSavedSearch: InsertFeedSavedSearch,
+    private val globalFeedLimit: GlobalFeedLimit,
     private val getExhSavedSearch: GetExhSavedSearch,
     // SY <--
 ) : ViewModel() {
@@ -706,6 +708,10 @@ class BrowseAnimeSourceViewModel(
 
     fun addSavedSearchToFeed(search: EXHSavedSearch, onDone: (StringResource) -> Unit) {
         viewModelScope.launchNonCancellable {
+            if (globalFeedLimit.isFull(source.id)) {
+                withUIContext { onDone(TLMR.strings.too_many_in_feed) }
+                return@launchNonCancellable
+            }
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
                     id = -1,

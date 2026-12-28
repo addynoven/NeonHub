@@ -204,6 +204,7 @@ object ListImportSession {
         is Anilist -> TrackerListParsers.aniList(
             from.postListQuery(TrackerListParsers.aniListQuery(from.getUsername().toInt(), anime)),
         )
+
         is MyAnimeList -> buildList {
             val fields = "list_status,alternative_titles," + if (anime) "num_episodes" else "num_chapters"
             var page = TrackerListParsers.myAnimeList(
@@ -220,6 +221,7 @@ object ListImportSession {
                 addAll(page.entries)
             }
         }
+
         else -> error("${from.name} has no list to import")
     }
 
@@ -256,7 +258,9 @@ object ListImportSession {
             var best: Match? = null
             for (query in entry.titles.take(2)) {
                 val hits = query(source, query)
-                val found = hits.map { Match(it, TitleMatch.score(entry.titles, it.title)) }.maxByOrNull { it.confidence }
+                val found = hits.map {
+                    Match(it, TitleMatch.score(entry.titles, it.title))
+                }.maxByOrNull { it.confidence }
                 if (found != null && found.confidence > (best?.confidence ?: 0.0)) best = found
                 if ((best?.confidence ?: 0.0) >= TitleMatch.CONFIDENT) break
             }
@@ -332,13 +336,18 @@ object ListImportSession {
     // The status numbers differ between trackers and between reading and watching
     private fun statusCode(status: ListStatus, tracker: Tracker, anime: Boolean): Long = when (status) {
         ListStatus.CURRENT -> if (anime) Anilist.WATCHING else Anilist.READING
+
         ListStatus.COMPLETED -> Anilist.COMPLETED
+
         ListStatus.PAUSED -> Anilist.ON_HOLD
+
         ListStatus.DROPPED -> Anilist.DROPPED
+
         ListStatus.PLANNING -> when {
             tracker is MyAnimeList -> if (anime) MyAnimeList.PLAN_TO_WATCH else MyAnimeList.PLAN_TO_READ
             else -> if (anime) Anilist.PLAN_TO_WATCH else Anilist.PLAN_TO_READ
         }
+
         ListStatus.REPEATING -> when {
             tracker is MyAnimeList -> if (anime) MyAnimeList.REWATCHING else MyAnimeList.REREADING
             else -> if (anime) Anilist.REWATCHING else Anilist.REREADING

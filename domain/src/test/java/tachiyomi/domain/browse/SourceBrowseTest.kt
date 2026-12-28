@@ -9,7 +9,9 @@ class SourceBrowseTest {
     private class MemoryCache : BrowseCache {
         val map = mutableMapOf<String, CachedEntry>()
         override suspend fun get(key: String) = map[key]
-        override suspend fun put(key: String, json: String, storedAt: Long) { map[key] = CachedEntry(json, storedAt) }
+        override suspend fun put(key: String, json: String, storedAt: Long) {
+            map[key] = CachedEntry(json, storedAt)
+        }
     }
 
     private class FakeSource(
@@ -20,11 +22,24 @@ class SourceBrowseTest {
     ) : BrowseSource {
         var popularCalls = 0
         var seasonalCalls = 0
-        private fun page() = BrowsePage(if (empty) emptyList() else listOf(BrowseTitle("$id:/a", "A", "", id, "/a")), false)
-        override suspend fun popular(page: Int): BrowsePage { popularCalls++; if (fails) error("down"); return page() }
+        private fun page() = BrowsePage(
+            if (empty) emptyList() else listOf(BrowseTitle("$id:/a", "A", "", id, "/a")),
+            false,
+        )
+        override suspend fun popular(page: Int): BrowsePage {
+            popularCalls++
+            if (fails) error("down")
+            return page()
+        }
         override suspend fun latest(): BrowsePage? = if (fails) error("down") else page()
-        override suspend fun seasonal(): BrowsePage? { seasonalCalls++; return if (hasSeasonal) page() else null }
-        override suspend fun search(query: String, page: Int): BrowsePage { if (fails) error("down"); return page() }
+        override suspend fun seasonal(): BrowsePage? {
+            seasonalCalls++
+            return if (hasSeasonal) page() else null
+        }
+        override suspend fun search(query: String, page: Int): BrowsePage {
+            if (fails) error("down")
+            return page()
+        }
     }
 
     private var now = 0L

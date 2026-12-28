@@ -35,10 +35,15 @@ fun novelNavigation(mode: NovelReadingMode, navigationMode: Int, inverted: Tappi
     val reversed = mode == NovelReadingMode.PAGED_RIGHT_TO_LEFT
     return when (navigationMode) {
         1 -> LNavigation(inverted, reversed)
+
         2 -> KindlishNavigation(inverted, reversed)
+
         3 -> EdgeNavigation(inverted, reversed)
+
         4 -> RightAndLeftNavigation(inverted, reversed)
+
         5 -> DisabledNavigation(inverted, reversed)
+
         else -> when (mode) {
             NovelReadingMode.SCROLL -> DisabledNavigation(inverted, reversed)
             NovelReadingMode.PAGED_VERTICAL -> LNavigation(inverted, reversed)

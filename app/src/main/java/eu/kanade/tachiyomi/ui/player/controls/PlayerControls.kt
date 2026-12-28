@@ -17,7 +17,6 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
-import `is`.xyz.mpv.MPV
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -104,6 +103,7 @@ import eu.kanade.tachiyomi.ui.player.subtitle.OnlineSubtitleDialog
 import eu.kanade.tachiyomi.ui.player.subtitle.getBestOnlineSubtitle
 import eu.kanade.tachiyomi.ui.player.subtitle.subtitleLanguages
 import eu.kanade.tachiyomi.ui.player.utils.PlayerWindowLayout
+import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow

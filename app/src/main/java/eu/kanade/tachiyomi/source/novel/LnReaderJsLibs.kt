@@ -1048,7 +1048,7 @@ function __makeCheerio() {
     lib.__internals = { parseFragment: parseFragment, parseDocument: parseDocument, outer: outer, inner: inner, select: select };
     return lib;
 }
-"""
+""",
     )
 
     val DAYJS_JS: String = js(
@@ -1227,14 +1227,14 @@ function __makeDayjs() {
     dayjs.__esModule = true;
     return dayjs;
 }
-"""
+""",
     )
 
     val PLUGIN_ERROR_JS: String = js(
 """
 // Verbatim copy of the @libs/pluginError module bundled in LNReader plugins (v3.0.0).
 function __makePluginError() {var e={};Object.defineProperty(e,"__esModule",{value:!0}),e.PluginError=e.NovelStatus=void 0,e.createPluginError=s,e.httpError=l,e.checkResponse=function(e,t){if(e.ok||(null==t?void 0:t.search)&&404===e.status)return e;if(404===e.status&&(null==t?void 0:t.notFoundCode))throw s(t.notFoundCode,{status:e.status,message:t.message,url:e.url||void 0});throw l(e.status,null==t?void 0:t.message,e.url||void 0)},e.isChallengeHtml=u,e.assertNoChallenge=function(t,r,a,n){if(o(a))throw s(e.PluginError.InvalidResponse,{message:n||"Site redirected to an app store; content is unavailable on the web.",url:a});if(u(t,r,a))throw s(e.PluginError.Captcha,{status:403,message:n,url:a||r})},e.isPluginError=function(e){if(!(e instanceof Error))return!1;var r=e.code;return"string"==typeof r&&-1!==t.indexOf(r)},e.NovelStatus={Unknown:"Unknown",Ongoing:"Ongoing",Completed:"Completed",Licensed:"Licensed",PublishingFinished:"Publishing Finished",Cancelled:"Cancelled",OnHiatus:"On Hiatus",STUB:"STUB",Inactive:"Inactive"},e.PluginError={Captcha:"Captcha error, please open in webview",Cloudflare:"Cloudflare is blocking requests. Try again later.",RateLimited:"Too many requests (429). Please try again later.",NotFound:"Content not found (404), it may have been removed from this source.",NovelNotFound:"Novel not found (404), it may have been removed from this source.",ChapterNotFound:"Chapter not found (404), it may have been removed from this source.",AuthRequired:"Authentication required. Please log in via WebView.",EmptyContent:"No readable content was found.",InvalidResponse:"Invalid response from source.",NetworkError:"Could not reach site, please try to open in webview."};var t=Object.keys(e.PluginError).map((function(t){return e.PluginError[t]})),r={401:e.PluginError.AuthRequired,403:e.PluginError.Cloudflare,404:e.PluginError.NotFound,429:e.PluginError.RateLimited,503:e.PluginError.Cloudflare},a=["bot verification","you are being redirected...","un instant...","one moment...","just a moment...","redirecting...","attention required! | cloudflare"],n=/^https?:\/\/(?:play\.google\.com|apps\.apple\.com)(?:[/?#]|§)/i;function o(e){return Boolean(e&&n.test(e))}function i(e){var t=e.match(/^https?:\/\/([^/?#]+)/i),r=(t?t[1]:"").toLowerCase().replace(/^www\./,"");if(!r)return"";var a=r.split(".");return a.length>1&&a.pop(),a.join(".")}function s(e,t){var r=(null==t?void 0:t.message)||e,a=new Error(r);return a.name="PluginError",a.code=e,void 0!==(null==t?void 0:t.status)&&(a.status=t.status),(null==t?void 0:t.url)&&(a.url=t.url),a}function l(t,a,n){var o,i=null!==(o=r[t])&&void 0!==o?o:e.PluginError.NetworkError,l=i===e.PluginError.NetworkError&&t?"Could not reach site (".concat(t,"), please try to open in webview."):i;return s(i,{status:t,message:a||l,url:n})}function u(e,t,r){if(o(r))return!1;if(t&&r){var n=i(t),s=i(r);if(n&&s&&n!==s)return!0}var l=e.match(/<title[^>]*>([^<]*)<\/title>/i),u=l?l[1].trim().toLowerCase():"";return!!u&&(-1!==a.indexOf(u)||/\bcloudflare\b/i.test(u))}return e}
-"""
+""",
     )
 
     val AES_JS: String = js(
@@ -1357,6 +1357,6 @@ function __makeAes() {
     lib.default = lib;
     return lib;
 }
-"""
+""",
     )
 }

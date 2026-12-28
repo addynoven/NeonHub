@@ -13,6 +13,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -32,6 +33,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.bulk.MangaBulkFavorite
+import eu.kanade.tachiyomi.ui.browse.feed.GlobalFeedLimit
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -53,7 +55,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import dev.icerock.moko.resources.StringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
 import tachiyomi.core.common.util.lang.launchIO
@@ -103,6 +104,7 @@ class BrowseMangaSourceViewModel(
     private val insertSavedSearch: InsertSavedSearch,
     private val deleteSavedSearchById: DeleteSavedSearchById,
     private val insertFeedSavedSearch: InsertFeedSavedSearch,
+    private val globalFeedLimit: GlobalFeedLimit,
 ) : ViewModel() {
 
     val state: StateFlow<BrowseMangaSourceViewModel.State>
@@ -526,6 +528,10 @@ class BrowseMangaSourceViewModel(
 
     fun addSavedSearchToFeed(search: SavedSearch, onDone: (StringResource) -> Unit) {
         viewModelScope.launchNonCancellable {
+            if (globalFeedLimit.isFull(sourceId)) {
+                withUIContext { onDone(TLMR.strings.too_many_in_feed) }
+                return@launchNonCancellable
+            }
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
                     id = -1,

@@ -13,8 +13,8 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.Pin
 import tachiyomi.domain.source.anime.model.Pins
-import tachiyomi.domain.source.manga.model.Pin as MangaPin
 import tachiyomi.domain.source.manga.model.Source
+import tachiyomi.domain.source.manga.model.Pin as MangaPin
 
 class SourceCategoriesTest {
 

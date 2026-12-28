@@ -163,6 +163,7 @@ fun NovelStorePluginRow(
 }
 
 // KMK -->
+
 /** Returns an action that asks before [onUninstall] removes the extension called [name]. */
 @Composable
 private fun rememberUninstallConfirmation(name: String, onUninstall: () -> Unit): () -> Unit {
