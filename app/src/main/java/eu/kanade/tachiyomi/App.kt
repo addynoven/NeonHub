@@ -461,6 +461,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         logcat {
             "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
         }
+        graph.modePreferences.resolveLiveDefault(existingInstall = preference.get() > 0)
         Migrator.initialize(
             old = preference.get(),
             new = BuildConfig.VERSION_CODE,

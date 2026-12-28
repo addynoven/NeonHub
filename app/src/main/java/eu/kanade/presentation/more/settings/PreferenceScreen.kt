@@ -54,7 +54,7 @@ fun PreferenceScreen(
 
                     item {
                         Column {
-                            PreferenceGroupHeader(title = preference.title)
+                            PreferenceGroupHeader(title = preference.title, onClick = preference.onTitleClick)
                         }
                     }
                     items(preference.preferenceItems) { item ->

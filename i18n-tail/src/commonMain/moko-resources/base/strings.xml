@@ -609,6 +609,7 @@
     <string name="content_type_anime">Anime and movies</string>
     <string name="content_type_anime_description">Anime, movies and series</string>
     <string name="content_type_live">Live TV</string>
+    <string name="live_tv_unlocked">Live TV is now available below</string>
     <string name="content_type_live_description">Channels from playlists you add</string>
     <string name="pref_category_content">Content</string>
     <string name="pref_content_summary">What to show in the app</string>

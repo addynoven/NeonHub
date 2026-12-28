@@ -48,6 +48,7 @@ data object SettingsBrowseScreen : SearchableSettings {
         val animeReposCount by getAnimeExtensionStoreCountAsFlow.subscribe().collectAsState(0)
         val novelStores by remember { context.appGraph.lnReaderPluginStore.storesFlow }.collectAsState()
         val liveSources by remember { context.appGraph.liveSourceStore }.sources.collectAsState()
+        val offerLive = remember { context.appGraph.modePreferences.liveAvailable() }
 
         // SY -->
         val scope = rememberCoroutineScope()
@@ -199,6 +200,7 @@ data object SettingsBrowseScreen : SearchableSettings {
                             navigator.push(NovelStoresRoute)
                         },
                     ),
+                ) + listOfNotNull(
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(TLMR.strings.label_live_playlists),
                         subtitle = pluralStringResource(
@@ -209,7 +211,7 @@ data object SettingsBrowseScreen : SearchableSettings {
                         onClick = {
                             navigator.push(LiveSourcesRoute)
                         },
-                    ),
+                    ).takeIf { offerLive },
                 ),
             ),
             // KMK -->
