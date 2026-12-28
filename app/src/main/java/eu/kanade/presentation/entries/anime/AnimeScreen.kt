@@ -80,6 +80,7 @@ import eu.kanade.presentation.entries.components.EntryToolbar
 import eu.kanade.presentation.entries.components.ItemHeader
 import eu.kanade.presentation.entries.components.MissingItemCountListItem
 import eu.kanade.presentation.util.formatEpisodeNumber
+import eu.kanade.tachiyomi.data.filler.FillerTags
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -1446,7 +1447,8 @@ private fun LazyGridScope.sharedEpisodeItems(
                     previewUrl = episodeItem.episode.previewUrl.takeIf { !it.isNullOrBlank() && showPreviews },
                     seen = episodeItem.episode.seen,
                     bookmark = episodeItem.episode.bookmark,
-                    fillermark = episodeItem.episode.fillermark,
+                    fillermark = episodeItem.episode.fillermark ||
+                        FillerTags.isFiller(anime, episodeItem.episode.episodeNumber),
                     selected = episodeItem.selected,
                     isAnyEpisodeSelected = isAnyEpisodeSelected,
                     downloadIndicatorEnabled = !isAnyEpisodeSelected && !anime.isLocal(),
