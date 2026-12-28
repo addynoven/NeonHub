@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.ui.home
 
-import android.app.Application
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -101,7 +101,7 @@ class HomeFeedScreenModel(
     private val modePreferences: ModePreferences,
     private val sourceManager: AnimeSourceManager,
     private val trackPreferences: TrackPreferences,
-    private val context: Application,
+    private val context: Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(State())

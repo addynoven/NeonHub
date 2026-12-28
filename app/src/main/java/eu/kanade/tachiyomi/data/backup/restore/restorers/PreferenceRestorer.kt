@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.source.sourcePreferences
+import mihon.core.migration.migrations.moveSecretsToPrivateKeys
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.plusAssign
@@ -41,6 +42,8 @@ class PreferenceRestorer(
             preferenceStore,
             backupCategories,
         )
+        // Older backups hold logins under plain keys; move them now rather than at the next start.
+        moveSecretsToPrivateKeys(preferenceStore)
 
         AnimeLibraryUpdateJob.setupTask(context)
         MangaLibraryUpdateJob.setupTask(context)

@@ -2,16 +2,27 @@ package mihon.core.migration.migrations
 
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
+import eu.kanade.tachiyomi.data.backup.models.BackupPreference
+import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
+import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceRestorer
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
+import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
+import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import exh.source.ExhPreferences
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -71,10 +82,28 @@ class MoveSecretsToPrivateKeysTest {
         moveSecretsToPrivateKeys(store)
         moveSecretsToPrivateKeys(store)
 
-        store.getAll().keys.filterNot(Preference::isPrivate).shouldBeEmpty()
+        store.getAll().keys.filterNot { Preference.isPrivate(it) }.shouldBeEmpty()
         plainKeys.forEach { store.getString(Preference.privateKey(it), "").get() shouldBe "old $it" }
         logins().filter { it.isSet() } shouldHaveSize plainKeys.size
         backupKeys(includePrivate = false).shouldBeEmpty()
+    }
+
+    @Test
+    fun `restoring an older backup moves its logins without another start`() = runTest {
+        mockkObject(AnimeLibraryUpdateJob.Companion, MangaLibraryUpdateJob.Companion, BackupCreateJob.Companion)
+        try {
+            every { AnimeLibraryUpdateJob.setupTask(any(), any()) } just Runs
+            every { MangaLibraryUpdateJob.setupTask(any(), any()) } just Runs
+            every { BackupCreateJob.setupTask(any(), any()) } just Runs
+            val backup = plainKeys.map { BackupPreference(it, StringPreferenceValue("old $it")) }
+
+            PreferenceRestorer(mockk(), mockk(), mockk(), store).restoreApp(backup, backupCategories = null)
+
+            store.getAll().keys.filterNot { Preference.isPrivate(it) }.shouldBeEmpty()
+            plainKeys.forEach { store.getString(Preference.privateKey(it), "").get() shouldBe "old $it" }
+        } finally {
+            unmockkObject(AnimeLibraryUpdateJob.Companion, MangaLibraryUpdateJob.Companion, BackupCreateJob.Companion)
+        }
     }
 
     /** A store that keeps what is set, unlike InMemoryPreferenceStore. Only what these tests touch. */

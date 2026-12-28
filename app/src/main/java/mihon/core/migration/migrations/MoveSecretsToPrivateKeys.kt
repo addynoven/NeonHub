@@ -28,6 +28,6 @@ fun moveSecretsToPrivateKeys(preferenceStore: PreferenceStore) {
     replacePreferences(
         preferenceStore = preferenceStore,
         filterPredicate = { (key, _) -> key in SECRET_KEYS || SECRET_KEY_PREFIXES.any(key::startsWith) },
-        newKey = Preference::privateKey,
+        newKey = { Preference.privateKey(it) },
     )
 }
