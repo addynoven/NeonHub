@@ -170,7 +170,7 @@ private fun DrawScope.drawPart(part: MascotPart, pose: MascotPose, brush: Mascot
     }
 }
 
-private inline fun DrawScope.turned(part: MascotPart, pose: MascotPose, draw: DrawScope.() -> Unit) {
+private fun DrawScope.turned(part: MascotPart, pose: MascotPose, draw: DrawScope.() -> Unit) {
     if (part !in pose.turned) return draw()
     withTransform({ rotate(pose.turn, Offset(pose.turnX, pose.turnY)) }) { draw() }
 }
