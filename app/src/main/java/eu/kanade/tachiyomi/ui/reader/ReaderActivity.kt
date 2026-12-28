@@ -858,6 +858,21 @@ class ReaderActivity : BaseActivity() {
         }
     }
 
+    // KMK --> colour profile for the pages drawn by SubsamplingScaleImageView
+    private fun setDisplayProfile(uri: String) {
+        if (uri.isBlank()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                contentResolver.openInputStream(uri.toUri())?.use {
+                    SubsamplingScaleImageView.setDisplayProfile(it.readBytes())
+                }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Could not read the display profile" }
+            }
+        }
+    }
+    // KMK <--
+
     private fun enableExhAutoScroll() {
         combine(
             readerPreferences.autoscrollInterval.changes(),
@@ -1394,19 +1409,4 @@ private fun viewerColorFilter(grayscale: Boolean, invertedColors: Boolean): Colo
         matrix *= ColorMatrix().apply { setToSaturation(0f) }
     }
     return ColorFilter.colorMatrix(matrix)
-
-    // KMK --> colour profile for the pages drawn by SubsamplingScaleImageView
-    private fun setDisplayProfile(uri: String) {
-        if (uri.isBlank()) return
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                contentResolver.openInputStream(uri.toUri())?.use {
-                    SubsamplingScaleImageView.setDisplayProfile(it.readBytes())
-                }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Could not read the display profile" }
-            }
-        }
-    }
-    // KMK <--
 }
