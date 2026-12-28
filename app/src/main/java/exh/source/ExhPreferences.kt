@@ -27,6 +27,8 @@ class ExhPreferences(
 
     fun useHentaiAtHome(): Preference<Boolean> = preferenceStore.getBoolean("eh_use_hah", true)
 
+    fun galleryTools(): Preference<Boolean> = preferenceStore.getBoolean("eh_gallery_tools", false)
+
     fun isLoggedIn(): Boolean =
         ipbMemberId().get().isNotBlank() && ipbPassHash().get().isNotBlank()
 

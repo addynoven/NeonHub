@@ -91,4 +91,6 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
   Password-protected CBZ downloads (DownloadEncryption.kt, ZipWriter.kt, ArchiveInputStream.kt) follow
   CbzCrypto.kt and its archive changes.
+  E-Hentai gallery tools (exh/gallery/) follow the features of exh/ui/batchadd, exh/favorites, exh/pagepreview
+  and exh/ui/metadata.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
