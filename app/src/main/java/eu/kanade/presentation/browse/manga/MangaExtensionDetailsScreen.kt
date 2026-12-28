@@ -45,6 +45,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.extension.manga.interactor.MangaExtensionSourceItem
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.label
+import eu.kanade.presentation.browse.isRedundantExtension
 import eu.kanade.presentation.browse.manga.components.MangaExtensionIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -60,6 +61,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -122,7 +124,10 @@ fun MangaExtensionDetailsScreen(
                 ?.contact
                 ?.website
                 ?.takeIf { it.isNotBlank() }
-                ?.let { website -> { uriHandler.openUri(website) } },
+                // KMK -->
+                .let { website -> website ?: url }
+                // KMK <--
+                ?.let { link -> { uriHandler.openUri(link) } },
             sources = state.sources,
             incognitoMode = state.isIncognito,
             onClickSourcePreferences = onClickSourcePreferences,
@@ -152,6 +157,13 @@ private fun ExtensionDetails(
     ScrollbarLazyColumn(
         contentPadding = contentPadding,
     ) {
+        // SY -->
+        if (isRedundantExtension(extension.pkgName)) {
+            item {
+                WarningBanner(TLMR.strings.redundant_extension_message)
+            }
+        }
+        // SY <--
         if (extension.isObsolete) {
             item {
                 WarningBanner(MR.strings.obsolete_extension_message)

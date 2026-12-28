@@ -78,27 +78,33 @@ class SourceCategories(private val preferences: SourcePreferences) {
 }
 
 /**
- * Moves each source from its language to the [categories] it is in, by source id. The last used and the pinned one also
- * keep their place at the top.
+ * Puts each source under the [categories] it is in, by source id, and with [hideFromLanguage] takes it out of its
+ * language. The last used and the pinned one always keep their place at the top.
  */
 @JvmName("animeInCategories")
-fun List<AnimeSource>.inCategories(categories: Map<Long, Set<String>>): List<AnimeSource> = flatMap { source ->
+fun List<AnimeSource>.inCategories(
+    categories: Map<Long, Set<String>>,
+    hideFromLanguage: Boolean = true,
+): List<AnimeSource> = flatMap { source ->
     val own = categories[source.id] ?: return@flatMap listOf(source)
     val categorized = source.copy(categories = own)
     when {
         source.isUsedLast -> listOf(categorized)
-        else -> listOf(categorized).filter { AnimePin.Actual in source.pin } +
+        else -> listOf(categorized).filter { !hideFromLanguage || AnimePin.Actual in source.pin } +
             own.map { categorized.copy(category = it, pin = source.pin - AnimePin.Actual) }
     }
 }
 
 @JvmName("mangaInCategories")
-fun List<MangaSource>.inCategories(categories: Map<Long, Set<String>>): List<MangaSource> = flatMap { source ->
+fun List<MangaSource>.inCategories(
+    categories: Map<Long, Set<String>>,
+    hideFromLanguage: Boolean = true,
+): List<MangaSource> = flatMap { source ->
     val own = categories[source.id] ?: return@flatMap listOf(source)
     val categorized = source.copy(categories = own)
     when {
         source.isUsedLast -> listOf(categorized)
-        else -> listOf(categorized).filter { MangaPin.Actual in source.pin } +
+        else -> listOf(categorized).filter { !hideFromLanguage || MangaPin.Actual in source.pin } +
             own.map { categorized.copy(category = it, pin = source.pin - MangaPin.Actual) }
     }
 }

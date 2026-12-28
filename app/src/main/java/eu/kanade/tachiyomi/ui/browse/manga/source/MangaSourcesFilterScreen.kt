@@ -39,5 +39,8 @@ fun MangaSourcesFilterScreen() {
         state = successState,
         onClickLanguage = viewModel::toggleLanguage,
         onClickSource = viewModel::toggleSource,
+        // SY -->
+        onClickSources = viewModel::toggleSources,
+        // SY <--
     )
 }

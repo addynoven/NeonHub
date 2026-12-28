@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesFilterViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -25,6 +26,9 @@ fun AnimeSourcesFilterScreen(
     state: AnimeSourcesFilterViewModel.State.Success,
     onClickLanguage: (String) -> Unit,
     onClickSource: (AnimeSource) -> Unit,
+    // SY -->
+    onClickSources: (Boolean, List<AnimeSource>) -> Unit,
+    // SY <--
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -47,6 +51,9 @@ fun AnimeSourcesFilterScreen(
             state = state,
             onClickLanguage = onClickLanguage,
             onClickSource = onClickSource,
+            // SY -->
+            onClickSources = onClickSources,
+            // SY <--
         )
     }
 }
@@ -57,6 +64,9 @@ private fun AnimeSourcesFilterContent(
     state: AnimeSourcesFilterViewModel.State.Success,
     onClickLanguage: (String) -> Unit,
     onClickSource: (AnimeSource) -> Unit,
+    // SY -->
+    onClickSources: (Boolean, List<AnimeSource>) -> Unit,
+    // SY <--
 ) {
     FastScrollLazyColumn(
         contentPadding = contentPadding,
@@ -75,6 +85,20 @@ private fun AnimeSourcesFilterContent(
                 )
             }
             if (enabled) {
+                // SY -->
+                item(
+                    key = "source-filter-toggle-$language",
+                    contentType = "source-filter-toggle",
+                ) {
+                    val allEnabled = sources.none { "${it.id}" in state.disabledSources }
+                    SwitchPreferenceWidget(
+                        modifier = Modifier.animateItem(),
+                        title = stringResource(TLMR.strings.pref_category_all_sources),
+                        checked = allEnabled,
+                        onCheckedChanged = { onClickSources(!allEnabled, sources) },
+                    )
+                }
+                // SY <--
                 items(
                     items = sources,
                     key = { "source-filter-${it.key()}" },

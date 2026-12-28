@@ -89,4 +89,12 @@ class SourceCategoriesTest {
 
     private fun source(id: Long) =
         AnimeSource(id = id, lang = "en", name = "Source $id", supportsLatest = true, isStub = false)
+
+    @Test
+    fun `without the filter a categorised source also stays under its language`() {
+        val source = Source(id = 1, lang = "en", name = "One", supportsLatest = true, isStub = false)
+
+        listOf(source).inCategories(mapOf(1L to setOf("Best")), hideFromLanguage = false)
+            .map { it.category } shouldBe listOf(null, "Best")
+    }
 }

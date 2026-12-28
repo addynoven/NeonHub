@@ -87,12 +87,17 @@ class MangaSourcesViewModel(
                 sources,
                     sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-                sourceCategories.ofMangaSources(),
-            ) { list, hideNsfw, loadedExtensions, categories ->
+                // SY -->
+                combine(
+                    sourceCategories.ofMangaSources(),
+                    sourcePreferences.sourcesTabCategoriesFilter.changes(),
+                ) { categories, filter -> categories to filter },
+                // SY <--
+            ) { list, hideNsfw, loadedExtensions, (categories, filterCategorized) ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories)
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories, hideFromLanguage = filterCategorized)
             }
         }
         // KMK <--

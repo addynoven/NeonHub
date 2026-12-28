@@ -427,7 +427,7 @@
     <string name="put_related_animes_in_overflow">Suggestions in overflow</string>
     <string name="put_related_animes_in_overflow_summary">Put the Suggestions button in the overflow menu instead of on the entry page</string>
     <string name="pref_show_home_on_related_animes">Home from Suggestions</string>
-    <string name="pref_show_home_on_related_animes_summary">Show an icon while browsing Suggestions to navigate directly back to Home</string>
+    <string name="pref_show_home_on_related_animes_summary">Going back from an entry opened from Suggestions returns to the source</string>
     <string name="pref_show_cast">Show Cast</string>
     <string name="pref_show_cast_summary">Show cast information on anime details page</string>
     <string name="pref_source_related_animes">Suggestions</string>
@@ -1389,4 +1389,15 @@
     <string name="pref_auto_install_updates">Install app updates automatically</string>
     <string name="pref_auto_install_updates_summary">Needs the background update check. Android may still ask you to confirm.</string>
     <string name="notification_app_update_ready">Tap to install the app update</string>
+    <!-- Browse settings, ported from Komikku -->
+    <string name="pref_source_source_filtering">Filter sources in categories</string>
+    <string name="pref_source_source_filtering_summary">Do not list a source under its language if it is in a category</string>
+    <string name="pref_category_all_sources">All sources</string>
+    <string name="migrationConfigScreen_smartSearchSingleEntryTitle">Use smart search</string>
+    <string name="migrationConfigScreen_smartSearchSingleEntrySubtitle">If enabled, automatically picks the best match result. Otherwise, shows all search results for manual selection.</string>
+    <string name="action_scroll_to_top">Scroll to top</string>
+    <string name="action_scroll_to_bottom">Scroll to bottom</string>
+    <string name="ext_confirm_remove">Remove extension?</string>
+    <string name="remove_extension_message">Do you really want to remove \"%s\" extension?</string>
+    <string name="redundant_extension_message">This extension is redundant: its site has a built-in source in this app.</string>
 </resources>

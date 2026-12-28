@@ -50,6 +50,12 @@ class MangaSourcesFilterViewModel(
         toggleSource.await(source)
     }
 
+    // SY -->
+    fun toggleSources(enable: Boolean, sources: List<Source>) {
+        toggleSource.await(sources.map { it.id }, enable)
+    }
+    // SY <--
+
     fun toggleLanguage(language: String) {
         toggleLanguage.await(language)
     }
