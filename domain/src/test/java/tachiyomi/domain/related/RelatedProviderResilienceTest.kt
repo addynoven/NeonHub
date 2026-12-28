@@ -65,7 +65,12 @@ class RelatedProviderResilienceTest {
         }
     }
 
-    private fun request(keyword: Keyword, now: Long = 0, forceRefresh: Boolean = false, query: RelatedQuery = this.query) =
+    private fun request(
+        keyword: Keyword,
+        now: Long = 0,
+        forceRefresh: Boolean = false,
+        query: RelatedQuery = this.query,
+    ) =
         RelatedTitlesOrchestrator.Request(
             query = query,
             now = now,
@@ -206,7 +211,8 @@ class RelatedProviderResilienceTest {
     @Test
     fun `the breaker opens after three failures in a row and closes after the cooldown`() = runTest {
         var clock = 0L
-        val breaker = ProviderCircuitBreaker(failureThreshold = 3, cooldownMillis = 10.minutes.inWholeMilliseconds) { clock }
+        val breaker =
+            ProviderCircuitBreaker(failureThreshold = 3, cooldownMillis = 10.minutes.inWholeMilliseconds) { clock }
 
         repeat(2) { breaker.recordFailure("a") }
         breaker.isOpen("a") shouldBe false

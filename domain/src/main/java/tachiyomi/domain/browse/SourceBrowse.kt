@@ -67,7 +67,9 @@ class SourceBrowse(
 
     private suspend fun rows(source: BrowseSource): List<BrowseRow> = coroutineScope {
         val latest = async { runCatching { cached(source, "latest", HOME_TTL_MILLIS) { source.latest() } }.getOrNull() }
-        val seasonal = async { runCatching { cached(source, "seasonal", SEASONAL_TTL_MILLIS) { source.seasonal() } }.getOrNull() }
+        val seasonal = async {
+            runCatching { cached(source, "seasonal", SEASONAL_TTL_MILLIS) { source.seasonal() } }.getOrNull()
+        }
         // Popular decides whether the source works: it throws (or is empty) and Browse moves on
         val popular = cached(source, "popular", HOME_TTL_MILLIS) { source.popular(1) }
         check(!popular.titles.isEmpty()) { "${source.id} listed nothing" }
@@ -78,7 +80,12 @@ class SourceBrowse(
         )
     }
 
-    private suspend fun cached(source: BrowseSource, row: String, ttl: Long, fetch: suspend () -> BrowsePage?): BrowsePage {
+    private suspend fun cached(
+        source: BrowseSource,
+        row: String,
+        ttl: Long,
+        fetch: suspend () -> BrowsePage?,
+    ): BrowsePage {
         val key = "${source.id}:$row"
         cache.get(key)?.takeIf { clock() - it.storedAt < ttl }?.let { entry ->
             runCatching { json.decodeFromString(BrowsePage.serializer(), entry.json) }.getOrNull()?.let { return it }

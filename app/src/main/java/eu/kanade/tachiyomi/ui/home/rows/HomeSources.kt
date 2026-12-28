@@ -91,11 +91,13 @@ class HomeSources(
                 known.getOrPut(isAnime to id) {
                     get(id)?.let { it.isNsfw to it.name }
                         // Not installed any more: its stored name still tells
-                        ?: (false to if (isAnime) {
-                            animeSourceManager.getOrStub(id).name
-                        } else {
-                            mangaSourceManager.getOrStub(id).name
-                        })
+                        ?: (
+                            false to if (isAnime) {
+                                animeSourceManager.getOrStub(id).name
+                            } else {
+                                mangaSourceManager.getOrStub(id).name
+                            }
+                            )
                 }
             } ?: (false to null)
             return HomeAdult.hides(showAdult, nsfw, name, genres)
