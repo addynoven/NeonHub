@@ -221,8 +221,12 @@ class HomeLoader(
                     else -> BecauseMix.kindOfRelationName(group.name)
                 }
                 val card = HomeCard(
-                    anime.title, true, anime.thumbnailUrl,
-                    entryId = anime.id, source = anime.source, url = anime.url,
+                    anime.title,
+                    true,
+                    anime.thumbnailUrl,
+                    entryId = anime.id,
+                    source = anime.source,
+                    url = anime.url,
                 )
                 BecauseCandidate(card, anime.title, kind)
             }

@@ -70,6 +70,7 @@ import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.home.rows.NeonHomeScreen
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
@@ -87,7 +88,6 @@ import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
 import eu.kanade.tachiyomi.ui.recents.SplitHistoryTab
 import eu.kanade.tachiyomi.ui.recents.SplitUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.RecentsTab
-import eu.kanade.tachiyomi.ui.home.rows.NeonHomeScreen
 import eu.kanade.tachiyomi.ui.updates.recentsRequests
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine

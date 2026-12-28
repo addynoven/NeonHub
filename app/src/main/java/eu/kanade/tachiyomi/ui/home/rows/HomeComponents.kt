@@ -130,9 +130,7 @@ fun HomeRowHeader(title: String, subtitle: String?, onClick: () -> Unit) {
 fun HomeContinueBanner(banner: HomeBanner, onClick: () -> Unit) {
     val item = when {
         banner.itemNumber < 0 -> banner.itemName
-
         banner.isAnime -> stringResource(AYMR.strings.display_mode_episode, formatEpisodeNumber(banner.itemNumber))
-
         else -> stringResource(MR.strings.display_mode_chapter, formatChapterNumber(banner.itemNumber))
     }
     val progress = when {

@@ -188,8 +188,9 @@ private fun editRowText(row: HomeEditRow): Pair<String, String> = when (row.spec
 @Composable
 private fun SuggestionRow(suggestion: HomeSuggestion, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val (title, subtitle) = when (suggestion) {
-        is HomeSuggestion.Tag -> suggestion.tag to
-            stringResource(TLMR.strings.home_suggest_tag_summary, suggestion.sourceName)
+        is HomeSuggestion.Tag ->
+            suggestion.tag to
+                stringResource(TLMR.strings.home_suggest_tag_summary, suggestion.sourceName)
 
         is HomeSuggestion.Author -> stringResource(TLMR.strings.home_suggest_author, suggestion.name) to
             stringResource(
