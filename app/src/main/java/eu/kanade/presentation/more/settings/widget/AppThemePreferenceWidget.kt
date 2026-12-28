@@ -80,10 +80,10 @@ private fun AppThemesList(
 ) {
     val context = LocalContext.current
     val appThemes = remember {
-        val secretUnlocked = context.appGraph.uiPreferences.secretUnlocked.get()
+        val midnightMonsterUnlocked = context.appGraph.uiPreferences.midnightMonsterUnlocked.get()
         AppTheme.entries
             .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
-            .filterNot { it == AppTheme.SECRET && !secretUnlocked }
+            .filterNot { it == AppTheme.MIDNIGHT_MONSTER && !midnightMonsterUnlocked }
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = PrefsHorizontalPadding),

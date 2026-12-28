@@ -1,6 +1,5 @@
 package eu.kanade.presentation.easteregg
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.R
+import neonmanga.feature.mascot.Mascot
+import neonmanga.feature.mascot.MascotPose
 import tachiyomi.domain.easteregg.isNightOwlTime
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -35,13 +34,9 @@ fun NightOwlHeader(day: @Composable () -> Unit) {
             verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_neonhub_sleeping),
-                contentDescription = null,
-                modifier = Modifier.size(136.dp),
-            )
+            Mascot(pose = MascotPose.Sleeping, modifier = Modifier.size(108.dp))
             Text(
-                text = "z z  " + stringResource(TLMR.strings.night_owl_line),
+                text = stringResource(TLMR.strings.night_owl_line),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

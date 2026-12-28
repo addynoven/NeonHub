@@ -14,7 +14,7 @@ enum class AppIcon(val aliasName: String) {
     PURPLE("eu.kanade.tachiyomi.ui.main.MainActivityPurple"),
 
     // Only offered once unlocked.
-    SECRET("eu.kanade.tachiyomi.ui.main.MainActivitySecret"),
+    MIDNIGHT_MONSTER("eu.kanade.tachiyomi.ui.main.MainActivityMidnightMonster"),
     GOLDEN("eu.kanade.tachiyomi.ui.main.MainActivityGolden"),
 }
 

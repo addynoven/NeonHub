@@ -1,6 +1,5 @@
 package eu.kanade.presentation.easteregg
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +16,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import eu.kanade.tachiyomi.R
+import neonmanga.feature.mascot.Mascot
+import neonmanga.feature.mascot.MascotAccent
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
-private const val SECRET_WORD = "neonneko"
+private const val SECRET_WORD = "rawr"
 
 /** A small full screen surprise when [query] is the secret word. A tap or back closes it. */
 @Composable
@@ -46,13 +45,13 @@ fun SecretWordSurprise(query: String?) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_secret_foreground),
-                contentDescription = null,
+            Mascot(
+                accent = MascotAccent.MidnightMonster,
+                spark = Color.White,
                 modifier = Modifier.size(280.dp),
             )
             Text(
-                text = stringResource(TLMR.strings.neon_neko_surprise),
+                text = stringResource(TLMR.strings.rawr_surprise),
                 style = MaterialTheme.typography.headlineMedium,
                 color = Color.White,
             )

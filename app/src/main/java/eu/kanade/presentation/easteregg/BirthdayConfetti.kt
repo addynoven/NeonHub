@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,14 +27,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import eu.kanade.tachiyomi.R
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
+import neonmanga.feature.mascot.Mascot
+import neonmanga.feature.mascot.MascotPose
 import tachiyomi.domain.easteregg.birthdayToCelebrate
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -89,11 +88,7 @@ fun BirthdayConfetti() {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher_neonhub_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.size(240.dp),
-                )
+                Mascot(pose = MascotPose.Happy, spark = Color.White, modifier = Modifier.size(240.dp))
                 Text(
                     text = stringResource(TLMR.strings.birthday_thanks),
                     style = MaterialTheme.typography.headlineSmall,

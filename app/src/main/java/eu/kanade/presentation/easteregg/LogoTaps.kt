@@ -18,10 +18,10 @@ fun rememberLogoTaps(): () -> Unit {
     val context = LocalContext.current
     var taps by remember { mutableIntStateOf(0) }
     return {
-        val unlocked = context.appGraph.uiPreferences.secretUnlocked
+        val unlocked = context.appGraph.uiPreferences.midnightMonsterUnlocked
         if (!unlocked.get() && ++taps >= TAPS_TO_UNLOCK) {
             unlocked.set(true)
-            context.toast(TLMR.strings.neon_neko_unlocked)
+            context.toast(TLMR.strings.midnight_monster_unlocked)
         }
     }
 }

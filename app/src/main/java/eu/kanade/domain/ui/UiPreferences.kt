@@ -33,7 +33,7 @@ class UiPreferences(
 
     val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
-    val secretUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_secret_unlocked", false)
+    val midnightMonsterUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_midnight_monster_unlocked", false)
 
     val goldenUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_golden_unlocked", false)
 

@@ -30,7 +30,7 @@ enum class AppTheme(val titleRes: StringResource?) {
     MONOCHROME(MR.strings.theme_monochrome),
 
     // Only offered once unlocked.
-    SECRET(TLMR.strings.theme_neon_neko),
+    MIDNIGHT_MONSTER(TLMR.strings.theme_midnight_monster),
 
     // Deprecated
     DARK_BLUE(null),

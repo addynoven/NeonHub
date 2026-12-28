@@ -220,7 +220,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
 
         // KMK --> app icon choice, from Anikku
         val appIconContext = LocalContext.current
-        val secretUnlocked by uiPreferences.secretUnlocked.collectAsState()
+        val midnightMonsterUnlocked by uiPreferences.midnightMonsterUnlocked.collectAsState()
         val goldenUnlocked by uiPreferences.goldenUnlocked.collectAsState()
         LaunchedEffect(Unit) { appIconContext.appGraph.goldenUnlock.check() }
         val appIcons = listOfNotNull(
@@ -230,7 +230,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
             AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
             AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
             AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
-            (AppIcon.SECRET to stringResource(TLMR.strings.theme_neon_neko)).takeIf { secretUnlocked },
+            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf { midnightMonsterUnlocked },
             (AppIcon.GOLDEN to stringResource(TLMR.strings.app_icon_golden)).takeIf { goldenUnlocked },
         ).toMap()
         // KMK <--

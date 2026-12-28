@@ -5,7 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Neon magenta and lime on deep indigo. */
-internal object SecretColorScheme : BaseColorScheme() {
+internal object MidnightMonsterColorScheme : BaseColorScheme() {
 
     override val darkScheme = darkColorScheme(
         primary = Color(0xFFFF6AF0),

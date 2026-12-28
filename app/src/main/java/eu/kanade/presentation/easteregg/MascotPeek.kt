@@ -3,11 +3,9 @@ package eu.kanade.presentation.easteregg
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -23,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -37,15 +34,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import neonmanga.feature.mascot.Mascot
+import neonmanga.feature.mascot.MascotPose
+import neonmanga.feature.mascot.rememberMascotState
 
 /** How far past the top the list has to be dragged before the mascot drops in. */
 private val PULL_DISTANCE = 220.dp
 
-// Hanging upside down, OVERHANG of the head stays behind the edge,
-// which leaves room for the spring and the swing to move without showing where the art is cut off.
-private val HEAD_WIDTH = 87.dp
-private val HEAD_HEIGHT = 56.dp
-private val OVERHANG = 10.dp
+// The peeking pose is a square. Hanging from the edge, OVERHANG of its top stays behind it, which hides
+// most of the grin and leaves room for the spring. The horns end CONTENT of the way down the square.
+private val SIZE = 80.dp
+private val OVERHANG = 28.dp
+private const val CONTENT = 0.91f
 
 class MascotPeekState(private val threshold: Float) {
     /** 0 to 1, how close the current drag is to the threshold. */
@@ -106,10 +106,7 @@ fun MascotPeek(state: MascotPeekState, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     // 0 is hidden, 1 is hanging at rest.
     val drop = remember { Animatable(0f) }
-    val swing = remember { Animatable(0f) }
-    // -1 looks one way, 1 the other, 0 at the user.
-    val look = remember { Animatable(0f) }
-    val lids = remember { Animatable(0f) }
+    val mascot = rememberMascotState(idleBlink = false)
 
     // "Remove animations" in the system settings.
     fun isStill() =
@@ -137,30 +134,18 @@ fun MascotPeek(state: MascotPeekState, modifier: Modifier = Modifier) {
         } else {
             coroutineScope {
                 launch { drop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 300f)) }
-                launch {
-                    swing.animateTo(
-                        0f,
-                        keyframes {
-                            durationMillis = 2_200
-                            0f at 150
-                            4f at 450
-                            -3.2f at 850
-                            2.2f at 1_250
-                            -1.2f at 1_650
-                            0.5f at 1_950
-                        },
-                    )
-                }
-                delay(500)
-                look.animateTo(-1f, tween(180))
-                delay(250)
-                look.animateTo(1f, tween(260))
-                delay(250)
-                look.animateTo(0f, tween(180))
-                delay(200)
-                lids.animateTo(1f, tween(80))
-                lids.animateTo(0f, tween(120))
+                delay(150)
+                val swinging = launch { mascot.swing(4f) }
+                delay(350)
+                mascot.look(-1f)
+                delay(150)
+                mascot.look(1f)
+                delay(150)
+                mascot.look(0f)
+                delay(150)
+                mascot.blink()
                 delay(300)
+                swinging.cancel()
             }
             drop.animateTo(1.12f, tween(160))
             drop.animateTo(0f, tween(220, easing = FastOutLinearInEasing))
@@ -169,20 +154,19 @@ fun MascotPeek(state: MascotPeekState, modifier: Modifier = Modifier) {
     }
 
     Box(
-        modifier = modifier.fillMaxWidth().height(HEAD_HEIGHT + OVERHANG).clipToBounds(),
+        modifier = modifier.fillMaxWidth().height(SIZE).clipToBounds(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Box(
+        Mascot(
+            pose = MascotPose.Peeking,
+            state = mascot,
             modifier = Modifier
-                .size(HEAD_WIDTH, HEAD_HEIGHT)
                 .graphicsLayer {
+                    val hidden = -SIZE.toPx() * CONTENT
                     alpha = if (drop.value > 0f) 1f else 0f
-                    translationY = -HEAD_HEIGHT.toPx() + drop.value * (HEAD_HEIGHT - OVERHANG).toPx()
-                    transformOrigin = TransformOrigin(0.5f, OVERHANG / HEAD_HEIGHT)
-                    rotationZ = swing.value
-                },
-        ) {
-            PeekingMascot(look = { look.value }, lids = { lids.value }, modifier = Modifier.fillMaxSize())
-        }
+                    translationY = hidden + drop.value * (-OVERHANG.toPx() - hidden)
+                }
+                .size(SIZE),
+        )
     }
 }

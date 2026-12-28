@@ -263,11 +263,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".ui.main.MainActivitySecret"
+            android:name=".ui.main.MainActivityMidnightMonster"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_secret"
-            android:roundIcon="@mipmap/ic_launcher_secret"
+            android:icon="@mipmap/ic_launcher_midnight_monster"
+            android:roundIcon="@mipmap/ic_launcher_midnight_monster"
             android:label="@string/app_name"
             android:targetActivity=".ui.main.MainActivity">
             <intent-filter>
