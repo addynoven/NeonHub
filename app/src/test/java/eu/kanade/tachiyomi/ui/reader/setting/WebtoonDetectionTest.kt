@@ -144,4 +144,12 @@ class WebtoonDetectionTest {
             ),
         )
     }
+
+    @Test
+    fun `says webtoon style only for a series detected as one`() {
+        WebtoonDetection.isAutoWebtoon(ReadingMode.DEFAULT, true, WebtoonVerdict.WEBTOON) shouldBe true
+        WebtoonDetection.isAutoWebtoon(ReadingMode.DEFAULT, false, WebtoonVerdict.WEBTOON) shouldBe false
+        WebtoonDetection.isAutoWebtoon(ReadingMode.RIGHT_TO_LEFT, true, WebtoonVerdict.WEBTOON) shouldBe false
+        WebtoonDetection.isAutoWebtoon(ReadingMode.DEFAULT, true, WebtoonVerdict.UNDECIDED) shouldBe false
+    }
 }

@@ -74,6 +74,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.ui.reader.setting.WebtoonDetection
+import eu.kanade.domain.entries.manga.model.webtoonVerdict
+import eu.kanade.domain.entries.manga.model.readingMode
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
@@ -1051,7 +1054,18 @@ class ReaderActivity : BaseActivity() {
             viewModel.state.value.lastShiftDoubleState?.let { newViewer.config.shiftDoublePage = it }
         }
 
-        if (readerPreferences.showReadingMode.get()) {
+        val manga = viewModel.manga
+        if (
+            manga != null &&
+            WebtoonDetection.isAutoWebtoon(
+                seriesMode = ReadingMode.fromPreference(manga.readingMode.toInt()),
+                detectEnabled = readerPreferences.detectWebtoons.get(),
+                verdict = manga.webtoonVerdict,
+            )
+        ) {
+            readingModeToast?.cancel()
+            readingModeToast = toast(TLMR.strings.eh_auto_webtoon_snack)
+        } else if (readerPreferences.showReadingMode.get()) {
             // SY <--
             showReadingModeToast(viewModel.getMangaReadingMode())
         }
