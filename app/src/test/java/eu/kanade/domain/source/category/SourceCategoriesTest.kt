@@ -11,7 +11,10 @@ import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.domain.source.anime.model.AnimeSource
+import tachiyomi.domain.source.anime.model.Pin
 import tachiyomi.domain.source.anime.model.Pins
+import tachiyomi.domain.source.manga.model.Pin as MangaPin
+import tachiyomi.domain.source.manga.model.Source
 
 class SourceCategoriesTest {
 
@@ -70,6 +73,18 @@ class SourceCategoriesTest {
             .inCategories(mapOf(2L to setOf("Best"), 3L to setOf("Best")))
 
         shown.map { it.key() } shouldBe listOf("1", "2-Best", "3", "3-Best", "2-lastused")
+        // Only the copy at the top may be listed as pinned
+        shown.filter { Pin.Actual in it.pin }.map { it.key() } shouldBe listOf("3")
+    }
+
+    @Test
+    fun `an unpinned manga source is listed in its category, not as pinned`() {
+        val source = Source(id = 1, lang = "en", name = "Source", supportsLatest = true, isStub = false)
+
+        val shown = listOf(source).inCategories(mapOf(1L to setOf("Best"))).single()
+
+        shown.category shouldBe "Best"
+        (MangaPin.Actual in shown.pin) shouldBe false
     }
 
     private fun source(id: Long) =
