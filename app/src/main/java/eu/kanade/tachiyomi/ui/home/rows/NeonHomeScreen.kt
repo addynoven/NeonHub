@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,7 @@ import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -127,26 +129,36 @@ fun NeonHomeScreen() {
         val rows = content.rows.filterNot {
             it.cards == null && it.spec.type.isAutomatic && it.spec.key in state.failed
         }
-        ScrollbarLazyColumn(contentPadding = contentPadding) {
-            items(rows, key = { it.spec.key }) { row ->
-                when {
-                    row.spec.key == HomeRowKeys.CONTINUE ->
-                        content.banner?.let { banner -> HomeContinueBanner(banner) { resume(banner) } }
+        PullRefresh(
+            refreshing = state.refreshing,
+            enabled = true,
+            onRefresh = viewModel::refresh,
+            indicatorPadding = contentPadding,
+        ) {
+            ScrollbarLazyColumn(
+                contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(rows, key = { it.spec.key }) { row ->
+                    when {
+                        row.spec.key == HomeRowKeys.CONTINUE ->
+                            content.banner?.let { banner -> HomeContinueBanner(banner) { resume(banner) } }
 
-                    else -> {
-                        LaunchedEffect(row.spec) { viewModel.onRowShown(row) }
-                        HomeRowSection(
-                            row = row,
-                            failed = row.cards == null && row.spec.key in state.failed,
-                            onRetry = { viewModel.retry(row.spec) },
-                            onClickTitle = { openRow(row) },
-                            onClickCard = openCard,
-                        )
+                        else -> {
+                            LaunchedEffect(row.spec) { viewModel.onRowShown(row) }
+                            HomeRowSection(
+                                row = row,
+                                failed = row.cards == null && row.spec.key in state.failed,
+                                onRetry = { viewModel.retry(row.spec) },
+                                onClickTitle = { openRow(row) },
+                                onClickCard = openCard,
+                            )
+                        }
                     }
                 }
-            }
-            if (rows.all { it.spec.key == HomeRowKeys.CONTINUE }) {
-                item(key = "hint") { HomeHint(onAddRow = { adding = true }) }
+                if (rows.all { it.spec.key == HomeRowKeys.CONTINUE }) {
+                    item(key = "hint") { HomeHint(onAddRow = { adding = true }) }
+                }
             }
         }
     }

@@ -78,6 +78,7 @@ class NeonHomeViewModel(
         val failed: Set<String> = emptySet(),
         val editRows: List<HomeEditRow>? = null,
         val suggestions: List<HomeSuggestion> = emptyList(),
+        val refreshing: Boolean = false,
     )
 
     private val mutableState = MutableStateFlow(State())
@@ -142,15 +143,23 @@ class NeonHomeViewModel(
         viewModelScope.launchIO { fetch(spec) }
     }
 
+    /** Builds the stored rows again and asks every extension row anew. */
     fun refresh() {
+        if (state.value.refreshing) return
+        // Set here, not in the coroutine: a second call right after must see it
+        mutableState.update { it.copy(refreshing = true, failed = emptySet()) }
         asked.clear()
-        mutableState.update { it.copy(failed = emptySet()) }
-        state.value.content?.rows.orEmpty()
-            .filter { it.spec.type != HomeRowType.CONTINUE && it.spec.type != HomeRowType.BECAUSE }
-            .forEach {
-                asked.add(it.spec.key)
-                viewModelScope.launchIO { fetch(it.spec) }
+        visits.update { it + 1 }
+        val fetches = state.value.content?.rows.orEmpty()
+            .map { it.spec }
+            .filter { it.type != HomeRowType.CONTINUE && it.type != HomeRowType.BECAUSE }
+            .map { spec ->
+                asked.add(spec.key)
+                suspend { fetch(spec) }
             }
+        viewModelScope.launchIO {
+            refreshHome(fetches) { refreshing -> mutableState.update { it.copy(refreshing = refreshing) } }
+        }
     }
 
     private suspend fun fetch(spec: HomeRowSpec) {
