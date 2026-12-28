@@ -7,6 +7,10 @@ plugins {
 
 android {
     namespace = "mihon.core.archive"
+
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 }
 
 dependencies {
@@ -14,4 +18,7 @@ dependencies {
     implementation(libs.re2j)
     implementation(libs.archive)
     implementation(libs.unifile)
+
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
 }

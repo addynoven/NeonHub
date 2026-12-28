@@ -10,7 +10,8 @@ import me.zhanghai.android.libarchive.ArchiveException
 import java.io.Closeable
 import java.nio.ByteBuffer
 
-class ZipWriter(val context: Context, file: UniFile) : Closeable {
+/** With a [passphrase], entries are AES-256 encrypted (a standard WinZip AES zip). Adapted from Komikku. */
+class ZipWriter(val context: Context, file: UniFile, passphrase: ByteArray? = null) : Closeable {
     private val pfd = file.openFileDescriptor(context, "wt")
     private val archive = Archive.writeNew()
     private val entry = ArchiveEntry.new2(archive)
@@ -21,6 +22,10 @@ class ZipWriter(val context: Context, file: UniFile) : Closeable {
             Archive.setCharset(archive, Charsets.UTF_8.name().toByteArray())
             Archive.writeSetFormatZip(archive)
             Archive.writeZipSetCompressionStore(archive)
+            if (passphrase != null) {
+                Archive.writeSetOptions(archive, "zip:encryption=aes256".toByteArray())
+                Archive.writeSetPassphrase(archive, passphrase)
+            }
             Archive.writeOpenFd(archive, pfd.fd)
         } catch (e: ArchiveException) {
             close()

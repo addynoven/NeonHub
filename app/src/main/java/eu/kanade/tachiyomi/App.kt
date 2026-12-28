@@ -352,6 +352,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         graph.inject(this)
         Anime.getCustomAnimeInfo = graph.getCustomAnimeInfo
         Manga.getCustomMangaInfo = graph.getCustomMangaInfo
+        mihon.core.archive.ArchivePassphrases.provider = graph.downloadEncryption::passphrases
 
         GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
 

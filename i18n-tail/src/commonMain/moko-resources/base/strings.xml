@@ -1389,4 +1389,10 @@
     <string name="pref_auto_install_updates">Install app updates automatically</string>
     <string name="pref_auto_install_updates_summary">Needs the background update check. Android may still ask you to confirm.</string>
     <string name="notification_app_update_ready">Tap to install the app update</string>
+    <string name="pref_category_download_encryption">Password-protected downloads</string>
+    <string name="pref_download_password">Set download password</string>
+    <string name="download_password">Password</string>
+    <string name="download_password_repeat">Repeat password</string>
+    <string name="pref_protect_downloads">Protect new CBZ downloads</string>
+    <string name="pref_protect_downloads_info">Applies to new manga downloads saved as CBZ. Existing files are not changed, and old passwords are kept so older files stay readable. Write the password down: after reinstalling you need to set it again to open these files.</string>
 </resources>
