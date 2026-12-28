@@ -1491,7 +1491,8 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        val videoOptions = (video.mpvArgs + extensionServerOptions(video) + mobileCapOptions()).joinToString(",") { (option, value) ->
+        val allOptions = video.mpvArgs + extensionServerOptions(video) + mobileCapOptions()
+        val videoOptions = allOptions.joinToString(",") { (option, value) ->
             "$option=\"$value\""
         }
 

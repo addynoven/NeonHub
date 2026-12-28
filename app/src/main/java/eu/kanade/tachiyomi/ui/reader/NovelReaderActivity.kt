@@ -673,7 +673,8 @@ class NovelReaderActivity : BaseActivity() {
                 val html = downloaded ?: (ownerSource ?: source).getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
             }.onSuccess { parsed ->
-                val savedIdx = if (autoStartTts) 0 else chapter.lastPageRead.toInt().coerceIn(0, (parsed.size - 1).coerceAtLeast(0))
+                val lastIndex = (parsed.size - 1).coerceAtLeast(0)
+                val savedIdx = if (autoStartTts) 0 else chapter.lastPageRead.toInt().coerceIn(0, lastIndex)
                 anchorItem = savedIdx
                 paragraphs = parsed
                 isLoading = false
@@ -903,7 +904,9 @@ class NovelReaderActivity : BaseActivity() {
                         val index = neighbour(forward)
                         if (index >= 0) loadChapterAt(index)
                     }
-                    readingMode.isPaged -> pagerState.animateScrollToPage(pagerState.currentPage + if (forward) 1 else -1)
+                    readingMode.isPaged -> {
+                        pagerState.animateScrollToPage(pagerState.currentPage + if (forward) 1 else -1)
+                    }
                     else -> listState.animateScrollBy(viewport.height * 0.75f * if (forward) 1 else -1)
                 }
             }
