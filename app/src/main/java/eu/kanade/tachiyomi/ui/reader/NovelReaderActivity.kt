@@ -126,6 +126,7 @@ import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.reader.novel.NovelBrightnessAndColor
@@ -139,13 +140,18 @@ import eu.kanade.tachiyomi.ui.reader.novel.NovelPagedSettings
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPager
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPagination
 import eu.kanade.tachiyomi.ui.reader.novel.NovelParagraphPadding
+import eu.kanade.tachiyomi.ui.reader.novel.NovelSkipSettings
 import eu.kanade.tachiyomi.ui.reader.novel.novelChapterLink
+import eu.kanade.tachiyomi.ui.reader.novel.novelChapterToDelete
 import eu.kanade.tachiyomi.ui.reader.novel.novelNavigation
+import eu.kanade.tachiyomi.ui.reader.novel.novelNeighbour
 import eu.kanade.tachiyomi.ui.reader.novel.novelPageColors
+import eu.kanade.tachiyomi.ui.reader.novel.novelReadingIds
 import eu.kanade.tachiyomi.ui.reader.novel.rememberNovelPages
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.DisabledNavigation
+import eu.kanade.tachiyomi.util.chapter.removeDuplicates
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -157,12 +163,15 @@ import mihon.core.metro.metroGraph
 import org.jsoup.Jsoup
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.source.local.entries.manga.isLocal
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -323,6 +332,14 @@ class NovelReaderActivity : BaseActivity() {
         }
     }
 
+    override fun onPause() {
+        // Chapters finished with "delete after reading" on are removed once the reader closes
+        if (isFinishing) {
+            lifecycleScope.launchNonCancellable { graph.mangaDownloadManager.deletePendingChapters() }
+        }
+        super.onPause()
+    }
+
     @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
     @Composable
     private fun NovelReaderScreen(
@@ -421,6 +438,18 @@ class NovelReaderActivity : BaseActivity() {
         // Where the reader is, counted like the scrolling list: 0 is the title, paragraph n is item n + 1
         var anchorItem by remember { mutableIntStateOf(0) }
 
+        // Skipping, downloading ahead and deleting, as in the manga reader and with its settings
+        var novel by remember { mutableStateOf<Manga?>(null) }
+        var owners by remember { mutableStateOf<Map<Long, Manga>>(emptyMap()) }
+        var allowedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+        var readingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+        var currentDownloaded by remember { mutableStateOf(false) }
+        val finishedChapters = remember { mutableSetOf<Long>() }
+        val downloadedAhead = remember { mutableSetOf<Long>() }
+        val skipRead by readerPreferences.skipRead.collectAsState()
+        val skipFiltered by readerPreferences.skipFiltered.collectAsState()
+        val skipDupe by readerPreferences.skipDupe.collectAsState()
+
         var chapterLink by remember { mutableStateOf<NovelChapterLink?>(null) }
 
         // TTS State
@@ -470,12 +499,58 @@ class NovelReaderActivity : BaseActivity() {
             }
         }
 
+        fun neighbour(forward: Boolean): Int =
+            novelNeighbour(chapters, readingIds, currentChapterIndex, forward, skipDupe)
+
+        fun isDownloaded(chapter: Chapter): Boolean {
+            val owner = owners[chapter.mangaId] ?: return false
+            if (owner.isLocal() || owner.source == LocalNovelSource.ID) return true
+            return graph.mangaDownloadManager.isChapterDownloaded(
+                chapter.name,
+                chapter.scanlator,
+                chapter.url,
+                owner.title,
+                owner.source,
+            )
+        }
+
+        // Only once the next chapter is downloaded too, as in the manga reader
+        suspend fun downloadAhead(chapter: Chapter) {
+            val amount = graph.downloadPreferences.autoDownloadWhileReading.get()
+            if (amount == 0 || !currentDownloaded || !downloadedAhead.add(chapter.id)) return
+            val next = chapters.getOrNull(neighbour(forward = true)) ?: return
+            val owner = owners[next.mangaId] ?: return
+            withContext(Dispatchers.IO) {
+                if (!isDownloaded(next)) return@withContext
+                val following = graph.getNextChapters.await(owner.id, next.id)
+                val wanted = if (skipDupe) following.removeDuplicates(next) else following
+                graph.mangaDownloadManager.downloadChapters(owner, wanted.take(amount))
+            }
+        }
+
+        suspend fun deleteIfNeeded(chapter: Chapter) {
+            if (!finishedChapters.add(chapter.id)) return
+            val target = novelChapterToDelete(
+                chapters = chapters,
+                readingIds = readingIds,
+                current = chapter,
+                slots = graph.downloadPreferences.removeAfterReadSlots.get(),
+                finished = finishedChapters,
+            ) ?: return
+            val owner = owners[target.mangaId] ?: return
+            // Deleted when the reader closes
+            graph.mangaDownloadManager.enqueueChaptersToDelete(listOf(target), owner)
+        }
+
         suspend fun markProgress(
             chapter: Chapter,
             paragraphIdx: Int,
             totalParagraphs: Int,
             completed: Boolean = totalParagraphs > 0 && paragraphIdx >= totalParagraphs - 2,
         ) {
+            if (totalParagraphs > 0 && (paragraphIdx + 1f) / totalParagraphs > 0.25f) {
+                runCatching { downloadAhead(chapter) }
+            }
             if (incognito) return
             runCatching {
                 graph.updateChapter.await(
@@ -489,6 +564,7 @@ class NovelReaderActivity : BaseActivity() {
                     MangaHistoryUpdate(chapter.id, Date(), duration),
                 )
             }
+            if (completed) runCatching { deleteIfNeeded(chapter) }
             // The end of a chapter is reached many times while scrolling, but trackers only need it once
             if (completed && graph.trackPreferences.autoUpdateTrack.get() && trackedChapters.add(chapter.id)) {
                 lifecycleScope.launchNonCancellable {
@@ -592,6 +668,7 @@ class NovelReaderActivity : BaseActivity() {
                     }
                 }
                 val ownerSource = owner?.let { graph.mangaSourceManager.get(it.source) as? NovelSource }
+                currentDownloaded = downloaded != null
                 chapterLink = novelChapterLink(ownerSource ?: source, sChapter)
                 val html = downloaded ?: (ownerSource ?: source).getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
@@ -679,8 +756,8 @@ class NovelReaderActivity : BaseActivity() {
                                 val next = idx + 1
                                 if (next < paragraphs.size) {
                                     speakParagraph(next, tts)
-                                } else if (ttsAutoNext && currentChapterIndex in 0 until chapters.lastIndex) {
-                                    scope.launch { loadChapterAt(currentChapterIndex + 1, autoStartTts = true) }
+                                } else if (ttsAutoNext && neighbour(forward = true) >= 0) {
+                                    scope.launch { loadChapterAt(neighbour(forward = true), autoStartTts = true) }
                                 } else {
                                     stopTts()
                                 }
@@ -708,12 +785,20 @@ class NovelReaderActivity : BaseActivity() {
             orientation = ReaderOrientation.fromPreference(manga.readerOrientation.toInt())
             novelSource = graph.mangaSourceManager.get(manga.source) as? NovelSource
             incognito = graph.getMangaIncognitoState.await(manga.source)
+            val mergedIds = MergedEntryStore.getMergedIds(this@NovelReaderActivity, isManga = true, primaryId = mangaId)
             val allChapters = MergedChapters.load(
                 primaryId = mangaId,
                 primaryChapters = graph.getChaptersByMangaId.await(mangaId),
-                mergedIds = MergedEntryStore.getMergedIds(this@NovelReaderActivity, isManga = true, primaryId = mangaId),
+                mergedIds = mergedIds,
             ) { graph.getChaptersByMangaId.await(it) }
                 .sortedWith(compareBy({ it.chapterNumber }, { it.sourceOrder }))
+            novel = manga
+            owners = allChapters.map { it.mangaId }.distinct()
+                .mapNotNull { graph.getManga.await(it) }
+                .associateBy { it.id }
+            allowedIds = (listOf(mangaId) + mergedIds)
+                .flatMap { graph.getChaptersByMangaId.await(it, applyScanlatorFilter = true) }
+                .mapTo(mutableSetOf()) { it.id }
             chapters = allChapters
 
             if (novelSource == null || allChapters.isEmpty()) {
@@ -725,6 +810,22 @@ class NovelReaderActivity : BaseActivity() {
             val startIdx = allChapters.indexOfFirst { it.id == initialChapterId }
                 .takeIf { it >= 0 } ?: 0
             loadChapterAt(startIdx)
+        }
+
+        LaunchedEffect(chapters, skipRead, skipFiltered, skipDupe) {
+            val entry = novel ?: return@LaunchedEffect
+            val selected = chapters.getOrNull(currentChapterIndex) ?: return@LaunchedEffect
+            readingIds = withContext(Dispatchers.IO) {
+                novelReadingIds(
+                    chapters = chapters,
+                    selected = selected,
+                    novel = entry,
+                    settings = NovelSkipSettings(skipRead, skipFiltered, skipDupe),
+                    allowed = allowedIds,
+                    downloadedOnly = graph.basePreferences.downloadedOnly.get(),
+                    isDownloaded = ::isDownloaded,
+                )
+            }
         }
 
         val currentChapter = chapters.getOrNull(currentChapterIndex)
@@ -799,8 +900,8 @@ class NovelReaderActivity : BaseActivity() {
             scope.launch {
                 when {
                     atEnd -> {
-                        val index = currentChapterIndex + if (forward) 1 else -1
-                        if (index in chapters.indices) loadChapterAt(index)
+                        val index = neighbour(forward)
+                        if (index >= 0) loadChapterAt(index)
                     }
                     readingMode.isPaged -> pagerState.animateScrollToPage(pagerState.currentPage + if (forward) 1 else -1)
                     else -> listState.animateScrollBy(viewport.height * 0.75f * if (forward) 1 else -1)
@@ -878,14 +979,14 @@ class NovelReaderActivity : BaseActivity() {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Button(
-                    enabled = currentChapterIndex > 0,
-                    onClick = { scope.launch { loadChapterAt(currentChapterIndex - 1) } },
+                    enabled = neighbour(forward = false) >= 0,
+                    onClick = { scope.launch { loadChapterAt(neighbour(forward = false)) } },
                 ) {
                     Text("Previous")
                 }
                 Button(
-                    enabled = currentChapterIndex in 0 until chapters.lastIndex,
-                    onClick = { scope.launch { loadChapterAt(currentChapterIndex + 1) } },
+                    enabled = neighbour(forward = true) >= 0,
+                    onClick = { scope.launch { loadChapterAt(neighbour(forward = true)) } },
                 ) {
                     Text("Next Chapter")
                 }
@@ -1141,8 +1242,8 @@ class NovelReaderActivity : BaseActivity() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(
-                                enabled = currentChapterIndex > 0,
-                                onClick = { scope.launch { loadChapterAt(currentChapterIndex - 1) } },
+                                enabled = neighbour(forward = false) >= 0,
+                                onClick = { scope.launch { loadChapterAt(neighbour(forward = false)) } },
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -1174,8 +1275,8 @@ class NovelReaderActivity : BaseActivity() {
                             )
 
                             IconButton(
-                                enabled = currentChapterIndex in 0 until chapters.lastIndex,
-                                onClick = { scope.launch { loadChapterAt(currentChapterIndex + 1) } },
+                                enabled = neighbour(forward = true) >= 0,
+                                onClick = { scope.launch { loadChapterAt(neighbour(forward = true)) } },
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -1368,6 +1469,19 @@ class NovelReaderActivity : BaseActivity() {
                             when (settingsTabIndex) {
                                 0 -> {
                                     NovelPagedSettings(pagedPreferences, readerPreferences)
+                                    HorizontalDivider()
+                                    CheckboxItem(
+                                        label = stringResource(MR.strings.pref_skip_read_chapters),
+                                        pref = readerPreferences.skipRead,
+                                    )
+                                    CheckboxItem(
+                                        label = stringResource(MR.strings.pref_skip_filtered_chapters),
+                                        pref = readerPreferences.skipFiltered,
+                                    )
+                                    CheckboxItem(
+                                        label = stringResource(MR.strings.pref_skip_dupe_chapters),
+                                        pref = readerPreferences.skipDupe,
+                                    )
                                     HorizontalDivider()
                                     SettingSwitchRow(
                                         title = "Keep screen on",
