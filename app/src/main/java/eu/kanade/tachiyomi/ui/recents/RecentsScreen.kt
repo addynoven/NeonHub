@@ -46,6 +46,7 @@ import eu.kanade.domain.recents.RecentsKey
 import eu.kanade.domain.recents.recentsDays
 import eu.kanade.domain.recents.selected
 import eu.kanade.domain.recents.toggledRow
+import eu.kanade.domain.ui.model.RecentsChip
 import eu.kanade.domain.ui.model.RecentsKind
 import eu.kanade.domain.ui.model.RecentsSection
 import eu.kanade.domain.ui.model.recentsChipFor
@@ -127,7 +128,12 @@ fun RecentsScreen(fixedSection: RecentsSection? = null, navigateUp: (() -> Unit)
     val visibility by remember { graph.modePreferences.visibilityFlow() }
         .collectAsStateWithLifecycle(initialValue = remember { graph.modePreferences.visibility() })
     val kinds = recentsKinds(visibility)
-    val storedChip by uiPreferences.recentsChip.collectAsState()
+    // Held here rather than collected: a request can set it before a preference collector is listening, and be missed
+    var storedChip by remember { mutableStateOf(uiPreferences.recentsChip.get()) }
+    val selectChip = { chip: RecentsChip ->
+        storedChip = chip
+        uiPreferences.recentsChip.set(chip)
+    }
     val chips = recentsChips(kinds)
     val shown = recentsShown(kinds, storedChip)
     val chip = storedChip.takeIf { it in chips } ?: chips.firstOrNull()
@@ -199,7 +205,7 @@ fun RecentsScreen(fixedSection: RecentsSection? = null, navigateUp: (() -> Unit)
     LaunchedEffect(pagerState) {
         launch {
             recentsRequests.receiveAsFlow().collect { request ->
-                uiPreferences.recentsChip.set(recentsChipFor(uiPreferences.recentsChip.get(), request.medium))
+                selectChip(recentsChipFor(storedChip, request.medium))
                 val page = sections.indexOf(request.section)
                 if (fixedSection == null && page >= 0) {
                     pagerState.scrollToPage(page)
@@ -450,7 +456,7 @@ fun RecentsScreen(fixedSection: RecentsSection? = null, navigateUp: (() -> Unit)
                 RecentsChipRow(
                     chips = chips,
                     selected = chip ?: storedChip,
-                    onSelect = uiPreferences.recentsChip::set,
+                    onSelect = selectChip,
                     filtering = filtering,
                     onClickFilter = {
                         dialog = if (section == RecentsSection.UPDATES) {
