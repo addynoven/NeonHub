@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.bulk.MangaBulkFavorite
+import eu.kanade.tachiyomi.ui.browse.feed.GlobalFeedLimit
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -103,6 +104,7 @@ class BrowseMangaSourceViewModel(
     private val insertSavedSearch: InsertSavedSearch,
     private val deleteSavedSearchById: DeleteSavedSearchById,
     private val insertFeedSavedSearch: InsertFeedSavedSearch,
+    private val globalFeedLimit: GlobalFeedLimit,
 ) : ViewModel() {
 
     val state: StateFlow<BrowseMangaSourceViewModel.State>
@@ -526,6 +528,10 @@ class BrowseMangaSourceViewModel(
 
     fun addSavedSearchToFeed(search: SavedSearch, onDone: (StringResource) -> Unit) {
         viewModelScope.launchNonCancellable {
+            if (globalFeedLimit.isFull(sourceId)) {
+                withUIContext { onDone(TLMR.strings.too_many_in_feed) }
+                return@launchNonCancellable
+            }
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
                     id = -1,
