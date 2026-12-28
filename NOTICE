@@ -26,6 +26,14 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   (domain/src/main/java/tachiyomi/domain/entries/BulkDuplicateResolver.kt,
   eu/kanade/tachiyomi/ui/browse/bulk/BulkFavoriteController.kt and
   eu/kanade/presentation/components/BulkDuplicateDialog.kt, rewritten on this app's data).
+  The library's merge, update selected, clean titles, language icon and empty category options follow its
+  LibraryTab.kt and LibraryScreenModel.kt; the flag emoji are its FlagEmoji
+  (presentation-core/src/main/java/tachiyomi/presentation/core/icons/FlagEmoji.kt, from TachiyomiSY).
+  Clear entry, Open folder and the per source switches of merged entries follow its MangaScreenModel.kt,
+  MangaDialogs.kt and merge settings (eu/kanade/tachiyomi/data/library/EntryTools.kt, MergedSourceRefresher.kt
+  and MergedSourceSettings.kt, rewritten on this app's data).
+  The list of possible duplicates with covers follows its DuplicateMangaDialog
+  (eu/kanade/presentation/entries/components/PossibleDuplicates.kt, rewritten).
   The Komikku name, logo, icons and translation strings are not used.
   The cover color pipeline is adapted from Komikku's MangaCoverMetadata and
   Palette.getBestColor() (original authors Jays2Kings and cuong-tran):
@@ -48,6 +56,13 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   Source.getRelatedMangaListBySearch (title, original title and words, one search each, in parallel) and
   HttpSource.fetchRelatedMangaList with its one-time unsupported flag (source-api CatalogueSource.kt, HttpSource.kt
   and the anime twins).
+  The entry page buttons ("See Recommendations", "Merge"), their overflow settings and the panorama cover flow
+  follow its MangaInfoButtons.kt, MangaInfoHeader.kt, GlobalSearchCardRow.kt and SettingsAppearanceScreen.kt
+  (partly from TachiyomiSY), in eu/kanade/presentation/entries/components/EntryInfoButtons.kt and
+  PanoramaCoverFlow.kt.
+  The Updates filters and panorama cover toggle (eu/kanade/presentation/updates/UpdatesFilterItems.kt), the
+  "To be updated" list of Upcoming (mihon/domain/upcoming/) and Statistics' "Include all read entries"
+  (eu/kanade/tachiyomi/ui/stats/) follow its UpdatesFilterDialog.kt, GetUpcomingManga.kt and StatsScreenModel.kt.
 
 Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
   WebDAV sync (eu/kanade/tachiyomi/data/sync/service/WebDavSyncService.kt) is adapted from its service of the
@@ -89,4 +104,26 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   app update install (AppUpdateInstaller.kt), fetch-on-add and download rescan options, hidden folders in the
   local source, smaller tap zones, tap scrolling by page, separate border cropping for long strip with gaps,
   reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
+  Password-protected CBZ downloads (DownloadEncryption.kt, ZipWriter.kt, ArchiveInputStream.kt) follow
+  CbzCrypto.kt and its archive changes.
+  E-Hentai gallery tools (exh/gallery/) follow the features of exh/ui/batchadd, exh/favorites, exh/pagepreview
+  and exh/ui/metadata.
+  The always visible source search field (SourceSearchArea.kt) follows Komikku's SourceSearchBox.kt.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, browse, migration and extension settings
+  The Home from Suggestions setting, filtering sources in categories, the "All sources" toggle, migration options
+  and source selection, migration entry scrolling, extension removal confirmation, the extension repo link and
+  the redundant extension notice.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, reader ports
+  The reader's chapter list (eu/kanade/presentation/reader/ChapterListDialog.kt and
+  eu/kanade/tachiyomi/ui/reader/chapter/ReaderChapterItem.kt), page cache size, skip queue on retry, custom hardware
+  bitmap limit, the "Reading webtoon style" notice and copying the second or combined page follow Komikku (several
+  of them from TachiyomiSY and Mihon, whose credit above applies).
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, tracking, sync and settings ports
+  Syncing progress from all trackers, picking a tracker entry from MangaDex's links, the sync choices for custom entry
+  info, read entries, extension stores and saved searches, custom entry info in backups, the QR code for the sync key,
+  the restoring and syncing banner switches, the custom theme color palettes and the WebView "Close tab" action
+  (TachiyomiSY code they derive from keeps its authors' credit).

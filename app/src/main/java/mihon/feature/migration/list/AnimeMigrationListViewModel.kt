@@ -79,8 +79,10 @@ class AnimeMigrationListViewModel(
     val items
         inline get() = state.value.items
 
-    private val hideUnmatched = false
-    private val hideWithoutUpdates = false
+    // SY -->
+    private val hideUnmatched = preferences.migrationHideUnmatched.get()
+    private val hideWithoutUpdates = preferences.migrationHideWithoutUpdates.get()
+    // SY <--
 
     private val navigateBackChannel = Channel<Unit>()
     val navigateBackEvent = navigateBackChannel.receiveAsFlow()
@@ -119,8 +121,10 @@ class AnimeMigrationListViewModel(
 
     private suspend fun runMigrations(items: List<MigratingAnime>) {
         val semaphore = Semaphore(3)
-        val deepSearchMode = false
-        val prioritizeByEpisodes = false
+        // SY -->
+        val deepSearchMode = preferences.migrationDeepSearchMode.get()
+        val prioritizeByEpisodes = preferences.migrationPrioritizeByChapters.get()
+        // SY <--
         val sourceIds = preferences.migrationAnimeSources.get()
 
         items.forEach { anime ->
@@ -149,6 +153,13 @@ class AnimeMigrationListViewModel(
                     if (result == null && hideUnmatched) {
                         removeAnime(anime.anime.id)
                     }
+                    // SY -->
+                    if (result != null && hideWithoutUpdates &&
+                        !hasNewerChapters(anime.latestEpisode, result.second.latestEpisode)
+                    ) {
+                        removeAnime(anime.anime.id)
+                    }
+                    // SY <--
                     updateMigrationProgress()
                 }
             }

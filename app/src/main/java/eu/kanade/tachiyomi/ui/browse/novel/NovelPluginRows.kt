@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -18,6 +19,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +76,9 @@ fun NovelInstalledPluginRow(
     onToggle: (Boolean) -> Unit,
     onUninstall: () -> Unit,
 ) {
+    // KMK -->
+    val askToUninstall = rememberUninstallConfirmation(plugin.name, onUninstall)
+    // KMK <--
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,7 +93,7 @@ fun NovelInstalledPluginRow(
             modifier = Modifier.weight(1f),
         )
         Switch(checked = plugin.enabled, onCheckedChange = onToggle)
-        IconButton(onClick = onUninstall) {
+        IconButton(onClick = askToUninstall) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.Delete,
                 contentDescription = stringResource(TLMR.strings.novel_plugins_uninstall),
@@ -105,6 +113,9 @@ fun NovelStorePluginRow(
     onUninstall: () -> Unit,
 ) {
     val item = entry.item
+    // KMK -->
+    val askToUninstall = rememberUninstallConfirmation(item.name, onUninstall)
+    // KMK <--
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -134,10 +145,10 @@ fun NovelStorePluginRow(
                     if (entry.hasUpdate) {
                         Button(onClick = onInstall) { Text(stringResource(MR.strings.ext_update)) }
                     } else {
-                        TextButton(onClick = onUninstall) { Text(stringResource(MR.strings.ext_uninstall)) }
+                        TextButton(onClick = askToUninstall) { Text(stringResource(MR.strings.ext_uninstall)) }
                     }
                     if (entry.hasUpdate) {
-                        IconButton(onClick = onUninstall) {
+                        IconButton(onClick = askToUninstall) {
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Delete,
                                 contentDescription = stringResource(TLMR.strings.novel_plugins_uninstall),
@@ -150,3 +161,32 @@ fun NovelStorePluginRow(
         }
     }
 }
+
+// KMK -->
+/** Returns an action that asks before [onUninstall] removes the extension called [name]. */
+@Composable
+private fun rememberUninstallConfirmation(name: String, onUninstall: () -> Unit): () -> Unit {
+    var asking by remember { mutableStateOf(false) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(TLMR.strings.ext_confirm_remove)) },
+            text = { Text(stringResource(TLMR.strings.remove_extension_message, name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onUninstall()
+                    },
+                ) {
+                    Text(stringResource(MR.strings.action_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(MR.strings.action_cancel)) }
+            },
+        )
+    }
+    return { asking = true }
+}
+// KMK <--

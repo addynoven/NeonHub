@@ -258,6 +258,10 @@ class ReaderPreferences(
 
     val maxTileSize: Preference<Int> = preferenceStore.getInt("pref_reader_max_tile_size", 0)
 
+    // KMK --> longest side decoded into hardware bitmaps, 0 for no limit
+    val hardwareBitmapThreshold: Preference<Int> = preferenceStore.getInt("pref_hardware_bitmap_threshold", 0)
+    // KMK <--
+
     val displayProfile: Preference<String> = preferenceStore.getString("pref_display_profile_key", "")
 
     object ArchiveReaderMode {
@@ -284,6 +288,9 @@ class ReaderPreferences(
 
     // sy -->
     val readerInstantRetry = preferenceStore.getBoolean("eh_reader_instant_retry", true)
+
+    // Page cache limit in MB, "0" for no limit
+    val cacheSize = preferenceStore.getString("eh_cache_size", "0")
 
     val autoscrollInterval = preferenceStore.getFloat("eh_util_autoscroll_interval", 3f)
 

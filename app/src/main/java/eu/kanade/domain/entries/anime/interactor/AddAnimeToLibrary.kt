@@ -2,6 +2,7 @@ package eu.kanade.domain.entries.anime.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
@@ -32,6 +33,7 @@ class AddAnimeToLibrary(
     private val getAnime: GetAnime,
     private val libraryPreferences: LibraryPreferences,
     private val updateAnimeFromRemote: UpdateAnimeFromRemote,
+    private val autoTrackQueue: AutoTrackQueue,
 ) {
 
     /** @param categoryIds the categories to put it in, or null to leave them as they are. */
@@ -43,6 +45,7 @@ class AddAnimeToLibrary(
         addTracks.bindEnhancedTrackers(anime, sourceManager.getOrStub(anime.source))
         val added = anime.copy(favorite = true, dateAdded = Instant.now().toEpochMilli())
         updateAnime.await(added.toAnimeUpdate())
+        autoTrackQueue.anime(anime.id)
         fetchFromSource(added)
     }
 

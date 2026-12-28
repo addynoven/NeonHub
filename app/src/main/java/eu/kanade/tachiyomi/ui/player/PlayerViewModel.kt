@@ -41,6 +41,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import neonmanga.feature.mpvfiles.MpvConfig
@@ -106,6 +107,7 @@ import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.loader.HosterStateWriter
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideo
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideoStore
+import eu.kanade.tachiyomi.ui.player.loader.MobileQualityCap
 import eu.kanade.tachiyomi.ui.player.loader.NextEpisodePreloader
 import eu.kanade.tachiyomi.ui.player.loader.PendingHosters
 import eu.kanade.tachiyomi.ui.player.loader.RememberedTracks
@@ -233,6 +235,7 @@ class PlayerViewModel(
     private val downloadPreferences: DownloadPreferences,
     private val trackPreferences: TrackPreferences,
     private val trackEpisode: TrackEpisode,
+    private val autoTrackQueue: AutoTrackQueue,
     private val getAnime: GetAnime,
     private val getNextEpisodes: GetNextEpisodes,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
@@ -1850,10 +1853,18 @@ class PlayerViewModel(
             .map { it.toDbEpisode() }
     }
 
+    @Volatile
     private var hasTrackers: Boolean = false
+    private var trackersJob: Job? = null
     private val checkTrackers: (Anime) -> Unit = { anime ->
         val tracks = runBlocking { getTracks.await(anime.id) }
         hasTrackers = tracks.isNotEmpty()
+
+        // Follow later changes, so a tracker linked while the player is open counts at once
+        trackersJob?.cancel()
+        trackersJob = viewModelScope.launchIO {
+            getTracks.subscribe(anime.id).collect { hasTrackers = it.isNotEmpty() }
+        }
     }
 
     private var getHosterVideoLinksJob: Job? = null
@@ -2033,6 +2044,9 @@ class PlayerViewModel(
         val lastPlayed = LastPlayedVideoStore.shared(context).get(source.id, episodeUrl) ?: return null
         val hosterIdx = hosterList.indexOfFirst { it.hosterName == lastPlayed.hosterName && !it.lazy }
         if (hosterIdx == -1) return null
+        // The mobile data cap goes before the remembered quality
+        val height = MobileQualityCap.heightOf(lastPlayed.videoTitle)
+        if (MobileQualityCap.exceeds(height, MobileQualityCap.active(context))) return null
         rememberedVideoTitle = lastPlayed.videoTitle
         return hosterIdx to REMEMBERED_VIDEO
     }
@@ -3205,10 +3219,10 @@ class PlayerViewModel(
     }
 
     private fun updateTrackEpisodeSeen(episode: Episode) {
-        if (basePreferences.incognitoMode.get() || !hasTrackers) return
-        if (!trackPreferences.autoUpdateTrack.get()) return
-
+        if (basePreferences.incognitoMode.get()) return
         val anime = currentAnime.value ?: return
+        autoTrackQueue.anime(anime.id)
+        if (!hasTrackers || !trackPreferences.autoUpdateTrack.get()) return
 
         viewModelScope.launchNonCancellable {
             trackEpisode.await(context, anime.id, episode.episode_number.toDouble())

@@ -350,11 +350,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
             stringResource(TLMR.strings.pref_category_fork),
             preferenceItems = listOf(
                 // KMK -->
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.usePanoramaCoverFlow(),
-//                    title = stringResource(KMR.strings.pref_panorama_cover_flow),
-//                    subtitle = stringResource(KMR.strings.pref_panorama_cover_flow_summary),
-//                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.usePanoramaCoverFlow,
+                    title = stringResource(TLMR.strings.pref_panorama_cover_flow),
+                    subtitle = stringResource(TLMR.strings.pref_panorama_cover_flow_summary),
+                ),
                 // KMK <--
 //                Preference.PreferenceItem.SwitchPreference(
 //                    pref = uiPreferences.expandFilters,
@@ -367,16 +367,18 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     subtitle = stringResource(TLMR.strings.pref_show_cast_summary),
                 ),
                 // KMK <--
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.recommendsInOverflow(),
-//                    title = stringResource(SYMR.strings.put_recommends_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_recommends_in_overflow_summary),
-//                ),
-//                Preference.PreferenceItem.SwitchPreference(
-//                    pref = uiPreferences.mergeInOverflow(),
-//                    title = stringResource(SYMR.strings.put_merge_in_overflow),
-//                    subtitle = stringResource(SYMR.strings.put_merge_in_overflow_summary),
-//                ),
+                // SY -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.recommendsInOverflow,
+                    title = stringResource(TLMR.strings.put_recommends_in_overflow),
+                    subtitle = stringResource(TLMR.strings.put_recommends_in_overflow_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.mergeInOverflow,
+                    title = stringResource(TLMR.strings.put_merge_in_overflow),
+                    subtitle = stringResource(TLMR.strings.put_merge_in_overflow_summary),
+                ),
+                // SY <--
 //                Preference.PreferenceItem.SliderPreference(
 //                    value = previewsRowCount,
 //                    title = stringResource(SYMR.strings.pref_previews_row_count),

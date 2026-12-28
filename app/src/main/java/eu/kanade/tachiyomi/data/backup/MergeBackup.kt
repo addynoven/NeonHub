@@ -4,6 +4,7 @@ import android.content.Context
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.BackupMergedEntry
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.interactor.GetAnimeByUrlAndSourceId
 import tachiyomi.domain.entries.anime.model.Anime
@@ -32,10 +33,21 @@ class MergeBackup(
     suspend fun create(): List<BackupMergedEntry> =
         MergedEntryStore.all(context).flatMap { (key, secondaries) ->
             val isManga = key.startsWith("manga:")
-            val primary = locate(isManga, key.substringAfter(':').toLong()) ?: return@flatMap emptyList()
+            val primaryId = key.substringAfter(':').toLong()
+            val primary = locate(isManga, primaryId) ?: return@flatMap emptyList()
             secondaries.mapNotNull { id ->
                 val (source, url) = locate(isManga, id) ?: return@mapNotNull null
-                BackupMergedEntry(isManga, primary.first, primary.second, source, url)
+                BackupMergedEntry(
+                    isManga,
+                    primary.first,
+                    primary.second,
+                    source,
+                    url,
+                    // KMK -->
+                    sourceFlags = MergedSourceSettings.flags(context, isManga, primaryId, id),
+                    dedupeMode = MergedEntryStore.dedupeMode(isManga, primaryId),
+                    // KMK <--
+                )
             }
         }
 
@@ -45,6 +57,14 @@ class MergeBackup(
             val primary = find(it.isManga, it.primaryUrl, it.primarySource) ?: return@forEach
             val secondary = find(it.isManga, it.url, it.source) ?: return@forEach
             MergedEntryStore.addMerge(context, it.isManga, primary, secondary)
+            // KMK -->
+            if (it.sourceFlags != 0) {
+                MergedSourceSettings.restore(context, it.isManga, primary, secondary, it.sourceFlags)
+            }
+            if (it.dedupeMode != 0) {
+                MergedEntryStore.setDedupeMode(context, it.isManga, primary, it.dedupeMode)
+            }
+            // KMK <--
         }
     }
 

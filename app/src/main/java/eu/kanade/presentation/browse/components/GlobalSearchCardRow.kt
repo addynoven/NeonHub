@@ -15,8 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.InLibraryBadge
-import eu.kanade.presentation.library.components.AnimeComfortableGridItem
+import eu.kanade.presentation.entries.components.rememberPanoramaCoverFlow
 import eu.kanade.presentation.library.components.CommonAnimeItemDefaults
+import eu.kanade.presentation.library.components.EntryComfortableGridItem
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeCover
 import tachiyomi.domain.entries.anime.model.asAnimeCover
@@ -63,8 +64,12 @@ internal fun AnimeItem(
     // KMK -->
     isSelected: Boolean = false,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
-        AnimeComfortableGridItem(
+    // KMK -->
+    val panoramaFlow = rememberPanoramaCoverFlow(cover)
+    Box(modifier = Modifier.width(panoramaFlow.cardWidth(96.dp))) {
+        EntryComfortableGridItem(
+            panoramaFlow = panoramaFlow,
+            // KMK <--
             title = title,
             titleMaxLines = 3,
             coverData = cover,

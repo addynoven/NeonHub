@@ -75,8 +75,8 @@ class MangaMigrationListViewModel(
     val items
         inline get() = state.value.items
 
-    private val hideUnmatched = false // preferences.migrationHideUnmatched.get()
-    private val hideWithoutUpdates = false // preferences.migrationHideWithoutUpdates.get()
+    private val hideUnmatched = preferences.migrationHideUnmatched.get()
+    private val hideWithoutUpdates = preferences.migrationHideWithoutUpdates.get()
 
     private val navigateBackChannel = Channel<Unit>()
     val navigateBackEvent = navigateBackChannel.receiveAsFlow()
@@ -115,8 +115,8 @@ class MangaMigrationListViewModel(
 
     private suspend fun runMigrations(items: List<MigratingManga>) {
         val semaphore = Semaphore(3)
-        val deepSearchMode = false // preferences.migrationDeepSearchMode.get()
-        val prioritizeByChapters = false // preferences.migrationPrioritizeByChapters.get()
+        val deepSearchMode = preferences.migrationDeepSearchMode.get()
+        val prioritizeByChapters = preferences.migrationPrioritizeByChapters.get()
         val sourceIds = preferences.migrationMangaSources.get()
 
         items.forEach { manga ->
@@ -145,6 +145,13 @@ class MangaMigrationListViewModel(
                     if (result == null && hideUnmatched) {
                         removeManga(manga.manga.id)
                     }
+                    // SY -->
+                    if (result != null && hideWithoutUpdates &&
+                        !hasNewerChapters(manga.latestChapter, result.second.latestChapter)
+                    ) {
+                        removeManga(manga.manga.id)
+                    }
+                    // SY <--
                     updateMigrationProgress()
                 }
             }
@@ -372,3 +379,8 @@ class MangaMigrationListViewModel(
         val dialog: Dialog? = null,
     )
 }
+
+// SY -->
+/** Whether the match has a later chapter or episode than the entry, for "Hide entries without newer updates". */
+internal fun hasNewerChapters(current: Double?, match: Double?): Boolean = (match ?: 0.0) > (current ?: 0.0)
+// SY <--

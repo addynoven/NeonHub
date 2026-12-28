@@ -56,6 +56,9 @@ fun UpcomingMangaScreen() {
         onClickUpcoming = { navigator.push(MangaRoute(it.id)) },
         hasActiveFilters = state.hasActiveFilters,
         onClickFilter = viewModel::showFilterDialog,
+        // KMK -->
+        onToggleUpdating = viewModel::toggleUpdating,
+        // KMK <--
     )
 }
 

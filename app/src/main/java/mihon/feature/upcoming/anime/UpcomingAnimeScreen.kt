@@ -56,6 +56,9 @@ fun UpcomingAnimeScreen() {
         onClickUpcoming = { navigator.push(AnimeRoute(it.id)) },
         hasActiveFilters = state.hasActiveFilters,
         onClickFilter = viewModel::showFilterDialog,
+        // KMK -->
+        onToggleUpdating = viewModel::toggleUpdating,
+        // KMK <--
     )
 }
 

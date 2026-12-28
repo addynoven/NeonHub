@@ -81,6 +81,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
@@ -183,6 +184,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
@@ -223,6 +225,12 @@ class MainActivity : BaseActivity() {
     }
 
     @Inject lateinit var libraryPreferences: LibraryPreferences
+
+    // KMK -->
+    @Inject lateinit var backupPreferences: BackupPreferences
+
+    @Inject lateinit var syncPreferences: SyncPreferences
+    // KMK <--
 
     @Inject lateinit var libraryJobProgress: LibraryJobProgress
 
@@ -329,7 +337,12 @@ class MainActivity : BaseActivity() {
             val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
             val progressBannerStyle by libraryPreferences.progressBannerStyle.collectAsState()
             val progressBannerExpanded by libraryPreferences.progressBannerExpanded.collectAsState()
-            val libraryJobs by libraryJobProgress.state.collectAsState()
+            // KMK -->
+            val allLibraryJobs by libraryJobProgress.state.collectAsState()
+            val showRestoringBanner by backupPreferences.showRestoringProgressBanner.collectAsState()
+            val showSyncingBanner by syncPreferences.showSyncingProgressBanner().collectAsState()
+            val libraryJobs = allLibraryJobs.hiding(restoring = !showRestoringBanner, syncing = !showSyncingBanner)
+            // KMK <--
             val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
 
             val isSystemInDarkTheme = isSystemInDarkTheme()

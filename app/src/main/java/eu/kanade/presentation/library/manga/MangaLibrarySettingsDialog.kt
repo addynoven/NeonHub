@@ -395,6 +395,15 @@ private fun ColumnScope.DisplayPage(
         pref = viewModel.libraryPreferences.languageBadge,
     )
     // KMK -->
+    val showLanguageBadge by viewModel.libraryPreferences.languageBadge.collectAsState()
+    if (showLanguageBadge) {
+        CheckboxItem(
+            label = stringResource(TLMR.strings.action_display_language_icon),
+            pref = viewModel.libraryPreferences.useLangIcon,
+        )
+    }
+    // KMK <--
+    // KMK -->
     CheckboxItem(
         label = stringResource(TLMR.strings.action_display_source_badge),
         pref = viewModel.libraryPreferences.sourceBadge,

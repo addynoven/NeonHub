@@ -76,11 +76,12 @@ import eu.kanade.presentation.entries.anime.components.ExpandableAnimeDescriptio
 import eu.kanade.presentation.entries.anime.components.NextEpisodeAiringListItem
 import eu.kanade.presentation.entries.anime.components.RelatedTitlesSection
 import eu.kanade.presentation.entries.components.EntryBottomActionMenu
+import eu.kanade.presentation.entries.components.EntryRecommendsButton
 import eu.kanade.presentation.entries.components.EntryToolbar
 import eu.kanade.presentation.entries.components.ItemHeader
 import eu.kanade.presentation.entries.components.MissingItemCountListItem
+import eu.kanade.presentation.entries.components.rememberEntryMergeAction
 import eu.kanade.presentation.util.formatEpisodeNumber
-import eu.kanade.tachiyomi.data.filler.FillerTags
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -89,6 +90,7 @@ import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
+import eu.kanade.tachiyomi.data.filler.FillerTags
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
 import eu.kanade.tachiyomi.ui.browse.anime.extension.details.SourceHosterPriorityDialog
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeSeasonItem
@@ -655,6 +657,13 @@ private fun AnimeScreenSmallImpl(
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                            // SY -->
+                            onMergeClicked = rememberEntryMergeAction(
+                                entryId = state.anime.id,
+                                isManga = false,
+                                favorite = state.anime.favorite,
+                            ),
+                            // SY <--
                         )
                     }
 
@@ -711,6 +720,20 @@ private fun AnimeScreenSmallImpl(
                         )
                     }
                     // KMK <--
+                    // SY -->
+                    item(
+                        key = EntryScreenItem.INFO_BUTTONS,
+                        contentType = EntryScreenItem.INFO_BUTTONS,
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        EntryRecommendsButton(
+                            title = state.anime.title,
+                            isManga = false,
+                            sourceId = state.anime.source,
+                            modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                        )
+                    }
+                    // SY <--
 
                     item(
                         key = EntryScreenItem.ITEM_HEADER,
@@ -1084,6 +1107,13 @@ fun AnimeScreenLargeImpl(
                                 onTrackingClicked = onTrackingClicked,
                                 onEditIntervalClicked = onEditIntervalClicked,
                                 onEditCategory = onEditCategoryClicked,
+                                // SY -->
+                                onMergeClicked = rememberEntryMergeAction(
+                                    entryId = state.anime.id,
+                                    isManga = false,
+                                    favorite = state.anime.favorite,
+                                ),
+                                // SY <--
                             )
                             ExpandableAnimeDescription(
                                 defaultExpandState = true,
@@ -1140,6 +1170,20 @@ fun AnimeScreenLargeImpl(
                                 )
                             }
                             // KMK <--
+                            // SY -->
+                            item(
+                                key = EntryScreenItem.INFO_BUTTONS,
+                                contentType = EntryScreenItem.INFO_BUTTONS,
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                EntryRecommendsButton(
+                                    title = state.anime.title,
+                                    isManga = false,
+                                    sourceId = state.anime.source,
+                                    modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                )
+                            }
+                            // SY <--
 
                             item(
                                 key = EntryScreenItem.ITEM_HEADER,

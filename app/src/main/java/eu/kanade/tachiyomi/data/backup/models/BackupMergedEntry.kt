@@ -11,4 +11,8 @@ data class BackupMergedEntry(
     @ProtoNumber(3) val primaryUrl: String = "",
     @ProtoNumber(4) val source: Long = 0,
     @ProtoNumber(5) val url: String = "",
+    // KMK -->
+    @ProtoNumber(6) val sourceFlags: Int = 0,
+    @ProtoNumber(7) val dedupeMode: Int = 0,
+    // KMK <--
 )

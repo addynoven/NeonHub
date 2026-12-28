@@ -135,6 +135,17 @@ class UiPreferences(
     val usePanoramaCoverMangaInfo: Preference<Boolean> =
         preferenceStore.getBoolean("use_panorama_cover_manga_info", false)
 
+    /** Widen wide covers in the rows of search results, feeds and related titles. */
+    val usePanoramaCoverFlow: Preference<Boolean> =
+        preferenceStore.getBoolean("use_panorama_cover_flow", false)
+
+    // SY: whether these entry page actions stay in the overflow menu instead of getting a button
+    val recommendsInOverflow: Preference<Boolean> =
+        preferenceStore.getBoolean("recommends_in_overflow", false)
+
+    val mergeInOverflow: Preference<Boolean> =
+        preferenceStore.getBoolean("merge_in_overflow", true)
+
     val topAlignCover: Preference<Boolean> =
         preferenceStore.getBoolean("top_align_cover", false)
 

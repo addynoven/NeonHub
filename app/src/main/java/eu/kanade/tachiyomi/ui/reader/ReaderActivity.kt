@@ -76,6 +76,9 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
+import eu.kanade.domain.entries.manga.model.readingMode
+import eu.kanade.domain.entries.manga.model.webtoonVerdict
+import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.PageIndicatorText
@@ -109,6 +112,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.setting.WebtoonDetection
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
@@ -130,6 +134,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -701,6 +706,9 @@ class ReaderActivity : BaseActivity() {
             },
             onClickSettings = viewModel::openSettingsDialog,
             // SY -->
+            onClickChapterList = viewModel::openChapterListDialog,
+            // SY <--
+            // SY -->
             showExhTools = showAutoScrollBar,
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
@@ -761,6 +769,37 @@ class ReaderActivity : BaseActivity() {
                     viewModel = settingsViewModel,
                 )
             }
+
+            // SY -->
+            is ReaderViewModel.Dialog.ChapterList -> {
+                var chapters by remember { mutableStateOf(viewModel.getChapters().toImmutableList()) }
+                ChapterListDialog(
+                    onDismissRequest = onDismissRequest,
+                    chapters = chapters,
+                    onClickChapter = {
+                        viewModel.loadNewChapterFromDialog(it)
+                        onDismissRequest()
+                    },
+                    onBookmark = { chapter ->
+                        val bookmarked = !chapter.bookmark
+                        viewModel.setChapterBookmark(chapter.id, bookmarked)
+                        chapters = chapters.map {
+                            if (it.chapter.id == chapter.id) {
+                                it.copy(chapter = it.chapter.copy(bookmark = bookmarked))
+                            } else {
+                                it
+                            }
+                        }.toImmutableList()
+                    },
+                    // KMK -->
+                    downloadQueue = viewModel.downloadQueue,
+                    downloadProgress = viewModel::downloadProgress,
+                    isDownloaded = viewModel::isChapterDownloaded,
+                    onDownloadAction = viewModel::handleDownloadAction,
+                    // KMK <--
+                )
+            }
+            // SY <--
 
             is ReaderViewModel.Dialog.ReadingModeSelect -> {
                 ReadingModeSelectDialog(
@@ -1015,7 +1054,18 @@ class ReaderActivity : BaseActivity() {
             viewModel.state.value.lastShiftDoubleState?.let { newViewer.config.shiftDoublePage = it }
         }
 
-        if (readerPreferences.showReadingMode.get()) {
+        val manga = viewModel.manga
+        if (
+            manga != null &&
+            WebtoonDetection.isAutoWebtoon(
+                seriesMode = ReadingMode.fromPreference(manga.readingMode.toInt()),
+                detectEnabled = readerPreferences.detectWebtoons.get(),
+                verdict = manga.webtoonVerdict,
+            )
+        ) {
+            readingModeToast?.cancel()
+            readingModeToast = toast(TLMR.strings.eh_auto_webtoon_snack)
+        } else if (readerPreferences.showReadingMode.get()) {
             // SY <--
             showReadingModeToast(viewModel.getMangaReadingMode())
         }

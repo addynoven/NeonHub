@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import mihon.core.common.extensions.toByteArray
 import tachiyomi.domain.category.manga.repository.MangaCategoryRepository
+import tachiyomi.domain.entries.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.repository.MangaRepository
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
@@ -24,6 +25,9 @@ class MangaBackupCreator(
     private val categoryRepository: MangaCategoryRepository,
     private val historyRepository: MangaHistoryRepository,
     private val trackRepository: MangaTrackRepository,
+    // SY -->
+    private val getCustomMangaInfo: GetCustomMangaInfo,
+    // SY <--
 ) {
 
     /**
@@ -59,6 +63,19 @@ class MangaBackupCreator(
 
         return mangas.map { manga ->
             val mangaObject = manga.toBackupManga()
+
+            // SY -->
+            if (options.customInfo) {
+                getCustomMangaInfo.get(manga.id)?.let {
+                    mangaObject.customTitle = it.title
+                    mangaObject.customArtist = it.artist
+                    mangaObject.customAuthor = it.author
+                    mangaObject.customDescription = it.description
+                    mangaObject.customGenre = it.genre
+                    mangaObject.customStatus = it.status?.toInt() ?: 0
+                }
+            }
+            // SY <--
             val chapters = chaptersByMangaId[manga.id].orEmpty()
 
             mangaObject.excludedScanlators = excludedScanlatorsByMangaId[manga.id].orEmpty()
@@ -96,12 +113,12 @@ class MangaBackupCreator(
 private fun Manga.toBackupManga() =
     BackupManga(
         url = this.url,
-        title = this.title,
-        artist = this.artist,
-        author = this.author,
-        description = this.description,
-        genre = this.genre.orEmpty(),
-        status = this.status.toInt(),
+        title = this.ogTitle,
+        artist = this.ogArtist,
+        author = this.ogAuthor,
+        description = this.ogDescription,
+        genre = this.ogGenre.orEmpty(),
+        status = this.ogStatus.toInt(),
         thumbnailUrl = this.thumbnailUrl,
         favorite = this.favorite,
         source = this.source,

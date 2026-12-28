@@ -161,6 +161,12 @@ data object SettingsLibraryScreen : SearchableSettings {
                     entries = mangaIds.zip(mangaLabels).toMap().toMap(),
                     title = stringResource(AYMR.strings.default_manga_category),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.showEmptyCategoriesSearch,
+                    title = stringResource(TLMR.strings.pref_show_empty_categories_search),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
                     title = stringResource(MR.strings.categorized_display_settings),

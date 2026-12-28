@@ -75,6 +75,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -175,6 +176,16 @@ data object SettingsTrackingScreen : SearchableSettings {
                 title = stringResource(AYMR.strings.pref_track_on_add_library),
             ),
             Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoTrack,
+                title = stringResource(MR.strings.pref_auto_track),
+                subtitle = stringResource(MR.strings.pref_auto_track_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoTrackSkipAdult,
+                title = stringResource(MR.strings.pref_auto_track_skip_adult),
+                enabled = trackPreferences.autoTrack.collectAsState().value,
+            ),
+            Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.useTrackerInfo,
                 title = stringResource(TLMR.strings.pref_use_tracker_info),
                 subtitle = stringResource(TLMR.strings.pref_use_tracker_info_summary),
@@ -201,6 +212,19 @@ data object SettingsTrackingScreen : SearchableSettings {
                 subtitle = stringResource(TLMR.strings.pref_smart_sync_tracker_summary),
             ),
             // <-- AM
+            // KMK -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoSyncProgressFromTrackers,
+                title = stringResource(TLMR.strings.pref_auto_sync_progress_from_trackers),
+            ),
+            // KMK <--
+            // SY -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.resolveUsingSourceMetadata,
+                title = stringResource(TLMR.strings.pref_tracker_resolve_using_source_metadata),
+                subtitle = stringResource(TLMR.strings.pref_tracker_resolve_using_source_metadata_summary),
+            ),
+            // SY <--
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),
                 preferenceItems = listOf(

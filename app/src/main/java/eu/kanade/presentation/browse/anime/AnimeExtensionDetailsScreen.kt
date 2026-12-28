@@ -123,7 +123,10 @@ fun AnimeExtensionDetailsScreen(
                 ?.contact
                 ?.website
                 ?.takeIf { it.isNotBlank() }
-                ?.let { website -> { uriHandler.openUri(website) } },
+                // KMK -->
+                .let { website -> website ?: url }
+                // KMK <--
+                ?.let { link -> { uriHandler.openUri(link) } },
             sources = state.sources,
             incognitoMode = state.isIncognito,
             onClickSourcePreferences = onClickSourcePreferences,

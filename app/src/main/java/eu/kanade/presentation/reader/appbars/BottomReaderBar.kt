@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ fun BottomReaderBar(
     onClickShare: (() -> Unit)?,
     onClickPageLayout: () -> Unit,
     onClickShiftPage: () -> Unit,
+    onClickChapterList: () -> Unit,
     // SY <--
 ) {
     Row(
@@ -56,6 +58,15 @@ fun BottomReaderBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // SY -->
+        if (ReaderBottomButton.ViewChapters.isIn(enabledButtons)) {
+            IconButton(onClick = onClickChapterList) {
+                Icon(
+                    imageVector = Icons.Outlined.FormatListNumbered,
+                    contentDescription = stringResource(MR.strings.chapters),
+                )
+            }
+        }
+
         if (ReaderBottomButton.WebView.isIn(enabledButtons) && onClickWebView != null) {
             IconButton(onClick = onClickWebView) {
                 Icon(

@@ -1,6 +1,9 @@
 package mihon.app.di
 
 import android.content.Context
+import eu.kanade.domain.track.auto.AutoTrackJob
+import eu.kanade.domain.track.auto.AutoTrackQueue
+import neonmanga.feature.mpvfiles.MpvConfig
 import aniyomi.core.common.torrent.TorrentPreferences
 import aniyomi.core.common.torrent.TorrentServerApi
 import aniyomi.core.common.torrent.TorrentServerUtils
@@ -263,6 +266,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(backupCreateJob: BackupCreateJob)
     fun inject(delayedMangaTrackingUpdateJob: DelayedMangaTrackingUpdateJob)
     fun inject(delayedAnimeTrackingUpdateJob: DelayedAnimeTrackingUpdateJob)
+    fun inject(autoTrackJob: AutoTrackJob)
     fun inject(downloadJob: MangaDownloadJob)
     fun inject(animeDownloadJob: AnimeDownloadJob)
     fun inject(notificationReceiver: NotificationReceiver)
@@ -304,12 +308,14 @@ interface AppGraph : ViewModelGraph {
 
     val libraryJobProgress: LibraryJobProgress
     val sourcePreferences: SourcePreferences
+    val autoTrackQueue: AutoTrackQueue
     val trackPreferences: TrackPreferences
     val backupPreferences: BackupPreferences
     val storagePreferences: StoragePreferences
     val privacyPreferences: PrivacyPreferences
     val securityPreferences: SecurityPreferences
     val downloadPreferences: DownloadPreferences
+    val downloadEncryption: eu.kanade.tachiyomi.data.download.DownloadEncryption
     val storageManager: StorageManager
     val localHttpServerHolder: LocalHttpServerHolder
     val directCastController: DirectCastController
@@ -414,6 +420,10 @@ interface AppGraph : ViewModelGraph {
     val getNextEpisodes: GetNextEpisodes
     val getNextChapters: GetNextChapters
     val getChaptersByMangaId: GetChaptersByMangaId
+
+    // KMK -->
+    val entryTools: eu.kanade.tachiyomi.data.library.EntryTools
+    // KMK <--
     val setSeenStatus: SetSeenStatus
     val setReadStatus: SetReadStatus
     val updateAnime: UpdateAnime

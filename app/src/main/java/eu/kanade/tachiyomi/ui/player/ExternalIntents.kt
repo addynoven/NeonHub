@@ -665,10 +665,16 @@ class ExternalIntents(context: Context) {
                         async {
                             runCatching {
                                 if (context.isOnline()) {
-                                    tracker.animeService.update(updatedTrack.toDbTrack(), true)
-                                    insertTrack.await(updatedTrack)
+                                    try {
+                                        tracker.animeService.update(updatedTrack.toDbTrack(), true)
+                                        insertTrack.await(updatedTrack)
+                                    } catch (e: Exception) {
+                                        delayedTrackingStore.addAnime(track.id, lastEpisodeSeen = episodeNumber)
+                                        DelayedAnimeTrackingUpdateJob.setupTask(context)
+                                        throw e
+                                    }
                                 } else {
-                                    delayedTrackingStore.addAnime(track.animeId, lastEpisodeSeen = episodeNumber)
+                                    delayedTrackingStore.addAnime(track.id, lastEpisodeSeen = episodeNumber)
                                     DelayedAnimeTrackingUpdateJob.setupTask(context)
                                 }
                             }

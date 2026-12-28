@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.interceptor.FlareSolverrInterceptor
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.reader.viewer.HARDWARE_BITMAP_LIMITS
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import eu.kanade.tachiyomi.util.system.powerManager
@@ -527,6 +528,16 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     preference = basePreferences.highQualityRenderer,
                     title = stringResource(MR.strings.pref_high_quality_renderer),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = context.appGraph.readerPreferences.hardwareBitmapThreshold,
+                    entries = HARDWARE_BITMAP_LIMITS.associateWith {
+                        if (it == 0) stringResource(TLMR.strings.reader_cache_size_unlimited) else it.toString()
+                    },
+                    title = stringResource(TLMR.strings.pref_hardware_bitmap_threshold),
+                    subtitle = stringResource(TLMR.strings.pref_hardware_bitmap_threshold_summary),
+                ),
+                // KMK <--
             ),
         )
     }
@@ -614,9 +625,21 @@ data object SettingsAdvancedScreen : SearchableSettings {
         val context = LocalContext.current
         val sourcePreferences = remember { context.appGraph.sourcePreferences }
         val dataSaver by sourcePreferences.dataSaver.collectAsState()
+        val playerPreferences = remember { context.appGraph.playerPreferences }
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.data_saver),
             preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = playerPreferences.mobileQualityCap(),
+                    entries = mapOf(
+                        0 to stringResource(MR.strings.disabled),
+                        1080 to "1080p",
+                        720 to "720p",
+                        480 to "480p",
+                        360 to "360p",
+                    ),
+                    title = stringResource(TLMR.strings.pref_mobile_quality_cap),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = sourcePreferences.dataSaver,
                     entries = mapOf(

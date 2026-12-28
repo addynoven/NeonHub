@@ -25,13 +25,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.presentation.entries.components.PossibleMangaDuplicates
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun DuplicateMangaDialog(
+    // KMK -->
+    manga: Manga,
+    onOpenDuplicate: (Long) -> Unit,
+    // KMK <--
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
     onOpenManga: () -> Unit,
@@ -64,6 +70,17 @@ fun DuplicateMangaDialog(
             )
 
             Spacer(Modifier.height(PaddingSize))
+
+            // KMK -->
+            PossibleMangaDuplicates(
+                manga = manga,
+                onClick = {
+                    onDismissRequest()
+                    onOpenDuplicate(it)
+                },
+            )
+            Spacer(Modifier.height(PaddingSize))
+            // KMK <--
 
             TextPreferenceWidget(
                 title = stringResource(MR.strings.action_show_manga),

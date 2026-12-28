@@ -229,6 +229,10 @@ fun MangaScreen(
 
         is MangaViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
+                // KMK -->
+                manga = dialog.manga,
+                onOpenDuplicate = { navigator.push(MangaRoute(it)) },
+                // KMK <--
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },
                 onOpenManga = { navigator.push(MangaRoute(dialog.duplicate.id)) },
@@ -422,6 +426,12 @@ private fun MangaDetailContent(
         }.takeIf { successState.manga.favorite },
         onEditNotesClicked = {
             navigator.push(MangaNotesRoute(mangaId = successState.manga.id))
+        },
+        onGalleryInfoClicked = {
+            navigator.push(mihon.core.navigation.EhGalleryRoute(successState.manga.id))
+        }.takeIf {
+            successState.source is exh.source.EHentaiSource &&
+                context.appGraph.exhPreferences.galleryTools().get()
         },
         // KMK -->
         onRelatedMangasScreenClick = showRelatedMangasScreen,

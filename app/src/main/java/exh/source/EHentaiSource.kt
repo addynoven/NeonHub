@@ -294,6 +294,16 @@ class EHentaiSource(
             ?: throw IllegalStateException("Could not find image URL on page")
     }
 
+    suspend fun getDocument(url: String): Document =
+        client.newCall(GET(url, headers)).awaitSuccess().asJsoup()
+
+    /** One page of the account's favourites, and the url of the next page if there is one. */
+    suspend fun getFavoritesPage(url: String = "$baseUrl/favorites.php"): Pair<List<SManga>, String?> {
+        val document = getDocument(url)
+        val next = document.selectFirst("a#dnext")?.absUrl("href")?.ifBlank { null }
+        return parseGalleryList(document).mangas to next
+    }
+
     override fun getFilterList(): FilterList = FilterList(
         Filter.Header("Note: Toplists ignore other parameters!"),
         ToplistOptions(),

@@ -19,6 +19,7 @@ data class BackupOptions(
     val privateSettings: Boolean = false,
     val extensions: Boolean = false,
     val savedSearchesFeeds: Boolean = true,
+    val customInfo: Boolean = true,
 ) {
 
     fun asBooleanArray() = booleanArrayOf(
@@ -35,6 +36,7 @@ data class BackupOptions(
         privateSettings,
         extensions,
         savedSearchesFeeds,
+        customInfo,
     )
 
     fun canCreate() = libraryEntries ||
@@ -81,6 +83,14 @@ data class BackupOptions(
                 setter = { options, enabled -> options.copy(readEntries = enabled) },
                 enabled = { it.libraryEntries },
             ),
+            // SY -->
+            Entry(
+                label = TLMR.strings.custom_entry_info,
+                getter = BackupOptions::customInfo,
+                setter = { options, enabled -> options.copy(customInfo = enabled) },
+                enabled = { it.libraryEntries },
+            ),
+            // SY <--
         )
 
         val settingsOptions = listOf(
@@ -139,6 +149,7 @@ data class BackupOptions(
             privateSettings = array[10],
             extensions = array[11],
             savedSearchesFeeds = array.getOrElse(12) { true },
+            customInfo = array.getOrElse(13) { true },
         )
     }
 

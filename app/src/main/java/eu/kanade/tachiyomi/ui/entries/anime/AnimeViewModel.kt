@@ -50,6 +50,9 @@ import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.domain.track.anime.interactor.RefreshAnimeTracks
 import eu.kanade.domain.track.anime.interactor.RefreshResult
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.AutoTracker
 import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
@@ -68,14 +71,16 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.anime.isSourceForTorrents
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.isLoading
@@ -214,6 +219,7 @@ class AnimeViewModel(
     private val getCategories: GetAnimeCategories,
     private val getTracks: GetAnimeTracks,
     private val addTracks: AddAnimeTracks,
+    private val autoTracker: AutoTracker,
     private val setAnimeCategories: SetAnimeCategories,
     private val animeRepository: AnimeRepository,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
@@ -229,6 +235,9 @@ class AnimeViewModel(
     // AM (FILE_SIZE) -->
     private val storagePreferences: StoragePreferences,
     // <-- AM (FILE_SIZE)
+    // KMK -->
+    private val mergedSourceRefresher: MergedSourceRefresher,
+    // KMK <--
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -314,11 +323,18 @@ class AnimeViewModel(
 
     init {
         viewModelScope.launchIO {
+            autoTracker.offerSuggestion(context, AutoTrackEntry(AutoTrackType.ANIME, animeId), snackbarHostState)
+        }
+
+        viewModelScope.launchIO {
             combine(
                 getAnimeAndEpisodesAndSeasons.subscribe(animeId).distinctUntilChanged(),
                 merge(
                     downloadCache.changes,
                     MergedEntryStore.mergesFlow(context).map {},
+                    // KMK -->
+                    MergedSourceSettings.refreshed.map {},
+                    // KMK <--
                 ),
                 downloadManager.queueState,
                 basePreferences.downloadedOnly.changes(),
@@ -429,6 +445,7 @@ class AnimeViewModel(
                 )
                 fetchFromSourceTasks.awaitAll()
                 // KMK -->
+                launch { syncTrackerProgress() }
                 launch { loadRelatedTitles() }
                 // KMK <--
             }
@@ -454,6 +471,12 @@ class AnimeViewModel(
                     )
                 },
             )
+            // KMK -->
+            launch {
+                fetchFromSourceTasks.awaitAll()
+                syncTrackerProgress()
+            }
+            // KMK <--
             updateSuccessState { it.copy(isRefreshingData = false) }
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
         }
@@ -520,6 +543,9 @@ class AnimeViewModel(
                             downloadNewEpisodes(update.newEpisodes)
                         }
                     }
+                    // KMK -->
+                    if (fetchEpisodes) mergedSourceRefresher.refreshAnime(state.anime, download = manualFetch)
+                    // KMK <--
                 }
 
                 FetchType.Seasons -> {
@@ -1213,6 +1239,13 @@ class AnimeViewModel(
             }
         }
     }
+
+    // KMK -->
+    private suspend fun syncTrackerProgress() {
+        if (!trackPreferences.autoSyncProgressFromTrackers.get()) return
+        refreshTracks.await(animeId, allTrackers = true)
+    }
+    // KMK <--
 
     // AM -->
     private suspend fun syncTrackers() {
