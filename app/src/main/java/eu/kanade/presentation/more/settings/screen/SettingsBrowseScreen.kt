@@ -17,6 +17,7 @@ import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LiveSourcesRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.NovelStoresRoute
+import mihon.core.navigation.SourceCategoriesRoute
 import mihon.domain.extension.model.ContentWarning
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.inverted
@@ -154,6 +155,11 @@ data object SettingsBrowseScreen : SearchableSettings {
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.hideInLibraryItems.inverted(),
                         title = stringResource(TLMR.strings.pref_show_in_manga_library_items),
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(TLMR.strings.source_categories),
+                        subtitle = stringResource(TLMR.strings.source_categories_summary),
+                        onClick = { navigator.push(SourceCategoriesRoute) },
                     ),
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(AYMR.strings.label_anime_extension_repos),

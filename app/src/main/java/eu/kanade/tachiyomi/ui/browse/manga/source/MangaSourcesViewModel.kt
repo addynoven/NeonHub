@@ -15,6 +15,8 @@ import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
 import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
 import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
+import eu.kanade.domain.source.category.SourceCategories
+import eu.kanade.domain.source.category.inCategories
 import eu.kanade.domain.source.isNsfw
 import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
@@ -52,6 +54,7 @@ class MangaSourcesViewModel(
     private val sourcePreferences: SourcePreferences,
     private val extensionManager: MangaExtensionManager,
     private val getEnabledSources: GetEnabledMangaSources,
+    private val sourceCategories: SourceCategories,
     private val toggleSource: ToggleMangaSource,
     private val toggleSourcePin: ToggleMangaSourcePin,
     // SY -->
@@ -84,11 +87,12 @@ class MangaSourcesViewModel(
                 sources,
                     sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-            ) { list, hideNsfw, loadedExtensions ->
+                sourceCategories.ofMangaSources(),
+            ) { list, hideNsfw, loadedExtensions, categories ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories)
             }
         }
         // KMK <--
@@ -98,8 +102,10 @@ class MangaSourcesViewModel(
         enabledSources,
         dialog,
         sourcePreferences.dataSaver.changes(),
-    ) { items, dialog, dataSaver ->
+        sourceCategories.names(),
+    ) { items, dialog, dataSaver, categories ->
         State(
+            categories = categories,
             dialog = dialog,
             isLoading = false,
             items = items,
@@ -117,6 +123,8 @@ class MangaSourcesViewModel(
                 d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
                 d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
                 d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
+                d1.startsWith(CATEGORY_KEY_PREFIX) && !d2.startsWith(CATEGORY_KEY_PREFIX) -> -1
+                d2.startsWith(CATEGORY_KEY_PREFIX) && !d1.startsWith(CATEGORY_KEY_PREFIX) -> 1
                 d1 == "" && d2 != "" -> 1
                 d2 == "" && d1 != "" -> -1
                 else -> d1.compareTo(d2)
@@ -126,6 +134,7 @@ class MangaSourcesViewModel(
             when {
                 it.isUsedLast -> LAST_USED_KEY
                 Pin.Actual in it.pin -> PINNED_KEY
+                it.category != null -> CATEGORY_KEY_PREFIX + it.category
                 else -> it.lang
             }
         }
@@ -133,7 +142,8 @@ class MangaSourcesViewModel(
         return buildList {
             var hasDownloads = false
             for ((language, sourcesForLanguage) in byLang) {
-                add(MangaSourceUiModel.Header(language))
+                val isCategory = language.startsWith(CATEGORY_KEY_PREFIX)
+                add(MangaSourceUiModel.Header(language.removePrefix(CATEGORY_KEY_PREFIX), isCategory))
                 sourcesForLanguage.forEach { add(MangaSourceUiModel.Item(it)) }
                 if (language == "other") {
                     add(MangaSourceUiModel.Downloads)
@@ -165,6 +175,14 @@ class MangaSourcesViewModel(
         dialog.update { Dialog(source) }
     }
 
+    fun showCategoriesDialog(source: Source) {
+        dialog.update { Dialog(source, pickingCategories = true) }
+    }
+
+    fun setCategories(source: Source, categories: Set<String>) {
+        sourceCategories.assignMangaSource(source.id, categories)
+    }
+
     fun closeDialog() {
         dialog.update { null }
     }
@@ -173,7 +191,7 @@ class MangaSourcesViewModel(
         data object FailedFetchingSources : Event
     }
 
-    data class Dialog(val source: Source)
+    data class Dialog(val source: Source, val pickingCategories: Boolean = false)
 
     @Immutable
     data class State(
@@ -183,7 +201,12 @@ class MangaSourcesViewModel(
         // SY -->
         val dataSaverEnabled: Boolean = false,
         // SY <--
+        val categories: List<String> = emptyList(),
     ) {
         val isEmpty = items.none { it is MangaSourceUiModel.Item }
+    }
+
+    private companion object {
+        const val CATEGORY_KEY_PREFIX = "category-"
     }
 }

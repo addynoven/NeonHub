@@ -547,6 +547,7 @@ data object SettingsDataScreen : SearchableSettings {
                             SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
                             SyncManager.SyncService.SYNCYOMI.value to stringResource(TLMR.strings.syncyomi),
                             SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(TLMR.strings.google_drive),
+                            SyncManager.SyncService.WEBDAV.value to stringResource(TLMR.strings.webdav),
                         ),
                         onValueChanged = { true },
                     ),
@@ -577,6 +578,7 @@ data object SettingsDataScreen : SearchableSettings {
             SyncManager.SyncService.NONE -> emptyList()
             SyncManager.SyncService.SYNCYOMI -> getSelfHostPreferences(syncPreferences)
             SyncManager.SyncService.GOOGLE_DRIVE -> getGoogleDrivePreferences()
+            SyncManager.SyncService.WEBDAV -> getWebDavPreferences(syncPreferences)
         }
     }
 
@@ -694,6 +696,33 @@ data object SettingsDataScreen : SearchableSettings {
                 title = stringResource(TLMR.strings.pref_sync_api_key),
                 subtitle = stringResource(TLMR.strings.pref_sync_api_key_summ),
                 preference = syncPreferences.clientAPIKey(),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getWebDavPreferences(syncPreferences: SyncPreferences): List<Preference> {
+        val url by syncPreferences.webDavUrl().collectAsState()
+        val folder by syncPreferences.webDavFolder().collectAsState()
+        return listOf(
+            Preference.PreferenceItem.EditTextPreference(
+                preference = syncPreferences.webDavUrl(),
+                title = stringResource(TLMR.strings.pref_webdav_url),
+                subtitle = url.ifBlank { stringResource(TLMR.strings.pref_webdav_url_summary) },
+            ),
+            Preference.PreferenceItem.EditTextPreference(
+                preference = syncPreferences.webDavUsername(),
+                title = stringResource(MR.strings.username),
+            ),
+            Preference.PreferenceItem.EditTextPreference(
+                preference = syncPreferences.webDavPassword(),
+                title = stringResource(MR.strings.password),
+                subtitle = stringResource(TLMR.strings.pref_webdav_password_summary),
+            ),
+            Preference.PreferenceItem.EditTextPreference(
+                preference = syncPreferences.webDavFolder(),
+                title = stringResource(TLMR.strings.pref_webdav_folder),
+                subtitle = folder.ifBlank { stringResource(TLMR.strings.pref_webdav_folder_summary) },
             ),
         )
     }

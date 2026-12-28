@@ -39,3 +39,10 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   Source.getRelatedMangaListBySearch (title, original title and words, one search each, in parallel) and
   HttpSource.fetchRelatedMangaList with its one-time unsupported flag (source-api CatalogueSource.kt, HttpSource.kt
   and the anime twins).
+
+Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
+  WebDAV sync (eu/kanade/tachiyomi/data/sync/service/WebDavSyncService.kt) is adapted from its service of the
+  same name. The Anikku name, logo and icons are not used.
+  The source categories (eu/kanade/domain/source/category/SourceCategories.kt and
+  eu/kanade/presentation/category/SourceCategoriesScreen.kt) follow the feature of TachiyomiSY, Komikku and
+  Anikku, rewritten for this app's separate anime and manga sources.

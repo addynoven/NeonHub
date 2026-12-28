@@ -84,6 +84,7 @@ fun MangaSourcesScreen(
                             SourceHeader(
                                 modifier = Modifier.animateItem(),
                                 language = model.language,
+                                isCategory = model.isCategory,
                             )
                         }
 
@@ -109,11 +110,12 @@ fun MangaSourcesScreen(
 @Composable
 private fun SourceHeader(
     language: String,
+    isCategory: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     Text(
-        text = LocaleHelper.getSourceDisplayName(language, context),
+        text = if (isCategory) language else LocaleHelper.getSourceDisplayName(language, context),
         modifier = modifier
             .padding(
                 horizontal = MaterialTheme.padding.medium,
@@ -183,6 +185,7 @@ fun MangaSourceOptionsDialog(
     source: Source,
     onClickPin: () -> Unit,
     onClickDisable: () -> Unit,
+    onClickCategories: () -> Unit,
     // SY -->
     onClickToggleDataSaver: (() -> Unit)?,
     // SY <--
@@ -199,6 +202,13 @@ fun MangaSourceOptionsDialog(
                     text = stringResource(textId),
                     modifier = Modifier
                         .clickable(onClick = onClickPin)
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                )
+                Text(
+                    text = stringResource(MR.strings.categories),
+                    modifier = Modifier
+                        .clickable(onClick = onClickCategories)
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
                 )
@@ -236,5 +246,5 @@ fun MangaSourceOptionsDialog(
 sealed interface MangaSourceUiModel {
     data object Downloads : MangaSourceUiModel
     data class Item(val source: Source) : MangaSourceUiModel
-    data class Header(val language: String) : MangaSourceUiModel
+    data class Header(val language: String, val isCategory: Boolean = false) : MangaSourceUiModel
 }

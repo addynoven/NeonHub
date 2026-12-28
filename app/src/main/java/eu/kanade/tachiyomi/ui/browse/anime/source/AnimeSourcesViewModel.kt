@@ -14,6 +14,8 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.anime.interactor.GetEnabledAnimeSources
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSource
 import eu.kanade.domain.source.anime.interactor.ToggleAnimeSourcePin
+import eu.kanade.domain.source.category.SourceCategories
+import eu.kanade.domain.source.category.inCategories
 import eu.kanade.domain.source.isNsfw
 import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
@@ -53,6 +55,7 @@ class AnimeSourcesViewModel(
     private val extensionManager: AnimeExtensionManager,
     private val uiPreferences: UiPreferences,
     private val getEnabledAnimeSources: GetEnabledAnimeSources,
+    private val sourceCategories: SourceCategories,
     private val toggleSource: ToggleAnimeSource,
     private val toggleSourcePin: ToggleAnimeSourcePin,
 ) : ViewModel() {
@@ -83,11 +86,12 @@ class AnimeSourcesViewModel(
                 sources,
                     sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
-            ) { list, hideNsfw, loadedExtensions ->
+                sourceCategories.ofAnimeSources(),
+            ) { list, hideNsfw, loadedExtensions, categories ->
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }
+                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories)
             }
         }
         // KMK <--
@@ -97,8 +101,10 @@ class AnimeSourcesViewModel(
         enabledSources,
         dialog,
         sourcePreferences.dataSaver.changes(),
-    ) { items, dialog, dataSaver ->
+        sourceCategories.names(),
+    ) { items, dialog, dataSaver, categories ->
         State(
+            categories = categories.toImmutableList(),
             dialog = dialog,
             isLoading = false,
             items = items.toImmutableList(),
@@ -116,6 +122,8 @@ class AnimeSourcesViewModel(
                 d2 == LAST_USED_KEY && d1 != LAST_USED_KEY -> 1
                 d1 == PINNED_KEY && d2 != PINNED_KEY -> -1
                 d2 == PINNED_KEY && d1 != PINNED_KEY -> 1
+                d1.startsWith(CATEGORY_KEY_PREFIX) && !d2.startsWith(CATEGORY_KEY_PREFIX) -> -1
+                d2.startsWith(CATEGORY_KEY_PREFIX) && !d1.startsWith(CATEGORY_KEY_PREFIX) -> 1
                 d1 == "" && d2 != "" -> 1
                 d2 == "" && d1 != "" -> -1
                 else -> d1.compareTo(d2)
@@ -125,6 +133,7 @@ class AnimeSourcesViewModel(
             when {
                 it.isUsedLast -> LAST_USED_KEY
                 Pin.Actual in it.pin -> PINNED_KEY
+                it.category != null -> CATEGORY_KEY_PREFIX + it.category
                 else -> it.lang
             }
         }
@@ -159,6 +168,14 @@ class AnimeSourcesViewModel(
         dialog.update { Dialog(source) }
     }
 
+    fun showCategoriesDialog(source: AnimeSource) {
+        dialog.update { Dialog(source, pickingCategories = true) }
+    }
+
+    fun setCategories(source: AnimeSource, categories: Set<String>) {
+        sourceCategories.assignAnimeSource(source.id, categories)
+    }
+
     fun closeDialog() {
         dialog.update { null }
     }
@@ -167,7 +184,7 @@ class AnimeSourcesViewModel(
         data object FailedFetchingSources : Event
     }
 
-    data class Dialog(val source: AnimeSource)
+    data class Dialog(val source: AnimeSource, val pickingCategories: Boolean = false)
 
     @Immutable
     data class State(

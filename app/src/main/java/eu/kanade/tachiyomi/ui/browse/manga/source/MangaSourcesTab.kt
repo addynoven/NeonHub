@@ -12,6 +12,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.manga.MangaSourceOptionsDialog
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.presentation.browse.manga.MangaSourcesScreen
+import eu.kanade.presentation.category.SourceCategoryPickerDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
@@ -21,6 +22,7 @@ import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.SourceCategoriesRoute
 import mihon.core.navigation.MangaSourcesFilterRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -95,6 +97,23 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
 
             state.dialog?.let { dialog ->
                 val source = dialog.source
+                if (dialog.pickingCategories) {
+                    SourceCategoryPickerDialog(
+                        sourceName = source.visualName,
+                        selected = source.categories,
+                        categories = state.categories,
+                        onConfirm = { categories ->
+                            viewModel.setCategories(source, categories)
+                            viewModel.closeDialog()
+                        },
+                        onEditCategories = {
+                            viewModel.closeDialog()
+                            navigator.push(SourceCategoriesRoute)
+                        },
+                        onDismissRequest = viewModel::closeDialog,
+                    )
+                    return@let
+                }
                 MangaSourceOptionsDialog(
                     source = source,
                     onClickPin = {
@@ -105,6 +124,7 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
                         viewModel.toggleSource(source)
                         viewModel.closeDialog()
                     },
+                    onClickCategories = { viewModel.showCategoriesDialog(source) },
                     onClickToggleDataSaver = {
                         viewModel.toggleExcludeFromMangaDataSaver(source)
                         viewModel.closeDialog()

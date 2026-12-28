@@ -107,6 +107,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
@@ -123,6 +124,7 @@ import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import org.jsoup.Jsoup
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
@@ -333,6 +335,7 @@ class NovelReaderActivity : BaseActivity() {
         var currentChapterIndex by remember { mutableIntStateOf(-1) }
         var novelSource by remember { mutableStateOf<NovelSource?>(null) }
         var incognito by remember { mutableStateOf(false) }
+        val trackedChapters = remember { mutableSetOf<Long>() }
 
         var paragraphs by remember { mutableStateOf<List<String>>(emptyList()) }
         var isLoading by remember { mutableStateOf(true) }
@@ -410,6 +413,12 @@ class NovelReaderActivity : BaseActivity() {
                 graph.upsertMangaHistory.await(
                     MangaHistoryUpdate(chapter.id, Date(), duration),
                 )
+            }
+            // The end of a chapter is reached many times while scrolling, but trackers only need it once
+            if (completed && graph.trackPreferences.autoUpdateTrack.get() && trackedChapters.add(chapter.id)) {
+                lifecycleScope.launchNonCancellable {
+                    graph.trackChapter.await(applicationContext, chapter.mangaId, chapter.chapterNumber)
+                }
             }
         }
 
