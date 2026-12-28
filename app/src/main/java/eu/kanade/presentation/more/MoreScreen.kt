@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.HorizontalDivider
@@ -58,15 +59,16 @@ fun MoreScreen(
     showNavHistory: Boolean,
     // SY <--
     navStyle: NavStyle,
+    showMovedTab: Boolean,
     onClickAlt: () -> Unit,
     onClickDownloads: () -> Unit,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
-    hasLibraryUpdateErrors: Boolean,
     onClickLibraryUpdateErrors: () -> Unit,
     onClickStorage: () -> Unit,
     onClickDataAndStorage: () -> Unit,
+    onClickBatchAdd: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
@@ -97,7 +99,7 @@ fun MoreScreen(
             item {
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.pref_incognito_mode),
-                    subtitle = stringResource(AYMR.strings.pref_incognito_mode_summary),
+                    subtitle = stringResource(TLMR.strings.incognito_more_summary),
                     icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
                     checked = incognitoMode,
                     onCheckedChanged = onIncognitoModeChange,
@@ -106,12 +108,14 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
-            item {
-                TextPreferenceWidget(
-                    title = navStyle.moreTab.options(isSelected = false).title,
-                    icon = navStyle.moreIcon,
-                    onPreferenceClick = onClickAlt,
-                )
+            if (showMovedTab) {
+                item {
+                    TextPreferenceWidget(
+                        title = navStyle.moreTab.options(isSelected = false).title,
+                        icon = navStyle.moreIcon,
+                        onPreferenceClick = onClickAlt,
+                    )
+                }
             }
 
             item {
@@ -171,14 +175,12 @@ fun MoreScreen(
                     onPreferenceClick = onClickStats,
                 )
             }
-            if (hasLibraryUpdateErrors) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(TLMR.strings.label_library_update_errors),
-                        icon = Icons.Outlined.SyncProblem,
-                        onPreferenceClick = onClickLibraryUpdateErrors,
-                    )
-                }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.label_library_update_errors),
+                    icon = Icons.Outlined.SyncProblem,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
+                )
             }
             item {
                 TextPreferenceWidget(
@@ -187,6 +189,15 @@ fun MoreScreen(
                     onPreferenceClick = onClickDataAndStorage,
                 )
             }
+            // KMK -->
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.batch_add),
+                    icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
+                    onPreferenceClick = onClickBatchAdd,
+                )
+            }
+            // KMK <--
 
             item { HorizontalDivider() }
 

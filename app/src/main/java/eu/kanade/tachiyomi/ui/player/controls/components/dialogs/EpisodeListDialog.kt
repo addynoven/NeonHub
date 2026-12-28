@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.lang.toRelativeString
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
@@ -170,7 +171,9 @@ private fun EpisodeListItem(
         IconButton(onClick = { clickBookmark(!isBookmarked) }) {
             Icon(
                 imageVector = Icons.Filled.Bookmark,
-                contentDescription = null,
+                contentDescription = stringResource(
+                    if (isBookmarked) TLMR.strings.a11y_remove_episode_bookmark else TLMR.strings.a11y_episode_bookmark,
+                ),
                 tint = bookmarkColor,
                 modifier = Modifier
                     .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp })
@@ -181,7 +184,9 @@ private fun EpisodeListItem(
         IconButton(onClick = { clickFillermark(!isFillermarked) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.Label,
-                contentDescription = null,
+                contentDescription = stringResource(
+                    if (isFillermarked) TLMR.strings.a11y_remove_filler_mark else TLMR.strings.a11y_filler_mark,
+                ),
                 tint = fillermarkColor,
                 modifier = Modifier
                     .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp })

@@ -4,7 +4,7 @@ package eu.kanade.tachiyomi.ui.player.subtitle
 private val EPISODE_RE = Regex("s\\d{1,2}e\\d{1,2}|\\d{1,2}x\\d{1,2}", RegexOption.IGNORE_CASE)
 
 private val RESOLUTIONS = setOf(
-    "480p", "576p", "720p", "1080p", "1080i", "2160p", "4k", "4320p", "8k", "uhd"
+    "480p", "576p", "720p", "1080p", "1080i", "2160p", "4k", "4320p", "8k", "uhd",
 )
 
 private val SOURCES = setOf(
@@ -13,17 +13,17 @@ private val SOURCES = setOf(
     "hdtv", "pdtv", "dsr",
     "dvd", "dvdrip", "dvdscr",
     "remux",
-    "amzn", "nf", "hulu", "dsnp", "atvp", "hmax", "pcok", "cr", "pmtp"
+    "amzn", "nf", "hulu", "dsnp", "atvp", "hmax", "pcok", "cr", "pmtp",
 )
 
 private val CODECS = setOf(
     "x264", "x265", "h264", "h265", "hevc", "avc",
-    "xvid", "divx", "vp9", "av1", "mpeg2", "mpeg4"
+    "xvid", "divx", "vp9", "av1", "mpeg2", "mpeg4",
 )
 
 private val AUDIO = setOf(
     "aac", "ac3", "eac3", "dts", "atmos", "truehd", "flac",
-    "mp3", "opus", "vorbis", "dd5", "dd2", "ddplus"
+    "mp3", "opus", "vorbis", "dd5", "dd2", "ddplus",
 )
 
 private val NOISE = setOf(
@@ -45,7 +45,7 @@ private val NOISE = setOf(
     "arabic", "russian", "chinese", "japanese", "korean", "turkish",
     "hebrew", "hindi", "dutch", "polish", "czech", "hungarian",
     "romanian", "swedish", "norwegian", "danish", "finnish", "greek",
-    "thai", "vietnamese", "indonesian", "malay"
+    "thai", "vietnamese", "indonesian", "malay",
 )
 
 private val FILE_EXT_RE = Regex("\\.(mkv|mp4|avi|mov|wmv|flv|m4v|ts|m2ts)$", RegexOption.IGNORE_CASE)
@@ -60,16 +60,25 @@ private val SEPARATOR_RE = Regex("[.\\-_\\s]+")
 private const val EPISODE_TITLE_WEIGHT = 2
 
 private fun tokenWeight(token: String): Int = when {
-    token.matches(PURE_NUMBERS_RE) -> 0               // pure numbers: noise
-    EPISODE_RE.matches(token) -> 8                  // S01E01
+    token.matches(PURE_NUMBERS_RE) -> 0
+
+    // pure numbers: noise
+    EPISODE_RE.matches(token) -> 8
+
+    // S01E01
     token in RESOLUTIONS -> 3
+
     // The source decides the CUT (BluRay vs WEB-DL vs HDTV edits differ by seconds), so it
     // outweighs anything but the show title and episode. Was 4 — below an episode-title word.
     token in SOURCES -> 8
+
     token in CODECS -> 2
+
     token in AUDIO -> 2
+
     token in NOISE -> 1
-    else -> 10                                       // title word
+
+    else -> 10 // title word
 }
 
 /**
@@ -108,7 +117,7 @@ fun weightedSubtitleScore(streamSourceRaw: String, subtitleId: String): Int {
         val i = s.lastIndexOf('-')
         return if (i >= 0) {
             val group = s.substring(i + 1).lowercase().trim()
-                .replace(FILE_EXT_RE, "")   // strip .mkv / .mp4 etc.
+                .replace(FILE_EXT_RE, "") // strip .mkv / .mp4 etc.
                 .ifBlank { null }
             s.substring(0, i) to group
         } else {
@@ -117,14 +126,13 @@ fun weightedSubtitleScore(streamSourceRaw: String, subtitleId: String): Int {
     }
 
     val (streamBody, streamGroup) = bodyAndGroup(normalise(streamSource))
-    val (subBody, subGroup)       = bodyAndGroup(normalise(cleanId))
+    val (subBody, subGroup) = bodyAndGroup(normalise(cleanId))
 
     val streamTokens = streamBody.lowercase().split(SEPARATOR_RE).filter { it.length > 1 }
-    val subTokenSet  = subBody.lowercase().split(SEPARATOR_RE).filter { it.length > 1 }.toSet()
+    val subTokenSet = subBody.lowercase().split(SEPARATOR_RE).filter { it.length > 1 }.toSet()
 
-    var totalWeight   = 0
+    var totalWeight = 0
     var matchedWeight = 0
-
 
     var afterEpisode = false
     var inEpisodeTitle = false

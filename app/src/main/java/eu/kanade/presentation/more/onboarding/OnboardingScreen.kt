@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -125,7 +126,9 @@ fun OnboardingScreen(
             if (isLastStep) {
                 onComplete(
                     // Not offered: leave it as it is, a backup restored during setup may have turned it on
-                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()), hasSources && !skipSources)
+                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()),
+                    hasSources && !skipSources,
+                )
             } else {
                 currentStep = index + 1
             }
@@ -136,7 +139,7 @@ fun OnboardingScreen(
                 .padding(vertical = MaterialTheme.padding.small)
                 .clip(MaterialTheme.shapes.small)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
         ) {
             AnimatedContent(
                 targetState = index,

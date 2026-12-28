@@ -322,9 +322,18 @@ class RelatedTitlesOrchestratorTest {
                 now = 0,
                 sections = off,
                 extensionHasOrder = false,
-                extensionRecommendations = { calls++; listOf("x") },
-                keywordSearch = { calls++; listOf("x") },
-                genreSearch = { calls++; listOf("x") },
+                extensionRecommendations = {
+                    calls++
+                    listOf("x")
+                },
+                keywordSearch = {
+                    calls++
+                    listOf("x")
+                },
+                genreSearch = {
+                    calls++
+                    listOf("x")
+                },
             ),
         )
 

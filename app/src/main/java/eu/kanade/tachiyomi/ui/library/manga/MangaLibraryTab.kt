@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,8 +37,10 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.ReadSubTab
 import eu.kanade.domain.ui.model.currentNavigationStyle
+import eu.kanade.domain.ui.model.filterRead
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.components.ReadSubTabRow
 import eu.kanade.presentation.components.SwipeableSnackbar
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
@@ -57,7 +56,6 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
-import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
 import eu.kanade.tachiyomi.ui.category.CategoriesShowMangaEvent
 import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
@@ -66,7 +64,6 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
-import mihon.app.di.appGraph
 import mihon.app.di.appGraph
 import mihon.core.navigation.BatchRecommendationsRoute
 import mihon.core.navigation.CategoryRoute
@@ -316,13 +313,6 @@ fun MangaLibraryTab() {
                 // Hidden content types drop out of the switch; with both hidden (not reachable normally) show all
                 val subTabs = visibility.readSubTabs.ifEmpty { listOf(ReadSubTab.ALL) }
                 val currentSubTab = subTabs.getOrElse(readModeTab) { subTabs.first() }
-                val readTabs = subTabs.map {
-                    when (it) {
-                        ReadSubTab.ALL -> stringResource(TLMR.strings.library_tab_all)
-                        ReadSubTab.MANGA -> stringResource(TLMR.strings.library_tab_manga)
-                        ReadSubTab.NOVELS -> stringResource(TLMR.strings.label_novels)
-                    }
-                }
                 val layoutDirection = LocalLayoutDirection.current
                 val bodyPadding = PaddingValues(
                     start = contentPadding.calculateStartPadding(layoutDirection),
@@ -331,13 +321,7 @@ fun MangaLibraryTab() {
                 )
                 val filteredItemsForPage = { page: Int ->
                     val items = state.getLibraryItemsByPage(page)
-                    when (currentSubTab) {
-                        ReadSubTab.MANGA ->
-                            items.filterNot { LnReaderNovelSource.isLnReaderId(it.libraryManga.manga.source) }
-                        ReadSubTab.NOVELS ->
-                            items.filter { LnReaderNovelSource.isLnReaderId(it.libraryManga.manga.source) }
-                        ReadSubTab.ALL -> items
-                    }
+                    items.filterRead(currentSubTab) { it.libraryManga.manga.source }
                 }
 
                 Column(
@@ -345,16 +329,8 @@ fun MangaLibraryTab() {
                         .fillMaxSize()
                         .padding(top = contentPadding.calculateTopPadding()),
                 ) {
-                    if (readTabs.size > 1) {
-                        SecondaryTabRow(selectedTabIndex = subTabs.indexOf(currentSubTab)) {
-                            readTabs.forEachIndexed { index, label ->
-                                Tab(
-                                    selected = currentSubTab == subTabs[index],
-                                    onClick = { readModeTab = index },
-                                    text = { Text(label) },
-                                )
-                            }
-                        }
+                    if (subTabs.size > 1) {
+                        ReadSubTabRow(subTabs, currentSubTab, onSelect = { readModeTab = subTabs.indexOf(it) })
                     }
 
                     MangaLibraryContent(
@@ -477,6 +453,7 @@ fun MangaLibraryTab() {
                 onConfirm = { viewModel.mergeEntries(dialog.entries, it) },
             )
         }
+
         // KMK <--
 
         null -> {}

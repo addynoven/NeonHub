@@ -34,7 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun TopLeftPlayerControls(
@@ -51,6 +53,7 @@ fun TopLeftPlayerControls(
     ) {
         ControlsButton(
             icon = Icons.AutoMirrored.Default.ArrowBack,
+            title = stringResource(MR.strings.action_bar_up_description),
             onClick = onBackClick,
         )
         Column(

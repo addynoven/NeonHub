@@ -15,6 +15,7 @@ import eu.kanade.domain.history.HistoryEntry
 import eu.kanade.domain.history.toHistoryEntry
 import eu.kanade.domain.items.chapter.interactor.SetReadStatus
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
+import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
 import eu.kanade.tachiyomi.ui.history.PendingHistoryRemoval
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -173,6 +175,18 @@ class MangaHistoryViewModel(
         viewModelScope.launchIO {
             val result = removeHistory.awaitAll()
             if (!result) return@launchIO
+            _events.send(Event.HistoryCleared)
+        }
+    }
+
+    /** Clears the manga or the novels only, for Recents with one of them filtered out. */
+    fun removeAllHistory(novels: Boolean) {
+        viewModelScope.launchIO {
+            getHistory.subscribeEntries("").first()
+                .filter { LnReaderNovelSource.isLnReaderId(it.coverData.sourceId) == novels }
+                .map { it.id }
+                .chunked(500)
+                .forEach { removeHistory.awaitEntries(it) }
             _events.send(Event.HistoryCleared)
         }
     }

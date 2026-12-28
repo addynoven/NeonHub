@@ -158,7 +158,7 @@ private fun AnimeExtensionContent(
     val context = LocalContext.current
     var notLoadedState by remember { mutableStateOf<AnimeExtension.NotLoaded?>(null) }
     var installErrorState by remember { mutableStateOf<InstallStep.Error?>(null) }
-    val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
+    val installGranted = rememberRequestPackageInstallsPermissionState()
 
     FastScrollLazyColumn(
         contentPadding = contentPadding + topSmallPaddingValues,

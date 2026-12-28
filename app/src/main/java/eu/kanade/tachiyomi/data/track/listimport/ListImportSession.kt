@@ -58,9 +58,17 @@ data class ImportState(
     val rows: List<ImportRow> = emptyList(),
     val done: Int = 0,
     val total: Int = 0,
-    val message: String = "",
+    val message: ImportMessage? = null,
 ) {
     enum class Stage { SETUP, MATCHING, REVIEW, ADDING, FINISHED }
+}
+
+/** What the import has to say. The screen turns it into text, in the user's language. */
+sealed interface ImportMessage {
+    data class Reading(val tracker: String) : ImportMessage
+    data class AlreadyInLibrary(val count: Int) : ImportMessage
+    data class ReadFailed(val reason: String) : ImportMessage
+    data class Added(val count: Int, val failed: List<String>) : ImportMessage
 }
 
 /** The running import. It outlives the screen so a long match isn't lost by leaving settings. */
@@ -146,7 +154,7 @@ object ListImportSession {
         job?.cancel()
         tracker = from
         sources = chosen
-        mutable.value = ImportState(ImportState.Stage.MATCHING, message = "Reading your ${from.name} list…")
+        mutable.value = ImportState(ImportState.Stage.MATCHING, message = ImportMessage.Reading(from.name))
         job = scope.launch {
             runCatching {
                 val list = fetch(from, anime).filter { it.status in statuses }
@@ -156,7 +164,7 @@ object ListImportSession {
                     it.copy(
                         rows = wanted.map(::ImportRow),
                         total = wanted.size,
-                        message = if (skipped > 0) "$skipped already in your library" else "",
+                        message = if (skipped > 0) ImportMessage.AlreadyInLibrary(skipped) else null,
                     )
                 }
                 val permits = Semaphore(PARALLEL)
@@ -187,7 +195,7 @@ object ListImportSession {
             }.onFailure { error ->
                 if (error is CancellationException) throw error
                 logcat(LogPriority.ERROR, error)
-                mutable.value = ImportState(message = "Couldn't read the list: ${error.message}")
+                mutable.value = ImportState(message = ImportMessage.ReadFailed(error.message.orEmpty()))
             }
         }
     }
@@ -196,6 +204,7 @@ object ListImportSession {
         is Anilist -> TrackerListParsers.aniList(
             from.postListQuery(TrackerListParsers.aniListQuery(from.getUsername().toInt(), anime)),
         )
+
         is MyAnimeList -> buildList {
             val fields = "list_status,alternative_titles," + if (anime) "num_episodes" else "num_chapters"
             var page = TrackerListParsers.myAnimeList(
@@ -212,6 +221,7 @@ object ListImportSession {
                 addAll(page.entries)
             }
         }
+
         else -> error("${from.name} has no list to import")
     }
 
@@ -248,7 +258,9 @@ object ListImportSession {
             var best: Match? = null
             for (query in entry.titles.take(2)) {
                 val hits = query(source, query)
-                val found = hits.map { Match(it, TitleMatch.score(entry.titles, it.title)) }.maxByOrNull { it.confidence }
+                val found = hits.map {
+                    Match(it, TitleMatch.score(entry.titles, it.title))
+                }.maxByOrNull { it.confidence }
                 if (found != null && found.confidence > (best?.confidence ?: 0.0)) best = found
                 if ((best?.confidence ?: 0.0) >= TitleMatch.CONFIDENT) break
             }
@@ -305,8 +317,7 @@ object ListImportSession {
             mutable.update {
                 it.copy(
                     stage = ImportState.Stage.FINISHED,
-                    message = "Added $added to your library" +
-                        if (failed.isEmpty()) "" else ". Couldn't add: ${failed.joinToString()}",
+                    message = ImportMessage.Added(added, failed),
                 )
             }
         }
@@ -325,13 +336,18 @@ object ListImportSession {
     // The status numbers differ between trackers and between reading and watching
     private fun statusCode(status: ListStatus, tracker: Tracker, anime: Boolean): Long = when (status) {
         ListStatus.CURRENT -> if (anime) Anilist.WATCHING else Anilist.READING
+
         ListStatus.COMPLETED -> Anilist.COMPLETED
+
         ListStatus.PAUSED -> Anilist.ON_HOLD
+
         ListStatus.DROPPED -> Anilist.DROPPED
+
         ListStatus.PLANNING -> when {
             tracker is MyAnimeList -> if (anime) MyAnimeList.PLAN_TO_WATCH else MyAnimeList.PLAN_TO_READ
             else -> if (anime) Anilist.PLAN_TO_WATCH else Anilist.PLAN_TO_READ
         }
+
         ListStatus.REPEATING -> when {
             tracker is MyAnimeList -> if (anime) MyAnimeList.REWATCHING else MyAnimeList.REREADING
             else -> if (anime) Anilist.REWATCHING else Anilist.REREADING

@@ -1,9 +1,5 @@
 package eu.kanade.tachiyomi.data.track.anilist
 
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Request
-import okhttp3.MediaType.Companion.toMediaType
-import eu.kanade.tachiyomi.network.awaitSuccess
 import android.net.Uri
 import androidx.core.net.toUri
 import com.apollographql.apollo.ApolloClient
@@ -17,6 +13,7 @@ import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.dataOrElse
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import eu.kanade.tachiyomi.util.lang.htmlDecode
@@ -43,7 +40,10 @@ import mihon.graphql.anilist.AniListSearchNovelsQuery
 import mihon.graphql.anilist.AniListUpdateAnimeMutation
 import mihon.graphql.anilist.AniListUpdateMangaMutation
 import mihon.graphql.anilist.type.FuzzyDateInput
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant

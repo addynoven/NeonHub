@@ -19,9 +19,9 @@ import eu.kanade.domain.source.category.inCategories
 import eu.kanade.domain.source.isNsfw
 import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
+import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -84,7 +84,7 @@ class AnimeSourcesViewModel(
         .let { sources ->
             combine(
                 sources,
-                    sourcePreferences.hideNsfwSource.changes(),
+                sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
                 // SY -->
                 combine(
@@ -96,7 +96,9 @@ class AnimeSourcesViewModel(
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories, hideFromLanguage = filterCategorized)
+                list.filter {
+                    isNsfwVisible(it.id in nsfwSourceIds, hideNsfw)
+                }.inCategories(categories, hideFromLanguage = filterCategorized)
             }
         }
         // KMK <--

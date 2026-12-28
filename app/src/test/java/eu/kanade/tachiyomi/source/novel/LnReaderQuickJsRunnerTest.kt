@@ -129,7 +129,10 @@ class LnReaderQuickJsRunnerTest {
 
     @Test
     fun `popularNovels parseNovel and parseChapter work with QuickJs and htmlparser2`() {
-        val quickJsLoaded = runCatching { app.cash.quickjs.QuickJs.create().close(); true }
+        val quickJsLoaded = runCatching {
+            app.cash.quickjs.QuickJs.create().close()
+            true
+        }
             .getOrDefault(false)
         assumeTrue(quickJsLoaded, "Skipping native QuickJs test on host JVM without libquickjs")
 

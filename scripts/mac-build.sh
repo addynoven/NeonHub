@@ -60,6 +60,15 @@ if [ -n "$FROM" ]; then
   rsync -a --delete --exclude .git --exclude build --exclude .gradle --exclude .kotlin --exclude keystore.properties --exclude local.properties "$FROM"/ "$TREE"/ || exit 3
 fi
 cd "$TREE" || exit 2
+# Test results are removed only here, under the lock: removing them earlier broke a build that was still running.
+TESTS=0; case "$*" in *[Tt]est*) TESTS=1 ;; esac
+clear_results() {
+  find "$1" \( -path '*/build/test-results' -o -path '*/build/reports/tests' \) -prune -exec /bin/rm -r {} + 2>/dev/null
+}
+if [ "$TESTS" -eq 1 ]; then
+  clear_results "$TREE"
+  [ -n "$FROM" ] && clear_results "$FROM"
+fi
 [ -x ./gradlew ] || { echo "[mac-build] no ./gradlew in $TREE" >&2; exit 2; }
 export SAFE_GRADLE=1
 
@@ -83,4 +92,9 @@ GPID=$!
 WPID=$!
 
 wait "$GPID"; rc=$?
+# Copied back beside the sources while the lock is held, before the next build can remove them.
+if [ "$TESTS" -eq 1 ] && [ -n "$FROM" ]; then
+  rsync -a --prune-empty-dirs --include='*/' --include='*/build/reports/tests/***' --include='*/build/test-results/***' \
+    --exclude='*' "$TREE"/ "$FROM"/
+fi
 exit "$rc"

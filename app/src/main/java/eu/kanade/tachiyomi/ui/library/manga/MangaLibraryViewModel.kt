@@ -215,7 +215,7 @@ class MangaLibraryViewModel(
                             narrowed = !searchQuery.isNullOrEmpty() || isFiltering(trackingFilter),
                         )
                     }
-                    // KMK <--
+                // KMK <--
             }
                 .collectLatest {
                     state.update { state ->
@@ -1024,6 +1024,7 @@ class MangaLibraryViewModel(
     }
 
     // KMK -->
+
     /** Updates only the selected entries. False when an update is already running. */
     fun updateSelection(): Boolean = MangaLibraryUpdateJob.startNow(
         context = context,
@@ -1083,6 +1084,7 @@ class MangaLibraryViewModel(
 
         // KMK -->
         data class Merge(val entries: List<Manga>) : Dialog
+
         // KMK <--
         data class ChangeCategory(
             val manga: List<Manga>,

@@ -12,10 +12,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.BaseBrowseItem
+import eu.kanade.presentation.browse.SourceLanguageLine
+import eu.kanade.presentation.browse.rememberIsNsfwAnimeSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun BaseAnimeSourceItem(
@@ -57,14 +58,8 @@ private val defaultContent: @Composable RowScope.(AnimeSource, String?) -> Unit 
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
-        if (sourceLangString != null) {
-            Text(
-                modifier = Modifier.secondaryItemAlpha(),
-                text = sourceLangString,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        // KMK -->
+        SourceLanguageLine(source.lang, sourceLangString, rememberIsNsfwAnimeSource(source.id))
+        // KMK <--
     }
 }

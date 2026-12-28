@@ -50,8 +50,10 @@ import eu.kanade.tachiyomi.ui.player.cast.direct.ui.CastPlaybackStatus
 import eu.kanade.tachiyomi.ui.player.cast.endStaleSession
 import eu.kanade.tachiyomi.ui.player.cast.googleCastPlaybackStatus
 import eu.kanade.tachiyomi.ui.player.cast.isPlayServicesAvailable
+import eu.kanade.tachiyomi.ui.player.cast.mayUseCastSdk
 import eu.kanade.tachiyomi.ui.player.cast.relativeSeekTarget
 import eu.kanade.tachiyomi.ui.player.cast.seekBy
+import eu.kanade.tachiyomi.ui.player.cast.sharedCastContext
 import eu.kanade.tachiyomi.ui.player.cast.staleCastSessions
 import eu.kanade.tachiyomi.ui.player.settings.CastSubtitlePreferences
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -258,7 +260,10 @@ class CastManager(
                 playServicesAvailable = preferredBackend != CastBackend.DIRECT && isPlayServicesAvailable(context),
             )
         }
-        if (resolved == CastBackend.GOOGLE_CAST && !initializeCast() && preferredBackend == CastBackend.AUTO) {
+        // With casting off the Cast SDK is left alone until the user asks for a device.
+        if (resolved == CastBackend.GOOGLE_CAST && mayUseCastSdk(context) && !initializeCast() &&
+            preferredBackend == CastBackend.AUTO
+        ) {
             resolved = CastBackend.DIRECT
         }
         backend = resolved
@@ -266,9 +271,9 @@ class CastManager(
         if (backend == CastBackend.DIRECT) observeDirectSession()
     }
 
-    private fun initializeCast(): Boolean {
+    private fun initializeCast(userAsked: Boolean = false): Boolean {
         return try {
-            castContext = CastContext.getSharedInstance(context.applicationContext)
+            castContext = sharedCastContext(context, userAsked)
             sessionListener = CastSessionListener(this)
             registerSessionListener()
             true
@@ -337,12 +342,18 @@ class CastManager(
         castProgressJob?.cancel()
         qualitySelectionJob?.cancel()
         connectionJob?.cancel()
-        mediaRouterCallback?.let { mediaRouter.removeCallback(it) }
-        mediaRouterCallback = null
-        releaseMulticastLock()
+        stopDeviceDiscovery()
         observeMediaClient(null)
         unregisterSessionListener()
         castSession = null
+    }
+
+    /** Ends a Google Cast scan. The direct backend's scan belongs to the cast sheet. */
+    fun stopDeviceDiscovery() {
+        discoveryRetryJob?.cancel()
+        mediaRouterCallback?.let { mediaRouter.removeCallback(it) }
+        mediaRouterCallback = null
+        releaseMulticastLock()
     }
 
     // Session Callbacks
@@ -679,7 +690,7 @@ class CastManager(
     // session is also taken from the cast context.
     private fun remoteClient(): RemoteMediaClient? {
         val session = castSession
-            ?: runCatching { CastContext.getSharedInstance(context.applicationContext).sessionManager }
+            ?: runCatching { sharedCastContext(context).sessionManager }
                 .getOrNull()?.currentCastSession
         return session?.remoteMediaClient
     }
@@ -757,9 +768,11 @@ class CastManager(
             if (isSessionConnected() && _castState.value != CastState.CONNECTED) onDirectConnected()
             return
         }
-        if (!isCastApiAvailable) return
+        if (!isCastApiAvailable || !mayUseCastSdk(context)) return
+        // Casting may have been turned on after this manager was made.
+        if (sessionListener == null && !initializeCast()) return
         try {
-            castContext = CastContext.getSharedInstance(context.applicationContext)
+            castContext = sharedCastContext(context)
             castSession = castContext?.sessionManager?.currentCastSession
             if (castSession?.isConnected == true) {
                 updateCastState(CastState.CONNECTED)
@@ -785,9 +798,9 @@ class CastManager(
         try {
             if (castContext == null) {
                 android.util.Log.d("CastDebug", "castContext is null, calling initializeCast()")
-                initializeCast()
+                initializeCast(userAsked = true)
             }
-            val currentCastContext = castContext ?: CastContext.getSharedInstance(context.applicationContext)
+            val currentCastContext = castContext ?: sharedCastContext(context, userAsked = true)
             castContext = currentCastContext
             android.util.Log.d("CastDebug", "castContext ready: $currentCastContext")
 
@@ -1106,8 +1119,7 @@ class CastManager(
             activity.lifecycleScope.launch { directController?.stop() }
             return
         }
-        val mSessionManager = castContext!!.sessionManager
-        mSessionManager.endCurrentSession(true)
+        castContext?.sessionManager?.endCurrentSession(true)
         reset()
         _castState.value = CastState.DISCONNECTED
     }

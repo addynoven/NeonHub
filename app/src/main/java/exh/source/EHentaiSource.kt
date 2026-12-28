@@ -105,26 +105,31 @@ class EHentaiSource(
                         }
                     }
                 }
+
                 is AdvancedGroup -> {
                     filter.state.forEach { adv ->
                         when (adv) {
                             is AdvancedOption -> if (adv.state) {
                                 uri.appendQueryParameter(adv.param, "on")
                             }
+
                             is MinRatingFilter -> if (adv.state > 0) {
                                 uri.appendQueryParameter("f_sr", "on")
                                 uri.appendQueryParameter("f_srdd", (adv.state + 1).toString())
                             }
+
                             is PageOption -> if (adv.state.isNotBlank()) {
                                 if (uri.build().getQueryParameters("f_sp").isEmpty()) {
                                     uri.appendQueryParameter("f_sp", "on")
                                 }
                                 uri.appendQueryParameter(adv.queryKey, adv.state.trim())
                             }
+
                             else -> {}
                         }
                     }
                 }
+
                 is JumpSeekFilter -> if (filter.state.isNotBlank()) {
                     val value = filter.state.trim()
                     if (value.all { it.isDigit() || it == '-' } && value.contains('-')) {
@@ -133,6 +138,7 @@ class EHentaiSource(
                         uri.appendQueryParameter("jump", value)
                     }
                 }
+
                 else -> {}
             }
         }
@@ -308,7 +314,11 @@ class EHentaiSource(
         Filter.Header("Note: Toplists ignore other parameters!"),
         ToplistOptions(),
         Filter.Separator(),
-        WatchedFilter(),
+        WatchedFilter(
+            exhPreferences.galleryTools().get() &&
+                exhPreferences.isLoggedIn() &&
+                exhPreferences.watchedListDefault().get(),
+        ),
         CategoryGroup(
             listOf(
                 CategoryFilter("Dōjinshi", 2),
@@ -354,7 +364,7 @@ class EHentaiSource(
         ToplistOption.entries.toTypedArray(),
     )
 
-    private class WatchedFilter : Filter.CheckBox("Watched List", false)
+    private class WatchedFilter(state: Boolean) : Filter.CheckBox("Watched List", state)
     private class CategoryFilter(name: String, val bit: Int) : Filter.CheckBox(name, false)
     private class CategoryGroup(categories: List<CategoryFilter>) : Filter.Group<CategoryFilter>("Genres", categories)
     private class AdvancedOption(name: String, val param: String) : Filter.CheckBox(name, false)

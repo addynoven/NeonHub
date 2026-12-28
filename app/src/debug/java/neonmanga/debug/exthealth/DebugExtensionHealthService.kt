@@ -34,7 +34,9 @@ class DebugExtensionHealthService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Extension health (debug)", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Extension health (debug)", NotificationManager.IMPORTANCE_LOW),
+        )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("Extension health harness running")
@@ -51,11 +53,14 @@ class DebugExtensionHealthService : Service() {
             logcat(LogPriority.WARN) { "ExtHealth: a run is already active" }
             return START_NOT_STICKY
         }
-        val kinds = intent?.getStringExtra("kinds")?.split(',')?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }
-            ?.toSet() ?: HealthKind.ALL
+        val kinds =
+            intent?.getStringExtra("kinds")?.split(',')?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }
+                ?.toSet() ?: HealthKind.ALL
         val limit = intent?.getIntExtra("limit", 0) ?: 0
         val reset = intent?.getBooleanExtra("reset", false) ?: false
-        val only = intent?.getStringExtra("only")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+        val only = intent?.getStringExtra("only")?.split(',')?.map {
+            it.trim()
+        }?.filter { it.isNotEmpty() }?.toSet().orEmpty()
         val concurrency = intent?.getIntExtra("concurrency", 8) ?: 8
         val mode = intent?.getStringExtra("mode") ?: "all"
 

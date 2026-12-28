@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.listimport.Hit
+import eu.kanade.tachiyomi.data.track.listimport.ImportMessage
 import eu.kanade.tachiyomi.data.track.listimport.ImportRow
 import eu.kanade.tachiyomi.data.track.listimport.ImportSource
 import eu.kanade.tachiyomi.data.track.listimport.ImportState
@@ -45,8 +48,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
-import androidx.compose.runtime.collectAsState
+import tachiyomi.presentation.core.i18n.stringResource
 
 /** Import an AniList or MyAnimeList list: choose sources, check the pairs, then add. */
 @Composable
@@ -56,17 +61,26 @@ fun ListImportDialog(onDismiss: () -> Unit) {
         if (state.stage == ImportState.Stage.FINISHED) ListImportSession.reset()
         onDismiss()
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(MaterialTheme.padding.medium)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Import your list", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(TLMR.strings.list_import_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
                     if (state.stage != ImportState.Stage.SETUP) {
-                        TextButton(onClick = ListImportSession::reset) { Text("Start over") }
+                        TextButton(onClick = ListImportSession::reset) {
+                            Text(stringResource(TLMR.strings.list_import_start_over))
+                        }
                     }
-                    TextButton(onClick = close) { Text("Close") }
+                    TextButton(onClick = close) { Text(stringResource(MR.strings.action_close)) }
                 }
-                if (state.message.isNotEmpty()) Text(state.message)
+                state.message?.let { Text(it.text()) }
                 when (state.stage) {
                     ImportState.Stage.SETUP -> Setup()
                     else -> Review(state)
@@ -84,7 +98,7 @@ private fun Setup() {
         listOf<Tracker>(graph.trackerManager.aniList, graph.trackerManager.myAnimeList).filter { it.isLoggedIn }
     }
     if (trackers.isEmpty()) {
-        Text("Sign in to AniList or MyAnimeList first, on the Tracking page.")
+        Text(stringResource(TLMR.strings.list_import_sign_in))
         return
     }
     var tracker by remember { mutableStateOf(trackers.first()) }
@@ -100,7 +114,11 @@ private fun Setup() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
         item {
             Chips(trackers, { it == tracker }, { it.name }) { tracker = it }
-            Chips(listOf(false, true), { it == anime }, { if (it) "Anime" else "Manga" }) { anime = it }
+            Chips(
+                listOf(false, true),
+                { it == anime },
+                { stringResource(if (it) TLMR.strings.list_import_anime else TLMR.strings.list_import_manga) },
+            ) { anime = it }
             Chips(ListStatus.entries, { it in statuses }, { it.label(anime) }) {
                 statuses = if (it in statuses) statuses - it else statuses + it
             }
@@ -110,8 +128,8 @@ private fun Setup() {
                     val chosen = picked.mapNotNull { id -> sources.find { it.id == id } }
                     ListImportSession.match(graph, tracker, anime, statuses, chosen)
                 },
-            ) { Text("Find titles") }
-            Text("Tick your sources in the order to try them")
+            ) { Text(stringResource(TLMR.strings.list_import_find)) }
+            Text(stringResource(TLMR.strings.list_import_pick_sources))
         }
         items(sources, key = { it.id }) { source ->
             val order = picked.indexOf(source.id)
@@ -136,9 +154,9 @@ private fun Review(state: ImportState) {
     if (running) {
         Text(
             if (state.stage == ImportState.Stage.ADDING) {
-                "Adding ${state.done} of ${state.total}"
+                stringResource(TLMR.strings.list_import_adding, state.done, state.total)
             } else {
-                "Matched ${state.done} of ${state.total}"
+                stringResource(TLMR.strings.list_import_matched, state.done, state.total)
             },
         )
         LinearProgressIndicator(
@@ -148,16 +166,28 @@ private fun Review(state: ImportState) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
         if (state.stage == ImportState.Stage.MATCHING) {
-            TextButton(onClick = ListImportSession::stop) { Text("Stop searching") }
+            TextButton(onClick = ListImportSession::stop) { Text(stringResource(TLMR.strings.list_import_stop)) }
         }
         if (state.stage == ImportState.Stage.REVIEW) {
-            Button(enabled = ticked > 0, onClick = ListImportSession::add) { Text("Add $ticked to library") }
+            Button(enabled = ticked > 0, onClick = ListImportSession::add) {
+                Text(stringResource(TLMR.strings.list_import_add, ticked))
+            }
         }
     }
-    if (state.stage == ImportState.Stage.REVIEW && state.rows.isEmpty()) Text("Nothing new to import")
+    if (state.stage == ImportState.Stage.REVIEW && state.rows.isEmpty()) {
+        Text(stringResource(TLMR.strings.list_import_nothing_new))
+    }
 
     // Found pairs first, so what needs checking is at the top and misses are together at the end
-    val rows = state.rows.sortedBy { if (it.chosen != null) 0 else if (it.searched) 2 else 1 }
+    val rows = state.rows.sortedBy {
+        if (it.chosen != null) {
+            0
+        } else if (it.searched) {
+            2
+        } else {
+            1
+        }
+    }
     LazyColumn {
         items(rows, key = { it.entry.remoteId }) { row ->
             PairRow(row, enabled = state.stage == ImportState.Stage.REVIEW) { editing = row.entry.remoteId }
@@ -184,8 +214,8 @@ private fun PairRow(row: ImportRow, enabled: Boolean, onChange: () -> Unit) {
             Text(
                 text = when {
                     chosen != null -> "→ ${chosen.title} · ${chosen.sourceName}"
-                    row.searched -> "No match. Tap to search"
-                    else -> "Waiting…"
+                    row.searched -> stringResource(TLMR.strings.list_import_no_match)
+                    else -> stringResource(TLMR.strings.list_import_waiting)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (chosen != null && !row.ticked) {
@@ -204,14 +234,14 @@ private fun ChangeMatch(row: ImportRow, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf(row.entry.title) }
     var hits by remember { mutableStateOf(row.matches.map { it.hit }) }
-    var status by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<StringResource?>(null) }
     fun pick(hit: Hit) {
         ListImportSession.choose(row.entry.remoteId, hit)
         onDismiss()
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_close)) } },
         title = { Text(row.entry.title) },
         text = {
             LazyColumn {
@@ -219,16 +249,16 @@ private fun ChangeMatch(row: ImportRow, onDismiss: () -> Unit) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true)
                     TextButton(
                         onClick = {
-                            status = "Searching…"
+                            status = TLMR.strings.list_import_searching
                             scope.launch {
                                 hits = withContext(Dispatchers.IO) {
                                     ListImportSession.sources.flatMap { ListImportSession.query(it, query) }
                                 }
-                                status = if (hits.isEmpty()) "Nothing found" else ""
+                                status = TLMR.strings.list_import_nothing_found.takeIf { hits.isEmpty() }
                             }
                         },
-                    ) { Text("Search") }
-                    if (status.isNotEmpty()) Text(status)
+                    ) { Text(stringResource(MR.strings.action_search)) }
+                    status?.let { Text(stringResource(it)) }
                 }
                 items(hits) { hit ->
                     Column(
@@ -247,7 +277,12 @@ private fun ChangeMatch(row: ImportRow, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: (T) -> String, onClick: (T) -> Unit) {
+private fun <T> Chips(
+    values: List<T>,
+    selected: (T) -> Boolean,
+    label: @Composable (T) -> String,
+    onClick: (T) -> Unit,
+) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -258,11 +293,33 @@ private fun <T> Chips(values: List<T>, selected: (T) -> Boolean, label: (T) -> S
     }
 }
 
-private fun ListStatus.label(anime: Boolean) = when (this) {
-    ListStatus.CURRENT -> if (anime) "Watching" else "Reading"
-    ListStatus.PLANNING -> "Planning"
-    ListStatus.COMPLETED -> "Completed"
-    ListStatus.PAUSED -> "Paused"
-    ListStatus.DROPPED -> "Dropped"
-    ListStatus.REPEATING -> if (anime) "Rewatching" else "Rereading"
+@Composable
+private fun ImportMessage.text(): String = when (this) {
+    is ImportMessage.Reading -> stringResource(TLMR.strings.list_import_reading_list, tracker)
+
+    is ImportMessage.AlreadyInLibrary -> stringResource(TLMR.strings.list_import_already_in_library, count)
+
+    is ImportMessage.ReadFailed -> stringResource(TLMR.strings.list_import_read_failed, reason)
+
+    is ImportMessage.Added -> if (failed.isEmpty()) {
+        stringResource(TLMR.strings.list_import_added, count)
+    } else {
+        stringResource(
+            TLMR.strings.list_import_added_with_failures,
+            count,
+            failed.joinToString(),
+        )
+    }
 }
+
+@Composable
+private fun ListStatus.label(anime: Boolean) = stringResource(
+    when (this) {
+        ListStatus.CURRENT -> if (anime) TLMR.strings.list_import_watching else TLMR.strings.list_import_reading
+        ListStatus.PLANNING -> TLMR.strings.list_import_planning
+        ListStatus.COMPLETED -> TLMR.strings.list_import_completed
+        ListStatus.PAUSED -> TLMR.strings.list_import_paused
+        ListStatus.DROPPED -> TLMR.strings.list_import_dropped
+        ListStatus.REPEATING -> if (anime) TLMR.strings.list_import_rewatching else TLMR.strings.list_import_rereading
+    },
+)

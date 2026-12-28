@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.player.cast.direct
 
 import android.content.Context
-import com.google.android.gms.cast.framework.CastContext
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -9,6 +8,7 @@ import eu.kanade.tachiyomi.ui.player.cast.CastPlaybackSpeed
 import eu.kanade.tachiyomi.ui.player.cast.CastProxyService
 import eu.kanade.tachiyomi.ui.player.cast.CastVideoUrl
 import eu.kanade.tachiyomi.ui.player.cast.EpisodeCastSender
+import eu.kanade.tachiyomi.ui.player.cast.sharedCastContext
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.util.LocalHttpServerService
 import eu.kanade.tachiyomi.util.system.toast
@@ -319,7 +319,7 @@ class DirectCastController(
         _stoppedAtSeconds.value = null
         // The LAN servers started for this receiver are not needed any more.
         val googleActive = runCatching {
-            CastContext.getSharedInstance(appContext).sessionManager.currentCastSession?.let {
+            sharedCastContext(appContext).sessionManager.currentCastSession?.let {
                 it.isConnected || it.isConnecting
             } == true
         }.getOrDefault(false)

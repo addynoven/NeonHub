@@ -26,6 +26,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 import java.util.Locale
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -38,7 +39,8 @@ fun AnimeStatsScreenContent(
     val statListState = rememberLazyListState()
     LazyColumn(
         state = statListState,
-        contentPadding = paddingValues,
+        // The first heading would otherwise touch the tabs
+        contentPadding = paddingValues + PaddingValues(top = MaterialTheme.padding.small),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         item {

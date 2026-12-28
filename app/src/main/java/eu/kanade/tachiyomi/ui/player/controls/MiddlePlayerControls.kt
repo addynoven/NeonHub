@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import `is`.xyz.mpv.Utils
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.abs
@@ -75,7 +77,8 @@ fun MiddlePlayerControls(
         ) {
             if (gestureSeekAmount == null) {
                 ControlsButton(
-                    Icons.Filled.SkipPrevious,
+                    icon = Icons.Filled.SkipPrevious,
+                    title = stringResource(AYMR.strings.action_previous_episode),
                     onClick = onSkipPrevious,
                     iconSize = 48.dp,
                     enabled = hasPrevious,
@@ -121,7 +124,9 @@ fun MiddlePlayerControls(
                                 onClick = onPlayPauseClick,
                             )
                             .padding(MaterialTheme.padding.medium),
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (paused) AYMR.strings.action_play else MR.strings.action_pause,
+                        ),
                     )
                 }
             }
@@ -134,7 +139,8 @@ fun MiddlePlayerControls(
         ) {
             if (gestureSeekAmount == null) {
                 ControlsButton(
-                    Icons.Filled.SkipNext,
+                    icon = Icons.Filled.SkipNext,
+                    title = stringResource(TLMR.strings.a11y_player_next_episode),
                     onClick = onSkipNext,
                     iconSize = 48.dp,
                     enabled = hasNext,

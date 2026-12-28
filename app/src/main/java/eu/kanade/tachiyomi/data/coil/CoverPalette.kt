@@ -100,10 +100,13 @@ internal fun pickBestSwatch(
 
     return when {
         dominantIsColorful && dominantBrightnessJustRight -> dominant
+
         // use vibrant color even if it's only 0.75 times smaller than muted color
         vibrantIsConsiderableBigEnough -> vibrant
+
         // use muted color if it's 1.5 times bigger than vibrant color and colorful enough (above the limit)
         mutedIsBig && mutedIsNotTooBoring -> muted
+
         // return major vibrant color variant with more favor of vibrant color (size x3)
         else -> fallbacks.maxByOrNull { (swatch, isVibrant) ->
             if (isVibrant) vibPopulation * 3 else swatch.population

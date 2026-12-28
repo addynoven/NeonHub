@@ -73,9 +73,6 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.theme.playerRippleConfiguration
-import eu.kanade.tachiyomi.ui.player.subtitle.OnlineSubtitleDialog
-import eu.kanade.tachiyomi.ui.player.subtitle.getBestOnlineSubtitle
-import eu.kanade.tachiyomi.ui.player.subtitle.subtitleLanguages
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.Dialogs
 import eu.kanade.tachiyomi.ui.player.LongPressGesture
@@ -102,6 +99,9 @@ import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
 import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
+import eu.kanade.tachiyomi.ui.player.subtitle.OnlineSubtitleDialog
+import eu.kanade.tachiyomi.ui.player.subtitle.getBestOnlineSubtitle
+import eu.kanade.tachiyomi.ui.player.subtitle.subtitleLanguages
 import eu.kanade.tachiyomi.ui.player.utils.PlayerWindowLayout
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
@@ -109,6 +109,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import mihon.app.di.appGraph
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -431,6 +432,7 @@ fun PlayerControls(
                 ) {
                     ControlsButton(
                         Icons.Filled.Lock,
+                        title = stringResource(TLMR.strings.a11y_player_unlock),
                         onClick = { viewModel.unlockControls() },
                     )
                 }

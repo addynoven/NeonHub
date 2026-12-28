@@ -31,7 +31,9 @@ fun smartSearchFallbackRoute(sourceId: Long, title: String, anime: Boolean, fall
     return when {
         // The open entry's source had nothing: let the user choose another one.
         fallbackToPicker -> FindInSourceRoute(title, anime)
+
         anime -> BrowseAnimeSourceRoute(sourceId, title)
+
         else -> BrowseMangaSourceRoute(sourceId, title)
     }
 }

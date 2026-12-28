@@ -1,8 +1,10 @@
 package eu.kanade.tachiyomi.core.common
 
+import neonmanga.core.NeonSite
+
 object Constants {
-    const val URL_HELP = "https://aniyomi.org/docs/guides/troubleshooting/"
-    const val URL_HELP_UPCOMING = "https://aniyomi.org/docs/faq/updates/upcoming"
+    const val URL_HELP = NeonSite.TROUBLESHOOTING
+    const val URL_HELP_UPCOMING = NeonSite.UPCOMING
 
     const val MANGA_EXTRA = "manga"
     const val CHAPTER_EXTRA = "chapter"
@@ -18,6 +20,7 @@ object Constants {
     const val SHORTCUT_ANIME = "eu.kanade.tachiyomi.SHOW_ANIME"
     const val SHORTCUT_MANGA = "eu.kanade.tachiyomi.SHOW_MANGA"
     const val SHORTCUT_UPDATES = "eu.kanade.tachiyomi.SHOW_RECENTLY_UPDATED"
+    const val RECENTS_MEDIUM_EXTRA = "eu.kanade.tachiyomi.RECENTS_MEDIUM"
     const val ACTION_APP_UPDATE = "eu.kanade.tachiyomi.SHOW_APP_UPDATE"
     const val APP_UPDATE_VERSION_EXTRA = "app_update_version"
     const val APP_UPDATE_INFO_EXTRA = "app_update_info"

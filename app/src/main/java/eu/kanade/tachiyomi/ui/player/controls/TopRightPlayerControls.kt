@@ -40,7 +40,10 @@ import eu.kanade.tachiyomi.ui.player.cast.CustomCastThemeFactory
 import eu.kanade.tachiyomi.ui.player.cast.components.CastButton
 import eu.kanade.tachiyomi.ui.player.controls.components.AutoPlaySwitch
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun TopRightPlayerControls(
@@ -108,6 +111,7 @@ fun TopRightPlayerControls(
             if (castState == CastManager.CastState.CONNECTED) {
                 ControlsButton(
                     icon = Icons.AutoMirrored.Filled.Send,
+                    title = stringResource(TLMR.strings.a11y_player_cast_send),
                     onClick = onSendToCastClick,
                     horizontalSpacing = MaterialTheme.padding.mediumSmall,
                     enabled = !isSendingToCast,
@@ -116,12 +120,14 @@ fun TopRightPlayerControls(
         }
         ControlsButton(
             icon = Icons.Default.Subtitles,
+            title = stringResource(TLMR.strings.a11y_player_subtitles),
             onClick = onSubtitlesClick,
             onLongClick = onSubtitlesLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
         )
         ControlsButton(
             icon = Icons.Default.Audiotrack,
+            title = stringResource(TLMR.strings.a11y_player_audio),
             onClick = onAudioClick,
             onLongClick = onAudioLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,
@@ -129,6 +135,7 @@ fun TopRightPlayerControls(
         if (isEpisodeOnline == true) {
             ControlsButton(
                 icon = Icons.Default.HighQuality,
+                title = stringResource(TLMR.strings.a11y_player_quality),
                 onClick = onQualityClick,
                 onLongClick = onQualityClick,
                 horizontalSpacing = MaterialTheme.padding.mediumSmall,
@@ -136,6 +143,7 @@ fun TopRightPlayerControls(
         }
         ControlsButton(
             icon = Icons.Default.MoreVert,
+            title = stringResource(MR.strings.action_menu_overflow_description),
             onClick = onMoreClick,
             onLongClick = onMoreLongClick,
             horizontalSpacing = MaterialTheme.padding.mediumSmall,

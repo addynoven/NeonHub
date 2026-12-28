@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.controls.components.PlaybackSpeedDropdown
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -61,11 +62,13 @@ fun BottomLeftPlayerControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ControlsButton(
-            Icons.Default.LockOpen,
+            icon = Icons.Default.LockOpen,
+            title = stringResource(TLMR.strings.a11y_player_lock),
             onClick = onLockControls,
         )
         ControlsButton(
             icon = Icons.Default.ScreenRotation,
+            title = stringResource(TLMR.strings.a11y_player_rotate),
             onClick = onCycleRotation,
         )
         var speedMenuExpanded by remember { mutableStateOf(false) }

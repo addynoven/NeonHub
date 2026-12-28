@@ -13,7 +13,6 @@ import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -60,14 +59,7 @@ class NetworkHelper(
         }
 
         if (preferences.verboseLogging.get()) {
-            val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.HEADERS
-                if (preferences.redactSensitiveHeaders.get()) {
-                    redactHeader("Authorization")
-                    redactHeader("Auth")
-                }
-            }
-            builder.addNetworkInterceptor(httpLoggingInterceptor)
+            builder.addNetworkInterceptor(verboseLoggingInterceptor(preferences.redactSensitiveHeaders.get()))
         }
 
         when (preferences.dohProvider.get()) {

@@ -59,6 +59,7 @@ import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -331,7 +332,7 @@ private fun MangaMigrationListItemAction(
                 IconButton(onClick = onSkip) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Close,
-                        contentDescription = null,
+                        contentDescription = stringResource(TLMR.strings.a11y_skip_entry),
                     )
                 }
             }
@@ -340,7 +341,7 @@ private fun MangaMigrationListItemAction(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.MoreVert,
-                        contentDescription = null,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                     )
                 }
                 DropdownMenu(

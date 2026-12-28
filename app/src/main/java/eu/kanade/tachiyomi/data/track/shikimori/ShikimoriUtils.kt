@@ -113,19 +113,12 @@ private fun AnimeFragment.toTrackSearch(trackId: Long): AnimeTrackSearch {
 
 private fun MangaKindEnum?.toLocalString() = when (this) {
     MangaKindEnum.manga -> "Manga"
-
     MangaKindEnum.manhwa -> "Manhwa"
-
     MangaKindEnum.manhua -> "Manhua"
-
     MangaKindEnum.one_shot -> "Oneshot"
-
     MangaKindEnum.doujin -> "Doujin"
-
     MangaKindEnum.light_novel -> "Light novel"
-
     MangaKindEnum.novel -> "Novel"
-
     else -> ""
 }
 

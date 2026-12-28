@@ -12,6 +12,9 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.fastCountNot
 import eu.kanade.core.util.fastFilterNot
+import eu.kanade.domain.ui.ModePreferences
+import eu.kanade.domain.ui.model.ReadSubTab
+import eu.kanade.domain.ui.model.filterRead
 import eu.kanade.presentation.more.stats.StatsScreenState
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
@@ -22,10 +25,13 @@ import eu.kanade.tachiyomi.ui.stats.nonLibraryManga
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.entries.manga.repository.MangaRepository
+import tachiyomi.domain.history.manga.interactor.GetMangaHistory
 import tachiyomi.domain.history.manga.interactor.GetTotalReadDuration
 import tachiyomi.domain.items.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.library.manga.LibraryManga
@@ -51,6 +57,8 @@ class MangaStatsViewModel(
     private val mangaRepository: MangaRepository,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     // SY <--
+    private val getHistory: GetMangaHistory,
+    private val modePreferences: ModePreferences,
 ) : ViewModel() {
 
     val state: StateFlow<StatsScreenState>
@@ -69,17 +77,19 @@ class MangaStatsViewModel(
 
     init {
         viewModelScope.launchIO {
-            includesRead.collectLatest { load(it) }
+            combine(includesRead, modePreferences.readFilterFlow(), ::Pair)
+                .collectLatest { (includeRead, filter) -> load(includeRead, filter) }
         }
     }
 
-    private suspend fun load(includeRead: Boolean) {
+    private suspend fun load(includeRead: Boolean, filter: ReadSubTab) {
         state.update { StatsScreenState.Loading }
 
         // SY -->
-        val library = getLibraryManga.await()
+        val library = getLibraryManga.await().filterRead(filter) { it.manga.source }
         val libraryManga = library + if (includeRead) {
             mangaRepository.getReadMangaNotInLibrary()
+                .filterRead(filter) { it.source }
                 .map { nonLibraryManga(it, getChaptersByMangaId.await(it.id)) }
         } else {
             emptyList()
@@ -98,7 +108,7 @@ class MangaStatsViewModel(
             completedMangaCount = distinctLibraryManga.count {
                 it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
             },
-            totalReadDuration = getTotalReadDuration.await(),
+            totalReadDuration = readDuration(filter),
         )
 
         val titlesStatData = StatsData.MangaTitles(
@@ -110,7 +120,11 @@ class MangaStatsViewModel(
         val chaptersStatData = StatsData.Chapters(
             totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
             readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
-            downloadCount = downloadManager.getDownloadCount(),
+            downloadCount = if (filter == ReadSubTab.ALL) {
+                downloadManager.getDownloadCount()
+            } else {
+                distinctLibraryManga.sumOf { downloadManager.getDownloadCount(it.manga) }
+            },
         )
 
         val trackersStatData = StatsData.Trackers(
@@ -127,6 +141,16 @@ class MangaStatsViewModel(
                 trackers = trackersStatData,
             )
         }
+    }
+
+    /** The total counts every title read, in the library or not, so one kind is summed over its own history. */
+    private suspend fun readDuration(filter: ReadSubTab): Long {
+        if (filter == ReadSubTab.ALL) return getTotalReadDuration.await()
+        return getHistory.subscribeEntries("").first()
+            .filterRead(filter) { it.coverData.sourceId }
+            .map { it.mangaId }
+            .distinct()
+            .sumOf { mangaId -> getHistory.await(mangaId).sumOf { it.readDuration } }
     }
 
     private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>): Int {

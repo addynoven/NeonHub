@@ -9,6 +9,8 @@ import eu.kanade.domain.history.HistoryLayout
 import eu.kanade.domain.ui.model.AppIcon
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.domain.ui.model.RecentsChip
+import eu.kanade.domain.ui.model.RecentsSection
 import eu.kanade.domain.ui.model.StartScreen
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
@@ -33,7 +35,10 @@ class UiPreferences(
 
     val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
-    val midnightMonsterUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_midnight_monster_unlocked", false)
+    val midnightMonsterUnlocked: Preference<Boolean> = preferenceStore.getBoolean(
+        "easter_midnight_monster_unlocked",
+        false,
+    )
 
     val goldenUnlocked: Preference<Boolean> = preferenceStore.getBoolean("easter_golden_unlocked", false)
 
@@ -160,7 +165,16 @@ class UiPreferences(
         preferenceStore.getBoolean("power_filler_tags", false)
 
     val combinedRecentsTab: Preference<Boolean> =
-        preferenceStore.getBoolean("power_combined_recents_tab", false)
+        preferenceStore.getBoolean("power_combined_recents_tab", true)
+
+    /** The side of Recents opened last. */
+    val recentsLastSection: Preference<RecentsSection> =
+        preferenceStore.getEnum(Preference.appStateKey("recents_last_section"), RecentsSection.UPDATES)
+
+    val recentsChip: Preference<RecentsChip> = preferenceStore.getEnum("recents_chip", RecentsChip.ALL)
+
+    /** Recents as a grid of cover cards instead of the list. */
+    val recentsCards: Preference<Boolean> = preferenceStore.getBoolean("recents_cards", false)
 
     val browseFastScroller: Preference<Boolean> =
         preferenceStore.getBoolean("power_browse_fast_scroller", false)

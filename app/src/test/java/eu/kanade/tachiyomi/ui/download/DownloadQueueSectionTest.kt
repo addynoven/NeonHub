@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.download
 
+import eu.kanade.domain.ui.ModePreferences
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DownloadQueueSectionTest {
@@ -94,7 +96,7 @@ class DownloadQueueSectionTest {
             every { queueState } returns queue
             every { isDownloaderRunning } returns MutableStateFlow(false)
         }
-        val viewModel = MangaDownloadQueueViewModel(manager)
+        val viewModel = MangaDownloadQueueViewModel(manager, ModePreferences(InMemoryPreferenceStore()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.composeState.collect {} }
         advanceUntilIdle()
 

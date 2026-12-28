@@ -5,10 +5,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import tachiyomi.domain.items.chapter.model.NoChaptersException
-import tachiyomi.domain.items.episode.model.NoEpisodesException
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.items.chapter.model.NoChaptersException
+import tachiyomi.domain.items.episode.model.NoEpisodesException
 import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
@@ -252,7 +252,9 @@ class DeadLinkTracker {
                 is java.net.SocketTimeoutException, is java.net.NoRouteToHostException,
                 is javax.net.ssl.SSLException, is java.io.EOFException, is java.net.ProtocolException,
                 -> true
+
                 is HttpException -> t.code == 403 || t.code == 429 || t.code in 500..599
+
                 else -> {
                     val text = (t::class.java.simpleName + " " + t.message).lowercase()
                     "cloudflare" in text || "captcha" in text || "anti-bot" in text || "challenge" in text ||

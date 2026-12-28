@@ -1,9 +1,14 @@
 package eu.kanade.tachiyomi.ui.stats.manga
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.ReadFilterRow
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.stats.MangaStatsScreenContent
 import eu.kanade.presentation.more.stats.StatsScreenState
@@ -31,13 +36,16 @@ fun mangaStatsTab(): TabContent {
         titleRes = AYMR.strings.label_manga,
         content = { contentPadding, _ ->
 
-            if (state is StatsScreenState.Loading) {
-                LoadingScreen()
-            } else {
-                MangaStatsScreenContent(
-                    state = state as StatsScreenState.SuccessManga,
-                    paddingValues = contentPadding,
-                )
+            Column(Modifier.padding(top = contentPadding.calculateTopPadding())) {
+                ReadFilterRow()
+                if (state is StatsScreenState.Loading) {
+                    LoadingScreen()
+                } else {
+                    MangaStatsScreenContent(
+                        state = state as StatsScreenState.SuccessManga,
+                        paddingValues = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                    )
+                }
             }
         },
         navigateUp = navigator::pop,

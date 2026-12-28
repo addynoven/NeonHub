@@ -172,6 +172,18 @@ fun mangaUpdatesTab(
             )
         } else {
             persistentListOf(
+                // KMK -->
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_filter),
+                    icon = Icons.Outlined.FilterList,
+                    iconTint = if (state.stateFilters.isFiltering(state.activeFilterCount)) {
+                        MaterialTheme.colorScheme.active
+                    } else {
+                        LocalContentColor.current
+                    },
+                    onClick = viewModel::showFilterDialog,
+                ),
+                // KMK <--
                 AppBar.Action(
                     title = stringResource(MR.strings.action_view_upcoming),
                     icon = Icons.Outlined.CalendarMonth,

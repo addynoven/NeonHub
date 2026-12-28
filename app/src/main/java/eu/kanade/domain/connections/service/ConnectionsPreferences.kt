@@ -5,6 +5,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 
 @Inject
@@ -57,15 +58,17 @@ class ConnectionsPreferences(
 
     fun discordShowDiscordButton() = preferenceStore.getBoolean("pref_discord_show_discord_button", true)
 
-    fun discordAccounts() = preferenceStore.getString("discord_accounts", "")
+    // Holds each account's tokens
+    fun discordAccounts() = preferenceStore.getString(Preference.privateKey("discord_accounts"), "")
 
     companion object {
 
-        fun connectionsUsername(syncId: Long) = "pref_anime_connections_username_$syncId"
+        fun connectionsUsername(syncId: Long) = Preference.privateKey("pref_anime_connections_username_$syncId")
 
-        private fun connectionsPassword(syncId: Long) = "pref_anime_connections_password_$syncId"
+        private fun connectionsPassword(syncId: Long) =
+            Preference.privateKey("pref_anime_connections_password_$syncId")
 
-        private fun connectionsToken(syncId: Long) = "connection_token_$syncId"
+        private fun connectionsToken(syncId: Long) = Preference.privateKey("connection_token_$syncId")
     }
 }
 // <-- AM (CONNECTIONS)

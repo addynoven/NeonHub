@@ -82,6 +82,7 @@ import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.domain.ui.model.RecentsMedium
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
@@ -280,9 +281,7 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
+        DiscordRpcManager.setHostActivity(this)
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -301,8 +300,8 @@ class MainActivity : BaseActivity() {
         if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
+        // Loads the SDK now only for a connected account with the status turned on
+        DiscordRpcManager.initIfConnected(applicationContext)
         // <-- AM (DISCORD)
 
         setComposeContent {
@@ -741,7 +740,12 @@ class MainActivity : BaseActivity() {
                 TabEvent.AnimeLibrary(idToOpen)
             }
 
-            Constants.SHORTCUT_UPDATES -> TabEvent.Updates
+            Constants.SHORTCUT_UPDATES -> {
+                navigator.popToRoot()
+                TabEvent.Updates(
+                    RecentsMedium.entries.find { it.name == intent.getStringExtra(Constants.RECENTS_MEDIUM_EXTRA) },
+                )
+            }
 
             Constants.ACTION_APP_UPDATE -> {
                 val versionName = intent.getStringExtra(Constants.APP_UPDATE_VERSION_EXTRA) ?: return false
@@ -759,7 +763,10 @@ class MainActivity : BaseActivity() {
                 null
             }
 
-            Constants.SHORTCUT_HISTORY -> TabEvent.History
+            Constants.SHORTCUT_HISTORY -> {
+                navigator.popToRoot()
+                TabEvent.History
+            }
 
             Constants.SHORTCUT_SOURCES -> TabEvent.Browse(false)
 
@@ -901,9 +908,7 @@ class MainActivity : BaseActivity() {
         mpvConfig.copyFiles()
     }
     override fun onDestroy() {
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-        } catch (_: Exception) {}
+        DiscordRpcManager.clearHostActivity(this)
         super.onDestroy()
     }
 

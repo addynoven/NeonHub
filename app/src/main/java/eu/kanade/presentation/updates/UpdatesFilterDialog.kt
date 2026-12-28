@@ -115,7 +115,7 @@ private fun ColumnScope.FilterSheet(
 }
 
 @Composable
-private fun ColumnScope.CategoryFilterSheet(
+internal fun ColumnScope.CategoryFilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
     Text(

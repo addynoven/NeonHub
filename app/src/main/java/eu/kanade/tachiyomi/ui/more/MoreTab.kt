@@ -19,8 +19,8 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.currentNavigationStyle
+import eu.kanade.domain.ui.model.movedToMore
 import eu.kanade.presentation.more.MoreScreen
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -38,6 +38,7 @@ import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.DownloadedTitlesRoute
+import mihon.core.navigation.EhImportRoute
 import mihon.core.navigation.LibraryUpdateErrorsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.StatsRoute
@@ -51,7 +52,6 @@ fun MoreTab() {
     val context = LocalContext.current
     val viewModel = metroViewModel<MoreViewModel>()
     val downloadQueueState by viewModel.downloadQueueState.collectAsState()
-    val libraryUpdateErrors by viewModel.libraryUpdateErrors.collectAsState()
     val navStyle = currentNavigationStyle()
     val twoPane = isTabletUi()
 
@@ -66,15 +66,18 @@ fun MoreTab() {
         showNavHistory = viewModel.showNavHistory,
         // SY <--
         navStyle = navStyle,
+        showMovedTab = navStyle.movedToMore(viewModel.combinedRecents) != null,
         onClickAlt = { navigator.push(navStyle.moreTab) },
         onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
-        hasLibraryUpdateErrors = libraryUpdateErrors.isNotEmpty(),
         onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
         onClickStorage = { navigator.push(StorageRoute) },
         onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, twoPane = twoPane) },
+        // KMK -->
+        onClickBatchAdd = { navigator.push(EhImportRoute) },
+        // KMK <--
         onClickSettings = { navigator.openSettings(twoPane = twoPane) },
         onClickAbout = { navigator.openSettings(AboutRoute, twoPane = twoPane) },
     )
@@ -101,10 +104,7 @@ class MoreViewModel(
     // SY -->
     uiPreferences: UiPreferences,
     // SY <--
-    libraryUpdateErrorLog: LibraryUpdateErrorLog,
 ) : ViewModel() {
-
-    val libraryUpdateErrors = libraryUpdateErrorLog.errors
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)
@@ -113,6 +113,8 @@ class MoreViewModel(
     val showNavUpdates by uiPreferences.showNavUpdates.asState(viewModelScope)
     val showNavHistory by uiPreferences.showNavHistory.asState(viewModelScope)
     // SY <--
+
+    val combinedRecents by uiPreferences.combinedRecentsTab.asState(viewModelScope)
 
     private var _downloadQueueState: MutableStateFlow<DownloadQueueState> = MutableStateFlow(
         DownloadQueueState.Stopped,

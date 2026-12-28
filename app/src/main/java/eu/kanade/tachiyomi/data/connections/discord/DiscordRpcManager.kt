@@ -1,12 +1,14 @@
 // AM (DISCORD) -->
 package eu.kanade.tachiyomi.data.connections.discord
 
+import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import com.discord.socialsdk.AuthenticationClientCallback
+import com.discord.socialsdk.DiscordSocialSdkInit
 import com.discord.socialsdk.NativeCalls
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import org.json.JSONObject
 import java.io.OutputStreamWriter
+import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -207,6 +210,41 @@ object DiscordRpcManager {
     fun isAuthorized(): Boolean = authorizedInternal
     fun isReady(): Boolean = readyInternal
 
+    /** The activity the SDK works from, kept here so that nothing of the SDK loads before [init]. */
+    @Volatile private var hostActivity: WeakReference<Activity>? = null
+
+    fun setHostActivity(activity: Activity) {
+        hostActivity = WeakReference(activity)
+        if (initialized.get()) attachHost(activity)
+    }
+
+    fun clearHostActivity(activity: Activity) {
+        if (hostActivity?.get() !== activity) return
+        hostActivity = null
+        if (initialized.get()) attachHost(null)
+    }
+
+    // Naming this class loads the SDK's native library.
+    private fun attachHost(activity: Activity?) {
+        runCatching { DiscordSocialSdkInit.setEngineActivity(activity) }
+    }
+
+    /** At app start: loads the SDK only when the feature is on and an account is connected. */
+    fun initIfConnected(context: Context) {
+        val appContext = context.applicationContext
+        DiscordTokenStore.init(appContext)
+        val appGraph = appContext.appGraph
+        if (shouldLoadDiscord(
+                featureOn = appGraph.connectionsPreferences.enableDiscordRPC().get(),
+                storedToken = DiscordTokenStore.retrieve(),
+                storedRefreshToken = DiscordTokenStore.retrieveRefreshToken(),
+                accounts = appGraph.connectionsManager.discord.getAccounts(),
+            )
+        ) {
+            init(appContext)
+        }
+    }
+
     fun init(context: Context) {
         val appContext = context.applicationContext
         connectionsManager = appContext.appGraph.connectionsManager
@@ -216,6 +254,7 @@ object DiscordRpcManager {
 
     private fun startNative(): Boolean {
         Log.i(TAG, "init: loading native library 'animetail_discord'")
+        hostActivity?.get()?.let(::attachHost)
         try {
             System.loadLibrary("neonmanga_discord")
             Log.i(TAG, "init: native library loaded successfully")

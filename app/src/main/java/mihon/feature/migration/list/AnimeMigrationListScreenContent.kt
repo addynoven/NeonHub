@@ -59,6 +59,7 @@ import kotlinx.collections.immutable.persistentListOf
 import mihon.feature.migration.list.models.MigratingAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -319,7 +320,7 @@ private fun AnimeMigrationListItemAction(
                 IconButton(onClick = onSkip) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
+                        contentDescription = stringResource(TLMR.strings.a11y_skip_entry),
                     )
                 }
             }
@@ -328,7 +329,7 @@ private fun AnimeMigrationListItemAction(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = null,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                     )
                 }
                 DropdownMenu(

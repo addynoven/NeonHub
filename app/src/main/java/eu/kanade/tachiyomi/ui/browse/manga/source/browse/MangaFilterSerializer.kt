@@ -28,18 +28,22 @@ object MangaFilterSerializer {
                 put("type", "TEXT")
                 put("state", filter.state)
             }
+
             is Filter.CheckBox -> {
                 put("type", "CHECKBOX")
                 put("state", filter.state)
             }
+
             is Filter.TriState -> {
                 put("type", "TRISTATE")
                 put("state", filter.state)
             }
+
             is Filter.Select<*> -> {
                 put("type", "SELECT")
                 put("state", filter.state)
             }
+
             is Filter.Sort -> {
                 put("type", "SORT")
                 filter.state?.let { s ->
@@ -52,6 +56,7 @@ object MangaFilterSerializer {
                     )
                 }
             }
+
             is Filter.Group<*> -> {
                 put("type", "GROUP")
                 put(
@@ -63,6 +68,7 @@ object MangaFilterSerializer {
                     },
                 )
             }
+
             else -> put("type", "IGNORED")
         }
     }
@@ -78,9 +84,13 @@ object MangaFilterSerializer {
         val stateEl = obj["state"] ?: return
         when (filter) {
             is Filter.Text -> (stateEl as? JsonPrimitive)?.content?.let { filter.state = it }
+
             is Filter.CheckBox -> (stateEl as? JsonPrimitive)?.booleanOrNull?.let { filter.state = it }
+
             is Filter.TriState -> (stateEl as? JsonPrimitive)?.intOrNull?.let { filter.state = it }
+
             is Filter.Select<*> -> (stateEl as? JsonPrimitive)?.intOrNull?.let { filter.state = it }
+
             is Filter.Sort -> {
                 val s = stateEl.jsonObject
                 val idx = s["index"]?.jsonPrimitive?.intOrNull
@@ -89,6 +99,7 @@ object MangaFilterSerializer {
                     filter.state = Filter.Sort.Selection(idx, asc)
                 }
             }
+
             is Filter.Group<*> -> {
                 val arr = stateEl.jsonArray
                 filter.state.forEachIndexed { idx, item ->
@@ -98,6 +109,7 @@ object MangaFilterSerializer {
                     }
                 }
             }
+
             else -> Unit
         }
     }

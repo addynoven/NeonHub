@@ -10,13 +10,17 @@ import java.io.File
  */
 class NavigationRegistrationTest {
     private val graph = File("src/main/java/mihon/core/navigation/AppNavGraph.kt").readText()
-    private val registered = Regex("""entry<([\w.]+)>""").findAll(graph).map { it.groupValues[1].substringAfterLast('.') }.toSet()
+    private val registered = Regex("""entry<([\w.]+)>""").findAll(graph).map {
+        it.groupValues[1].substringAfterLast('.')
+    }.toSet()
 
     @Test
     fun `every settings screen listed in settings is registered`() {
         val dir = File("src/main/java/eu/kanade/presentation/more/settings/screen")
         val listed = listOf("SettingsMainScreen.kt", "SettingsSearchScreen.kt")
-            .flatMap { f -> Regex("""\bSettings\w+Screen\b""").findAll(File(dir, f).readText()).map { it.value }.toList() }
+            .flatMap { f ->
+                Regex("""\bSettings\w+Screen\b""").findAll(File(dir, f).readText()).map { it.value }.toList()
+            }
             .toSet()
         val screens = dir.listFiles().orEmpty()
             .filter { it.name.startsWith("Settings") && it.readText().contains("object ${it.nameWithoutExtension} :") }

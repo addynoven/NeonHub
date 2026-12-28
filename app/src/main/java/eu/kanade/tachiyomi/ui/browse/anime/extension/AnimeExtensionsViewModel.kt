@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.anime.extension
 
-import androidx.compose.runtime.getValue
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource

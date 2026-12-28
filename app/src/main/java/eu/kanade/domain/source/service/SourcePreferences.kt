@@ -96,8 +96,10 @@ class SourcePreferences(
 
     val sourceCategories = preferenceStore.getStringSet("source_categories", emptySet())
     // SY -->
+
     /** Sources that are in a category are not also listed under their language. */
     val sourcesTabCategoriesFilter = preferenceStore.getBoolean("sources_tab_categories_filter", true)
+
     // SY <--
     val animeSourcesInCategories = preferenceStore.getStringSet("anime_sources_in_categories", emptySet())
     val mangaSourcesInCategories = preferenceStore.getStringSet("manga_sources_in_categories", emptySet())
@@ -191,6 +193,7 @@ class SourcePreferences(
     // SY <--
 
     // KMK -->
+
     /** A single entry is matched in the migration list instead of opening the manual search. */
     val migrationSmartSearchSingleEntry: Preference<Boolean> = preferenceStore.getBoolean(
         "migration_smart_search_single_entry",

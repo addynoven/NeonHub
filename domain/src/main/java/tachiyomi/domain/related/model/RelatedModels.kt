@@ -12,6 +12,7 @@ enum class RelatedKind {
     SIDE_STORY,
     SPIN_OFF,
     ALTERNATIVE,
+
     /** An anime or manga made from this work (this work is the original). */
     ADAPTATION,
 

@@ -123,6 +123,7 @@ class WebDavSyncServiceTest {
         val current = stored
         when (requestMethod) {
             "MKCOL" -> reply(201)
+
             "PUT" -> {
                 sentIfMatch = requestHeaders.getFirst("If-Match")
                 if (refuseUpload) {
@@ -132,6 +133,7 @@ class WebDavSyncServiceTest {
                     reply(201)
                 }
             }
+
             else -> if (current == null) reply(404) else reply(200, current)
         }
     }

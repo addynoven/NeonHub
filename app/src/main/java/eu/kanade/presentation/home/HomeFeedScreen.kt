@@ -157,7 +157,7 @@ fun HomeFeedScreen(
                             contentDescription = stringResource(MR.strings.action_search),
                         )
                     }
-                    IconButton(onClick = { resultEventBus.sendResult(result = TabEvent.Updates) }) {
+                    IconButton(onClick = { resultEventBus.sendResult(result = TabEvent.Updates()) }) {
                         Icon(
                             imageVector = Icons.Default.Notifications,
                             contentDescription = stringResource(MR.strings.label_notifications),

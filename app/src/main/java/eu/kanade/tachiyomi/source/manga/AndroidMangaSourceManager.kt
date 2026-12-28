@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.source.EHentaiSource
 import exh.source.ExhPreferences
+import exh.source.isBlacklistedExtension
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,8 +74,13 @@ class AndroidMangaSourceManager(
                 exhPreferences.enableEHentai().changes(),
                 exhPreferences.enableExhentai().changes(),
                 lnReaderPluginStore.pluginsFlow,
-            ) { extensions, ehEnabled, exEnabled, novelPlugins ->
-                LoadedSourcesInput(extensions, ehEnabled, exEnabled, novelPlugins)
+                // KMK -->
+                exhPreferences.sourceBlacklist().changes(),
+                // KMK <--
+            ) { extensions, ehEnabled, exEnabled, novelPlugins, blacklist ->
+                val builtInOn = ehEnabled || exEnabled
+                val kept = extensions.filterNot { isBlacklistedExtension(it.pkgName, blacklist, builtInOn) }
+                LoadedSourcesInput(kept, ehEnabled, exEnabled, novelPlugins)
             }.collectLatest { (extensions, ehEnabled, exEnabled, novelPlugins) ->
                 val mutableMap = ConcurrentHashMap<Long, MangaSource>(
                     mapOf(LocalMangaSource.ID to localSource),

@@ -91,7 +91,6 @@ import eu.kanade.tachiyomi.ui.entries.anime.track.AnimeTrackInfoDialog
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.entries.manga.notes.MangaNotesScreen
 import eu.kanade.tachiyomi.ui.entries.manga.track.MangaTrackInfoDialog
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
@@ -100,9 +99,10 @@ import eu.kanade.tachiyomi.ui.live.LiveSourcesScreen
 import eu.kanade.tachiyomi.ui.more.NetworkStreamScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.recents.SplitHistoryTab
+import eu.kanade.tachiyomi.ui.recents.SplitUpdatesTab
 import eu.kanade.tachiyomi.ui.stats.StatsTab
 import eu.kanade.tachiyomi.ui.storage.StorageTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.migration.config.AnimeMigrationConfigScreen
 import mihon.feature.migration.config.MangaMigrationConfigScreen
@@ -119,10 +119,10 @@ fun EntryProviderScope<NavKey>.appEntries() {
         MangaLibraryTab()
     }
     entry<TopLevelRoute.Updates> {
-        UpdatesTab()
+        SplitUpdatesTab()
     }
     entry<TopLevelRoute.History> {
-        HistoriesTab()
+        SplitHistoryTab()
     }
     entry<TopLevelRoute.Browse> {
         BrowseTab()

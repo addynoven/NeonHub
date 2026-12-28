@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.player.cast
 
 import android.content.Context
-import com.google.android.gms.cast.framework.CastContext
 import mihon.app.di.appGraph
 
 /**
@@ -11,7 +10,7 @@ import mihon.app.di.appGraph
 fun disconnectCast(context: Context) {
     context.appGraph.directCastController.endSession()
     // Cast needs Google Play services, which some devices lack.
-    runCatching { CastContext.getSharedInstance(context.applicationContext).sessionManager }
+    runCatching { sharedCastContext(context).sessionManager }
         .getOrNull()
         ?.takeIf { it.currentCastSession != null }
         ?.endCurrentSession(true)

@@ -15,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.google.android.gms.cast.framework.CastButtonFactory
-import com.google.android.gms.cast.framework.CastContext
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.CastManager
@@ -25,7 +24,7 @@ import mihon.app.di.appGraph
 class ExpandedControlsActivity : ComponentActivity() {
     private val preferences by lazy { applicationContext.appGraph.preferenceStore }
     private val castManager by lazy { CastManager(this, preferences) }
-    private val castContext by lazy { CastContext.getSharedInstance(this) }
+    private val castContext by lazy { sharedCastContext(this, userAsked = true) }
 
     @SuppressLint("NewApi")
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -94,8 +94,12 @@ fun BatchRecommendationsScreen(anime: Boolean, ids: List<Long>) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .combinedClickable(
-                                    onClick = { navigator.push(recommendationTapRoute(media.title, media.isAnime, anime, null)) },
-                                    onLongClick = { navigator.push(recommendationLongPressRoute(media.title, media.isAnime)) },
+                                    onClick = {
+                                        navigator.push(recommendationTapRoute(media.title, media.isAnime, anime, null))
+                                    },
+                                    onLongClick = {
+                                        navigator.push(recommendationLongPressRoute(media.title, media.isAnime))
+                                    },
                                 ),
                         ) {
                             Card(shape = MaterialTheme.shapes.small) {

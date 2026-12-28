@@ -9,10 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastState
+import eu.kanade.tachiyomi.ui.player.cast.sharedCastContext
 import mihon.app.di.appGraph
 
 /** The backend a cast device is connected through. */
@@ -32,8 +32,11 @@ fun rememberConnectedCast(): ConnectedCast {
 @Composable
 private fun rememberGoogleCastConnected(context: Context): Boolean {
     // Cast needs Google Play services, which some devices lack.
-    val sessionManager = remember { runCatching { CastContext.getSharedInstance(context).sessionManager }.getOrNull() }
-        ?: return false
+    val castEnabled by remember { context.appGraph.playerPreferences.enableCast().changes() }
+        .collectAsState(context.appGraph.playerPreferences.enableCast().get())
+    val sessionManager = remember(castEnabled) {
+        runCatching { sharedCastContext(context).sessionManager }.getOrNull()
+    } ?: return false
     var connected by remember { mutableStateOf(sessionManager.currentCastSession?.isConnected == true) }
 
     DisposableEffect(sessionManager) {

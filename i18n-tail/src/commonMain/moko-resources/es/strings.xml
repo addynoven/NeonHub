@@ -472,7 +472,7 @@
   <string name="google_cast_sheet_subtitle">Elige una TV o un Chromecast en tu Wi-Fi</string>
   <string name="cast_available_devices">Dispositivos disponibles</string>
   <string name="cast_nothing_playing">Todavía no se reproduce nada</string>
-  <string name="pref_google_cast_custom_picker">Selector de dispositivos de Animetail para Google Cast</string>
+  <string name="pref_google_cast_custom_picker">Selector de dispositivos de Neon Hub para Google Cast</string>
   <string name="pref_google_cast_custom_picker_summary">Si está desactivado, se usa el diálogo de transmisión de Google</string>
   <string name="cast_tv_volume">Volumen de la TV</string>
   <string name="cast_mute">Silenciar</string>

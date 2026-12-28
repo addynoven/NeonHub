@@ -451,13 +451,21 @@ private fun MangaDetailContent(
             // another source only when that finds nothing. Anime adaptations are looked up in the anime sources.
             val anime = media.kind == RelatedKind.ADAPTATION && media.isAnime
             navigator.push(
-                recommendationTapRoute(media.title, anime, entryAnime = false, entrySourceId = successState.manga.source),
+                recommendationTapRoute(
+                    media.title,
+                    anime,
+                    entryAnime = false,
+                    entrySourceId = successState.manga.source,
+                ),
             )
         },
         onRelatedMediaLongClick = { media ->
             // Long press: choose the source yourself.
             navigator.push(
-                recommendationLongPressRoute(media.title, anime = media.kind == RelatedKind.ADAPTATION && media.isAnime),
+                recommendationLongPressRoute(
+                    media.title,
+                    anime = media.kind == RelatedKind.ADAPTATION && media.isAnime,
+                ),
             )
         },
         onRefreshRelatedClick = { viewModel.loadRelatedTitles(forceRefresh = true) },

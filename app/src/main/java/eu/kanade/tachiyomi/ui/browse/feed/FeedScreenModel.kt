@@ -56,7 +56,6 @@ import tachiyomi.domain.entries.anime.interactor.NetworkToLocalAnime
 import tachiyomi.domain.entries.anime.model.withSourceCover
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
-import tachiyomi.domain.entries.manga.model.Manga as DomainManga
 import tachiyomi.domain.source.anime.interactor.DeleteFeedSavedSearchById
 import tachiyomi.domain.source.anime.interactor.GetFeedSavedSearchGlobal
 import tachiyomi.domain.source.anime.interactor.GetSavedSearchBySourceId
@@ -71,6 +70,7 @@ import tachiyomi.source.local.entries.manga.isLocal
 import xyz.nulldev.ts.api.http.serializer.FilterSerializer
 import java.util.concurrent.Executors
 import tachiyomi.domain.entries.anime.model.Anime as DomainAnime
+import tachiyomi.domain.entries.manga.model.Manga as DomainManga
 
 /**
  * Presenter of [feedTab]
@@ -399,7 +399,13 @@ open class FeedScreenModel(
                         mutableState.update { state ->
                             state.copy(
                                 items = state.items?.map {
-                                    if (it.feed.id == result.feed.id) it.copy(mangaResults = result.mangaResults) else it
+                                    if (it.feed.id ==
+                                        result.feed.id
+                                    ) {
+                                        it.copy(mangaResults = result.mangaResults)
+                                    } else {
+                                        it
+                                    }
                                 },
                             )
                         }

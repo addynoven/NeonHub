@@ -83,10 +83,12 @@ fun RecommendsScreen(
         val list = items
         when {
             list == null -> LoadingScreen(modifier = Modifier.padding(contentPadding))
+
             list.isEmpty() -> EmptyScreen(
                 message = stringResource(TLMR.strings.recommendations_empty),
                 modifier = Modifier.padding(contentPadding),
             )
+
             else -> {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 110.dp),

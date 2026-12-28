@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.player.cast
 import android.content.Context
 import androidx.annotation.MainThread
 import com.google.android.gms.cast.MediaStatus
-import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
@@ -44,6 +43,7 @@ object CastProgressSync {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
+    private var followsGoogleCast = false
     private var trackedSession: CastSession? = null
     private var trackedClient: RemoteMediaClient? = null
     private var progressListener: RemoteMediaClient.ProgressListener? = null
@@ -95,7 +95,7 @@ object CastProgressSync {
                 ?.takeIf { it.episodeId == episodeId && direct.isPlayingOrPaused }
                 ?.progressMs
         }
-        val client = runCatching { CastContext.getSharedInstance(context).sessionManager.currentCastSession }
+        val client = runCatching { sharedCastContext(context).sessionManager.currentCastSession }
             .getOrNull()?.takeIf { it.isConnected }?.remoteMediaClient ?: return null
         return client.episodePosition()?.takeIf { it.episodeId == episodeId && client.isPlayingOrPaused }?.progressMs
     }
@@ -124,13 +124,17 @@ object CastProgressSync {
     /** Starts following cast sessions; later calls do nothing. */
     @Synchronized
     fun start(context: Context) {
-        if (started) return
-        started = true
         val appContext = context.applicationContext
-        followDirectSession(appContext)
+        if (!started) {
+            started = true
+            followDirectSession(appContext)
+        }
+        // Retried on later calls: casting may have been off, so the Cast SDK wasn't there yet.
+        if (followsGoogleCast) return
         // Google Cast needs Google Play services, which some devices lack.
-        val sessionManager = runCatching { CastContext.getSharedInstance(appContext).sessionManager }.getOrNull()
+        val sessionManager = runCatching { sharedCastContext(appContext).sessionManager }.getOrNull()
             ?: return
+        followsGoogleCast = true
         sessionManager.addSessionManagerListener(SessionListener(appContext), CastSession::class.java)
         sessionManager.currentCastSession?.let { track(appContext, it) }
     }
@@ -314,7 +318,7 @@ object CastProgressSync {
     private fun onGoogleSessionEnded(context: Context, session: CastSession) {
         persistLastSeen(context)
         val activeOtherGoogleSession = runCatching {
-            CastContext.getSharedInstance(context).sessionManager.currentCastSession
+            sharedCastContext(context).sessionManager.currentCastSession
         }.getOrNull()?.let { it !== session && (it.isConnected || it.isConnecting) } == true
         if (trackedSession === session || (trackedSession == null && !activeOtherGoogleSession)) {
             progressListener?.let { trackedClient?.removeProgressListener(it) }

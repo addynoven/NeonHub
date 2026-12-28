@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.advanced
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -66,7 +66,10 @@ fun ExtensionHealthScreen() {
         val q = state.query.trim().lowercase()
         state.results
             .filter { state.filter == null || HealthClassifier.groupOf(it.health) == state.filter }
-            .filter { q.isEmpty() || it.name.lowercase().contains(q) || it.pkg.lowercase().contains(q) || it.lang.lowercase() == q }
+            .filter {
+                q.isEmpty() || it.name.lowercase().contains(q) || it.pkg.lowercase().contains(q) ||
+                    it.lang.lowercase() == q
+            }
             .groupBy { HealthClassifier.groupOf(it.health) }
     }
     val counts = remember(state.results) { ExtensionHealthReport.counts(state.results) }
@@ -114,7 +117,10 @@ fun ExtensionHealthScreen() {
                     )
                 }
                 item {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 enabled = !state.running,
@@ -249,7 +255,9 @@ private fun Controls(state: ExtensionHealthUiState, vm: ExtensionHealthViewModel
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(TLMR.strings.ext_health_concurrency), modifier = Modifier.weight(1f))
-            TextButton(enabled = !state.running && state.concurrency > 0, onClick = { vm.setConcurrency(state.concurrency - 1) }) { Text("−") }
+            TextButton(enabled = !state.running && state.concurrency > 0, onClick = {
+                vm.setConcurrency(state.concurrency - 1)
+            }) { Text("−") }
             Text(
                 if (state.concurrency == 0) {
                     stringResource(TLMR.strings.ext_health_concurrency_auto, state.autoConcurrency)
@@ -274,7 +282,9 @@ private fun Controls(state: ExtensionHealthUiState, vm: ExtensionHealthViewModel
                 progress = { if (p.total == 0) 0f else p.finished.toFloat() / p.total },
                 modifier = Modifier.fillMaxWidth(),
             )
-            p.current?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            p.current?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             OutlinedButton(onClick = vm::cancel) { Text(stringResource(TLMR.strings.ext_health_cancel)) }
         } else {
             if (state.progress.interrupted) {
@@ -287,7 +297,13 @@ private fun Controls(state: ExtensionHealthUiState, vm: ExtensionHealthViewModel
                     Button(enabled = !nothing, onClick = { vm.start(retestAll = false) }) {
                         Text(
                             stringResource(
-                                if (state.savedCount > 0) TLMR.strings.ext_health_resume else TLMR.strings.ext_health_start,
+                                if (state.savedCount >
+                                    0
+                                ) {
+                                    TLMR.strings.ext_health_resume
+                                } else {
+                                    TLMR.strings.ext_health_start
+                                },
                             ) + " (${state.pendingCount})",
                         )
                     }
@@ -333,16 +349,29 @@ private fun ResultRow(r: ExtensionResult, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(r.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                r.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             Text(seconds(r.totalMs), style = MaterialTheme.typography.labelSmall)
         }
         Text(
-            "${r.lang.uppercase()} · ${r.version}" + (r.failingStage?.let { " · ${stringResource(TLMR.strings.ext_health_stage, it)}" }.orEmpty()),
+            "${r.lang.uppercase()} · ${r.version}" +
+                (r.failingStage?.let { " · ${stringResource(TLMR.strings.ext_health_stage, it)}" }.orEmpty()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ExtensionHealthReport.sanitizeError(r.error, 120)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = groupColor(HealthClassifier.groupOf(r.health)), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = groupColor(HealthClassifier.groupOf(r.health)),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -359,23 +388,34 @@ private fun DetailDialog(result: ExtensionResult, retesting: Boolean, onRetest: 
                 DetailLine(stringResource(TLMR.strings.ext_health_detail_package), result.pkg)
                 DetailLine(stringResource(TLMR.strings.ext_health_detail_version), "${result.version} · ${result.lang}")
                 DetailLine(stringResource(TLMR.strings.ext_health_detail_time), seconds(result.totalMs))
-                result.failingStage?.let { Text(stringResource(TLMR.strings.ext_health_stage, it), style = MaterialTheme.typography.bodyMedium) }
+                result.failingStage?.let {
+                    Text(stringResource(TLMR.strings.ext_health_stage, it), style = MaterialTheme.typography.bodyMedium)
+                }
                 ExtensionHealthReport.sanitizeError(result.error, 400)?.let {
                     DetailLine(stringResource(TLMR.strings.ext_health_detail_error), it)
                 }
                 if (result.sources.isNotEmpty()) {
-                    Text(stringResource(TLMR.strings.ext_health_detail_sources), style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(TLMR.strings.ext_health_detail_sources),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                     result.sources.forEach { s ->
                         Text(
                             "${s.source} (${s.lang}): ${s.health.name.lowercase()}" +
-                                s.stages.joinToString(prefix = " [", postfix = "]") { st -> "${st.stage} ${if (st.ok) "ok" else "fail"} ${seconds(st.ms)}" },
+                                s.stages.joinToString(prefix = " [", postfix = "]") { st ->
+                                    "${st.stage} ${if (st.ok) "ok" else "fail"} ${seconds(st.ms)}"
+                                },
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(enabled = !retesting, onClick = onRetest) { Text(stringResource(TLMR.strings.ext_health_retest)) } },
+        confirmButton = {
+            TextButton(enabled = !retesting, onClick = onRetest) {
+                Text(stringResource(TLMR.strings.ext_health_retest))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_ok)) } },
     )
 }
@@ -389,7 +429,12 @@ private fun DetailLine(label: String, value: String) {
 }
 
 @Composable
-private fun PickDialog(installed: List<HealthTarget>, picked: Set<String>, onConfirm: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+private fun PickDialog(
+    installed: List<HealthTarget>,
+    picked: Set<String>,
+    onConfirm: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var selection by remember { mutableStateOf(picked) }
     var query by remember { mutableStateOf("") }
     val shown = remember(installed, query) {
@@ -415,14 +460,20 @@ private fun PickDialog(installed: List<HealthTarget>, picked: Set<String>, onCon
                             },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(checked = t.pkg in selection, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
+                            Checkbox(
+                                checked = t.pkg in selection,
+                                onCheckedChange = null,
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
                             Text("${t.name} · ${t.lang.uppercase()}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(selection) }) { Text(stringResource(MR.strings.action_ok)) } },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selection) }) { Text(stringResource(MR.strings.action_ok)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) } },
     )
 }

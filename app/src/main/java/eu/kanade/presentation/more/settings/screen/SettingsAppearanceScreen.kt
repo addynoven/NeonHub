@@ -230,7 +230,9 @@ data object SettingsAppearanceScreen : SearchableSettings {
             AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
             AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
             AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
-            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf { midnightMonsterUnlocked },
+            (AppIcon.MIDNIGHT_MONSTER to stringResource(TLMR.strings.theme_midnight_monster)).takeIf {
+                midnightMonsterUnlocked
+            },
             (AppIcon.GOLDEN to stringResource(TLMR.strings.app_icon_golden)).takeIf { goldenUnlocked },
         ).toMap()
         // KMK <--
@@ -279,9 +281,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.navStyle,
-                    entries = NavStyle.entries
-                        .associateWith { stringResource(it.titleRes) }
-                        .toMap(),
+                    entries = navStyleEntries(uiPreferences),
                     title = stringResource(MR.strings.pref_navigation_style),
                     onValueChanged = { true },
                 ),
@@ -402,11 +402,31 @@ data object SettingsAppearanceScreen : SearchableSettings {
         )
     }
 
+    /**
+     * Combined, "No updates" and "No history" both leave the Recents tab in the bar, so only the one in use is offered,
+     * under a name that says so.
+     */
+    @Composable
+    private fun navStyleEntries(uiPreferences: UiPreferences): Map<NavStyle, String> {
+        val combined by uiPreferences.combinedRecentsTab.collectAsState()
+        val selected by uiPreferences.navStyle.collectAsState()
+        val twins = listOf(NavStyle.MOVE_HISTORY_TO_MORE, NavStyle.MOVE_UPDATES_TO_MORE)
+        val kept = selected.takeIf { it in twins } ?: twins.first()
+        return NavStyle.entries
+            .filterNot { combined && it in twins && it != kept }
+            .associateWith {
+                stringResource(if (combined && it == kept) TLMR.strings.pref_bottom_nav_nothing_moved else it.titleRes)
+            }
+    }
+
     @Composable
     fun getNavbarGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
-        return Preference.PreferenceGroup(
-            stringResource(TLMR.strings.pref_category_navbar),
-            preferenceItems = listOf(
+        val combined by uiPreferences.combinedRecentsTab.collectAsState()
+        // Combined, the one Recents tab is always in the bar
+        val splitTabSwitches = if (combined) {
+            emptyList()
+        } else {
+            listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showNavUpdates,
                     title = stringResource(TLMR.strings.pref_hide_updates_button),
@@ -415,10 +435,19 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.showNavHistory,
                     title = stringResource(TLMR.strings.pref_hide_history_button),
                 ),
+            )
+        }
+        return Preference.PreferenceGroup(
+            stringResource(TLMR.strings.pref_category_navbar),
+            preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.bottomBarLabels,
-                    title = stringResource(TLMR.strings.pref_show_bottom_bar_labels),
+                    preference = uiPreferences.combinedRecentsTab,
+                    title = stringResource(TLMR.strings.pref_combine_updates_history),
+                    subtitle = stringResource(TLMR.strings.pref_combine_updates_history_summary),
                 ),
+            ) + splitTabSwitches + Preference.PreferenceItem.SwitchPreference(
+                preference = uiPreferences.bottomBarLabels,
+                title = stringResource(TLMR.strings.pref_show_bottom_bar_labels),
             ),
         )
     }

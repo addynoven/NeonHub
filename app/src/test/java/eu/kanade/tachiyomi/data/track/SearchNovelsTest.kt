@@ -70,7 +70,10 @@ class SearchNovelsTest {
     fun `MyAnimeList shows novels for a novel and manga for a manga`() = runTest {
         fun item(id: Int, type: String) =
             """{"node":{"id":$id,"title":"$type","num_chapters":1,"main_picture":null,"status":"finished","media_type":"$type","start_date":null}}"""
-        val answer = """{"data":[${item(1, "manga")},${item(2, "light_novel")},${item(3, "novel")}],"paging":{"next":null}}"""
+        val answer = """{"data":[${item(
+            1,
+            "manga",
+        )},${item(2, "light_novel")},${item(3, "novel")}],"paging":{"next":null}}"""
         val api = MyAnimeListApi(1, client(answer), mockk(), json)
 
         api.search("title", novels = true).map { it.remote_id } shouldBe listOf(2L, 3L)

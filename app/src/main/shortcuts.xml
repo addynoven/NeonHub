@@ -38,7 +38,7 @@
         android:enabled="true"
         android:icon="@drawable/sc_history_48dp"
         android:shortcutDisabledMessage="@string/app_not_available"
-        android:shortcutId="show_recently_updated"
+        android:shortcutId="show_recently_read"
         android:shortcutLongLabel="@string/label_recent_manga"
         android:shortcutShortLabel="@string/label_recent_manga">
         <intent

@@ -118,7 +118,7 @@ fun MangaTrackerSearch(
                         IconButton(onClick = onDismissRequest) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = null,
+                                contentDescription = stringResource(MR.strings.action_bar_up_description),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -158,7 +158,7 @@ fun MangaTrackerSearch(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(MR.strings.action_reset),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }

@@ -76,6 +76,7 @@ import mihon.core.navigation.SyncTriggerOptionsRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Storage
+import neonmanga.core.NeonSite
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -97,7 +98,7 @@ import tachiyomi.presentation.core.util.collectAsState
 data object SettingsDataScreen : SearchableSettings {
 
     val restorePreferenceKeyString = MR.strings.label_backup
-    const val HELP_URL = "https://aniyomi.org/docs/faq/storage"
+    const val HELP_URL = NeonSite.STORAGE
 
     @ReadOnlyComposable
     @Composable
@@ -379,6 +380,9 @@ data object SettingsDataScreen : SearchableSettings {
                         }
                     },
                 ),
+                // KMK -->
+                exh.gallery.ehPreviewCachePreference(),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoClearItemCache,
                     title = stringResource(AYMR.strings.pref_auto_clear_chapter_cache),

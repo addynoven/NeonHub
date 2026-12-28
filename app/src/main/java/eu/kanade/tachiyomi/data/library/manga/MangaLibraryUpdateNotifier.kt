@@ -15,6 +15,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.ui.model.RecentsMedium
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
@@ -33,6 +34,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import neonmanga.core.NeonSite
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.entries.manga.model.Manga
@@ -411,10 +413,12 @@ class MangaLibraryUpdateNotifier(
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             action = Constants.SHORTCUT_UPDATES
+            putExtra(Constants.RECENTS_MEDIUM_EXTRA, RecentsMedium.READ.name)
         }
         return PendingIntent.getActivity(
             context,
-            0,
+            // Its own code, or this and the anime notification would share one extra
+            1,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -423,7 +427,7 @@ class MangaLibraryUpdateNotifier(
     companion object {
         // TODO: Change when implemented on Aniyomi website
         const val HELP_WARNING_URL =
-            "https://aniyomi.org/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
+            NeonSite.BULK_UPDATE_WARNING
     }
 }
 

@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.ui.player.cast
 
 import android.content.Context
 import androidx.mediarouter.app.MediaRouteChooserDialog
-import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
@@ -21,7 +20,7 @@ val staleCastSessions = StaleCastSessions<CastSession>()
 fun castWhenConnected(context: Context, onConnected: (CastSession) -> Unit) {
     CastProgressSync.start(context)
     // Cast needs Google Play services, which some devices lack.
-    val castContext = runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return
+    val castContext = runCatching { sharedCastContext(context, userAsked = true) }.getOrNull() ?: return
     val sessionManager = castContext.sessionManager
     sessionManager.currentCastSession?.takeIf { it.isConnected }?.let {
         onConnected(it)
@@ -54,7 +53,7 @@ fun SessionManager.endStaleSession() {
 
 /** Whether a Google Cast device can be picked here: Play services work and a cast route selector exists. */
 fun canPickCastDevice(context: Context): Boolean =
-    runCatching { CastContext.getSharedInstance(context).mergedSelector }.getOrNull() != null
+    runCatching { sharedCastContext(context, userAsked = true).mergedSelector }.getOrNull() != null
 
 private class SessionStartListener(
     private val sessionManager: SessionManager,

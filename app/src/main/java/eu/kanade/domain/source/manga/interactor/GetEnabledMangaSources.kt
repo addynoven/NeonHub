@@ -3,10 +3,10 @@ package eu.kanade.domain.source.manga.interactor
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
+import exh.source.EHentaiSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import exh.source.EHentaiSource
 import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Pins
 import tachiyomi.domain.source.manga.model.Source

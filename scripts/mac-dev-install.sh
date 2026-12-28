@@ -57,7 +57,7 @@ TEST_FAILED=0; TEST_SUMMARY=""
 # copy_test_reports: pull every module's test reports/results back, set TEST_SUMMARY and TEST_FAILED.
 copy_test_reports() {
   rsync -a --prune-empty-dirs --include='*/' --include='*/build/reports/tests/***' --include='*/build/test-results/***' --exclude='*' \
-    "$MAC:$TREE/" "$REPO/" >>"$LOG" 2>&1 || true
+    "$MAC:$STAGE/" "$REPO/" >>"$LOG" 2>&1 || true
   local t=0 f=0 k=0 xml n
   while IFS= read -r xml; do
     n="$(grep -o -m1 'tests="[0-9]*"' "$xml" | head -1 | tr -dc 0-9)"; t=$((t + ${n:-0}))
@@ -72,7 +72,7 @@ copy_test_reports() {
 ssh -o BatchMode=yes -o ConnectTimeout=8 "$MAC" true 2>/dev/null || fail MAC_UNREACHABLE "cannot ssh to $MAC (check tailscale and that the Mac is awake)"
 
 if [ "$NO_BUILD" -eq 0 ]; then
-  [ "$BUILD_ONLY" -eq 1 ] && [ "$IS_TEST" -eq 1 ] && { ssh -o BatchMode=yes "$MAC" "rm -rf ~/$TREE/*/build/reports/tests ~/$TREE/*/build/test-results" 2>/dev/null; find "$REPO" -path '*/build/test-results' -prune -exec rm -rf {} + 2>/dev/null; }
+  [ "$BUILD_ONLY" -eq 1 ] && [ "$IS_TEST" -eq 1 ] && { find "$REPO" -path '*/build/test-results' -prune -exec rm -rf {} + 2>/dev/null; }
   say "syncing $NAME to $MAC:$STAGE"
   ssh -o BatchMode=yes "$MAC" "mkdir -p ~/$STAGE" || fail MAC_UNREACHABLE "could not create the staging dir on the Mac"
   rsync -a --delete --exclude .git --exclude build --exclude .gradle --exclude .kotlin \

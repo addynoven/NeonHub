@@ -34,12 +34,14 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,11 +60,16 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.domain.ui.model.RecentsMedium
+import eu.kanade.domain.ui.model.RecentsRequest
+import eu.kanade.domain.ui.model.RecentsSection
+import eu.kanade.domain.ui.model.StartScreen
+import eu.kanade.domain.ui.model.barTabs
+import eu.kanade.domain.ui.model.movedToMore
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
@@ -73,11 +80,14 @@ import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
+import eu.kanade.tachiyomi.ui.recents.SplitHistoryTab
+import eu.kanade.tachiyomi.ui.recents.SplitUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.RecentsTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import eu.kanade.tachiyomi.ui.updates.recentsRequests
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
@@ -178,7 +188,8 @@ sealed interface TopLevelRoute : NavKey {
         override fun isEnabled(): Boolean {
             val context = LocalContext.current
             val showNavUpdates by remember { context.appGraph.uiPreferences.showNavUpdates }.collectAsState()
-            return showNavUpdates
+            val combinedRecents by remember { context.appGraph.uiPreferences.combinedRecentsTab }.collectAsState()
+            return showNavUpdates || combinedRecents
         }
 
         @Composable
@@ -188,7 +199,11 @@ sealed interface TopLevelRoute : NavKey {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
             return TabOptions(
                 title = stringResource(
-                    if (combinedRecents) tachiyomi.i18n.tail.TLMR.strings.label_recents else MR.strings.label_recent_updates,
+                    if (combinedRecents) {
+                        tachiyomi.i18n.tail.TLMR.strings.label_recents
+                    } else {
+                        MR.strings.label_recent_updates
+                    },
                 ),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
@@ -253,35 +268,46 @@ fun HomeScreen() {
 
     val activity = context as? ComponentActivity
     val preferences = appGraph.preferenceStore
-    val castManager = remember { CastManager(activity!!, preferences) }
+    val castEnabled by appGraph.playerPreferences.enableCast().collectAsState()
+    val castManager = remember(castEnabled) { CastManager(activity!!, preferences) }
 
-    LaunchedEffect(Unit) {
-        // The direct backend only scans while the cast sheet is open.
-        if (castManager.backend == CastBackend.GOOGLE_CAST) castManager.startDeviceDiscovery()
+    DisposableEffect(castManager) {
+        if (castEnabled) {
+            CastProgressSync.start(activity!!)
+            // The direct backend only scans while the cast sheet is open.
+            if (castManager.backend == CastBackend.GOOGLE_CAST) castManager.startDeviceDiscovery()
+        }
         castManager.reconnect()
+        onDispose { castManager.stopDeviceDiscovery() }
     }
 
+    val combinedRecents by uiPreferences.combinedRecentsTab.collectAsState()
+    val movedToMore = navStyle.movedToMore(combinedRecents)
     val showHomeTab by uiPreferences.showHomeTab.collectAsState()
     val startScreenPref by uiPreferences.startScreen.collectAsState()
 
     // Only the first value matters (the start tab is read once), later changes must not move the user
     val startVisibility = remember { appGraph.modePreferences.visibility() }
-    val effectiveStartTab = remember(showHomeTab, startScreenPref, navStyle) {
+    val effectiveStartTab = remember(showHomeTab, startScreenPref, navStyle, combinedRecents) {
         // The library tab of a content type the user hid can't be the start tab
         fun usable(tab: TopLevelRoute): TopLevelRoute = when {
             tab == TopLevelRoute.AnimeLibrary && !startVisibility.showWatchLibraryTab ->
                 if (startVisibility.showReadLibraryTab) TopLevelRoute.MangaLibrary else TopLevelRoute.Browse
+
             tab == TopLevelRoute.MangaLibrary && !startVisibility.showReadLibraryTab ->
                 if (startVisibility.showWatchLibraryTab) TopLevelRoute.AnimeLibrary else TopLevelRoute.Browse
+
             else -> tab
         }
+        // Combined, History is a page of the Updates tab
         val configuredTab = startScreenPref.tab
+            .let { if (combinedRecents && it == TopLevelRoute.History) TopLevelRoute.Updates else it }
         val resolved = if (configuredTab == TopLevelRoute.Home && !showHomeTab) {
             usable(TopLevelRoute.AnimeLibrary)
         } else {
             usable(configuredTab)
         }
-        if (resolved == navStyle.moreTab) {
+        if (resolved == movedToMore) {
             if (showHomeTab) TopLevelRoute.Home else usable(TopLevelRoute.AnimeLibrary)
         } else {
             resolved
@@ -291,11 +317,28 @@ fun HomeScreen() {
     val tabNavigator = rememberNavigator(effectiveStartTab)
     var bottomNavVisible by remember { mutableStateOf(true) }
 
+    var startPageRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (startPageRequested) return@LaunchedEffect
+        startPageRequested = true
+        val section = when (startScreenPref) {
+            StartScreen.UPDATES -> RecentsSection.UPDATES
+            StartScreen.HISTORY -> RecentsSection.HISTORY
+            else -> return@LaunchedEffect
+        }
+        recentsRequests.trySend(RecentsRequest(section))
+    }
+    LaunchedEffect(combinedRecents, tabNavigator.current) {
+        if (combinedRecents && tabNavigator.current == TopLevelRoute.History) {
+            tabNavigator.replaceAll(TopLevelRoute.Updates)
+        }
+    }
+
     ResultEffect<ShowBottomNavEvent> {
         bottomNavVisible = it.visible
     }
 
-    val barTabs = navStyle.tabs.fastFilter { it.isEnabled() }
+    val barTabs = navStyle.barTabs(combinedRecents).fastFilter { it.isEnabled() }
 
     val tabletUi = isTabletUi()
     Row(modifier = Modifier.fillMaxSize()) {
@@ -331,7 +374,7 @@ fun HomeScreen() {
                         }
 
                         AnimatedVisibility(
-                            visible = bottomNavVisible && tabNavigator.current != navStyle.moreTab,
+                            visible = bottomNavVisible && tabNavigator.current != movedToMore,
                             enter = expandVertically(),
                             exit = shrinkVertically(),
                         ) {
@@ -376,16 +419,14 @@ fun HomeScreen() {
                             MangaLibraryTab()
                         }
                         entry<TopLevelRoute.Updates> {
-                            val context = LocalContext.current
-                            val combinedRecents by remember { context.appGraph.uiPreferences.combinedRecentsTab }.collectAsState()
                             if (combinedRecents) {
                                 RecentsTab()
                             } else {
-                                UpdatesTab()
+                                SplitUpdatesTab()
                             }
                         }
                         entry<TopLevelRoute.History> {
-                            HistoriesTab()
+                            SplitHistoryTab()
                         }
                         entry<TopLevelRoute.Browse> {
                             BrowseTab()
@@ -418,9 +459,17 @@ fun HomeScreen() {
                 TopLevelRoute.MangaLibrary
             }
 
-            TabEvent.Updates -> TopLevelRoute.Updates
+            is TabEvent.Updates -> {
+                recentsRequests.trySend(RecentsRequest(RecentsSection.UPDATES, it.medium))
+                TopLevelRoute.Updates
+            }
 
-            TabEvent.History -> TopLevelRoute.History
+            TabEvent.History -> if (combinedRecents) {
+                recentsRequests.trySend(RecentsRequest(RecentsSection.HISTORY))
+                TopLevelRoute.Updates
+            } else {
+                TopLevelRoute.History
+            }
 
             is TabEvent.Browse -> {
                 if (it.toExtensions) resultEventBus.sendResult(BrowseShowExtensionsEvent(isAnime = it.anime))
@@ -614,7 +663,7 @@ sealed interface TabEvent {
     data object Home : TabEvent
     data class AnimeLibrary(val animeIdToOpen: Long? = null, val query: String? = null) : TabEvent
     data class MangaLibrary(val mangaIdToOpen: Long? = null, val query: String? = null) : TabEvent
-    data object Updates : TabEvent
+    data class Updates(val medium: RecentsMedium? = null) : TabEvent
     data object History : TabEvent
     data class Browse(val toExtensions: Boolean = false, val anime: Boolean = false) : TabEvent
     data class More(val toDownloads: Boolean) : TabEvent

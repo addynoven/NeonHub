@@ -24,7 +24,6 @@ import android.util.AttributeSet
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.SurfaceHolder
-import neonmanga.feature.mpvfiles.MpvConfig
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
@@ -42,6 +41,7 @@ import `is`.xyz.mpv.MPV
 import logcat.LogPriority
 import logcat.logcat
 import mihon.app.di.appGraph
+import neonmanga.feature.mpvfiles.MpvConfig
 
 class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(context, attributes) {
 
