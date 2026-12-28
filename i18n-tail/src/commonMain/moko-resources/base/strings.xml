@@ -1486,4 +1486,14 @@
     <string name="eh_gallery_info">Gallery info and previews</string>
     <string name="eh_more_previews">Load more previews</string>
     <string name="incognito_more_summary">Pauses reading and watching history</string>
+    <string name="a11y_player_cast_send">Send to cast device</string>
+    <string name="a11y_player_subtitles">Subtitles</string>
+    <string name="a11y_player_audio">Audio track</string>
+    <string name="a11y_player_quality">Video quality</string>
+    <string name="a11y_player_lock">Lock controls</string>
+    <string name="a11y_player_unlock">Unlock controls</string>
+    <string name="a11y_player_rotate">Rotate screen</string>
+    <string name="a11y_player_pip">Picture in picture</string>
+    <string name="a11y_player_aspect">Aspect ratio</string>
+    <string name="a11y_player_next_episode">Next episode</string>
 </resources>
