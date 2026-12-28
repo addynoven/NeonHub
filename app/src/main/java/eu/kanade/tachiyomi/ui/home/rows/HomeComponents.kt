@@ -34,6 +34,7 @@ import eu.kanade.presentation.library.components.EntryCompactGridItem
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
 import tachiyomi.domain.home.BecauseLabel
+import tachiyomi.domain.home.DisplayTitle
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -53,7 +54,7 @@ fun HomeCover(card: HomeCard, onClick: () -> Unit, modifier: Modifier = Modifier
     Box(modifier = modifier) {
         EntryCompactGridItem(
             coverData = card.cover,
-            title = card.title,
+            title = DisplayTitle.of(card.title),
             coverBadgeStart = {
                 card.label?.let { Badge(text = stringResource(it.title)) }
             },
@@ -83,7 +84,7 @@ fun homeRowTitle(row: HomeRow): Pair<String, String?> = when (row.spec.type) {
         } else {
             TLMR.strings.home_because_you_read
         }
-        stringResource(title, row.becauseTitle) to null
+        stringResource(title, DisplayTitle.of(row.becauseTitle)) to null
     }
 
     HomeRowType.POPULAR -> stringResource(MR.strings.popular) to row.sourceName
@@ -144,7 +145,8 @@ fun HomeContinueBanner(banner: HomeBanner, onClick: () -> Unit) {
         banner.page != null -> stringResource(TLMR.strings.home_page, banner.page.toString())
         else -> null
     }
-    val resume = stringResource(TLMR.strings.home_resume, banner.title)
+    val title = DisplayTitle.of(banner.title)
+    val resume = stringResource(TLMR.strings.home_resume, title)
     Card(
         onClick = onClick,
         modifier = Modifier
@@ -159,7 +161,7 @@ fun HomeContinueBanner(banner: HomeBanner, onClick: () -> Unit) {
             ItemCover.Book(data = banner.cover, modifier = Modifier.width(56.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = banner.title,
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

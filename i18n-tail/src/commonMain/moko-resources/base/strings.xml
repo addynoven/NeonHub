@@ -1619,6 +1619,7 @@
     <!-- Home rows -->
     <string name="home_because_you_read">Because you read %1$s</string>
     <string name="home_because_you_watched">Because you watched %1$s</string>
+    <string name="home_because_you_read_or_watched">Because you read or watched</string>
     <string name="home_more_by">More by %1$s</string>
     <string name="home_continue">Continue</string>
     <string name="home_continue_summary">Reading and watching</string>

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -181,7 +182,12 @@ private fun SectionHeader(text: String) {
 @Composable
 private fun RowText(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (subtitle.isNotEmpty()) {
             Text(
                 text = subtitle,
@@ -197,7 +203,7 @@ private fun editRowText(row: HomeEditRow): Pair<String, String> = when (row.spec
     HomeRowType.CONTINUE -> stringResource(TLMR.strings.home_continue) to
         stringResource(TLMR.strings.home_continue_summary)
 
-    HomeRowType.BECAUSE -> stringResource(TLMR.strings.home_because_you_read, "…") to
+    HomeRowType.BECAUSE -> stringResource(TLMR.strings.home_because_you_read_or_watched) to
         stringResource(TLMR.strings.home_because_summary)
 
     HomeRowType.POPULAR -> stringResource(MR.strings.popular) to row.sourceName
