@@ -69,6 +69,27 @@ Package `com.neonhub.app`. Architecture and build commands are in `CLAUDE.md`.
     History: on 2026-12-10 two workers built at once and spawned four 4 GB Gradle daemons, and
     on 2026-12-12 a build hit 101C.
 
+14. **Every new or changed screen gets a screen test** (`app/src/test/java/neonhub/screentest/`). They run on the JVM
+    with the other unit tests, no phone or emulator. On a Mac a test run compares each screen with the stored pictures
+    in `app/src/test/screenshots/`; on other systems text renders differently, so only the behaviour is checked.
+    Run them:
+
+    ```bash
+    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*'"
+    ```
+
+    Record the pictures again after a change you meant (look at them before committing):
+
+    ```bash
+    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*' -Proborazzi.test.record=true"
+    ```
+
+    A changed picture fails the test; `app/build/outputs/roborazzi/<screen>_compare.png` shows the stored one, the
+    difference and the new one side by side. Pictures hold only invented titles and the plain generated covers of
+    `FakeCovers`: nothing from anyone's library, no real cover. Record them on the Mac only.
+    Not covered by these tests, check on a phone: the video picture, WebView, real extensions, edge-to-edge and
+    picture-in-picture.
+
 ## 4. Weekly sync, in one paragraph
 
 `.github/workflows/sync-upstream.yml` runs Sundays 00:00 UTC (or manually: Actions →

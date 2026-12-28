@@ -6,6 +6,7 @@ import mihon.gradle.getLatestCommitCount
 import mihon.gradle.getLatestCommitSha
 import mihon.gradle.getLatestCommitTime
 import mihon.gradle.tasks.ReplaceShortcutsPlaceholderTask
+import org.gradle.api.tasks.PathSensitivity
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -193,6 +194,10 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                // A changed picture alone must run the tests again, not reuse the last result
+                it.inputs.files(layout.projectDirectory.dir("src/test/screenshots").asFileTree)
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+                    .withPropertyName("screenTestPictures")
             }
         }
     }

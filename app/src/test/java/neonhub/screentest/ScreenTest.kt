@@ -123,7 +123,7 @@ abstract class ScreenTest {
             // The clock stands still, so the change is handed to the composition by hand
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
-            compose.onRoot().captureRoboImage("$name-${if (night) "dark" else "light"}.png", pictureOptions())
+            compose.onRoot().captureRoboImage(picture("$name-${if (night) "dark" else "light"}"), pictureOptions())
         }
         dark = false
         compose.mainClock.autoAdvance = true
@@ -133,6 +133,9 @@ abstract class ScreenTest {
         const val SETTLE_MILLIS = 2_000L
     }
 }
+
+/** Where the stored picture [name] is, from the module's folder. Same place in record, compare and verify runs. */
+fun picture(name: String) = "src/test/screenshots/$name.png"
 
 /**
  * Half size, exact comparison. On a Mac a plain test run compares with the stored pictures; other systems draw text
