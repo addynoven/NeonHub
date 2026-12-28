@@ -317,6 +317,9 @@ private fun ColumnScope.SortPage(
 private val displayModes = listOf(
     MR.strings.action_display_grid to LibraryDisplayMode.CompactGrid,
     MR.strings.action_display_comfortable_grid to LibraryDisplayMode.ComfortableGrid,
+    // KMK -->
+    TLMR.strings.action_display_comfortable_grid_panorama to LibraryDisplayMode.ComfortableGridPanorama,
+    // KMK <--
     MR.strings.action_display_cover_only_grid to LibraryDisplayMode.CoverOnlyGrid,
     MR.strings.action_display_list to LibraryDisplayMode.List,
 )
@@ -391,6 +394,12 @@ private fun ColumnScope.DisplayPage(
         label = stringResource(MR.strings.action_display_language_badge),
         pref = viewModel.libraryPreferences.languageBadge,
     )
+    // KMK -->
+    CheckboxItem(
+        label = stringResource(TLMR.strings.action_display_source_badge),
+        pref = viewModel.libraryPreferences.sourceBadge,
+    )
+    // KMK <--
     CheckboxItem(
         label = stringResource(AYMR.strings.action_display_show_continue_reading_button),
         pref = viewModel.libraryPreferences.showContinueReadingButton,

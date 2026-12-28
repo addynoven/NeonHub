@@ -41,6 +41,7 @@ import tachiyomi.core.metadata.tachiyomi.ChapterDetails
 import tachiyomi.core.metadata.tachiyomi.MangaDetails
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.service.ChapterRecognition
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.source.local.filter.manga.MangaOrderBy
@@ -66,6 +67,7 @@ class LocalMangaSource(
     private val coverManager: LocalMangaCoverManager,
     private val xml: XML,
     private val json: Json,
+    private val libraryPreferences: LibraryPreferences,
 ) : CatalogueSource, UnmeteredSource {
 
     @Suppress("PrivatePropertyName")
@@ -89,6 +91,11 @@ class LocalMangaSource(
 
     override suspend fun getLatestUpdates(page: Int) = getSearchManga(page, "", LatestFilters)
 
+    // KMK -->
+    private fun isVisible(name: String?): Boolean =
+        !name.orEmpty().startsWith('.') || libraryPreferences.allowLocalSourceHiddenFolders.get()
+    // KMK <--
+
     override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage = withIOContext {
         val lastModifiedLimit = if (filters === LatestFilters) {
             System.currentTimeMillis() - LATEST_THRESHOLD
@@ -98,7 +105,7 @@ class LocalMangaSource(
 
         var mangaDirs = fileSystem.getFilesInBaseDirectory()
             // Filter out files that are hidden and is not a folder
-            .filter { it.isDirectory && !it.name.orEmpty().startsWith('.') }
+            .filter { it.isDirectory && isVisible(it.name) }
             .distinctBy { it.name }
             .filter {
                 if (lastModifiedLimit == 0L && query.isBlank()) {

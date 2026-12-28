@@ -3,6 +3,7 @@ package eu.kanade.presentation.entries
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -11,8 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
@@ -62,9 +66,14 @@ fun MergeEntryDialog(
     }
 
     var query by remember { mutableStateOf("") }
+    // KMK --> listed in priority order, with the way duplicates are removed
     val mergedEntries = remember(allEntries, mergedIds) {
-        allEntries.filter { it.first in mergedIds }
+        val byId = allEntries.toMap()
+        mergedIds.mapNotNull { id -> byId[id]?.let { id to it } }
     }
+    val modes by MergedEntryStore.modes.collectAsState()
+    val mode = modes[MergedEntryStore.key(isManga, entryId)] ?: MergedChapters.DEDUPE_PRIORITY
+    // KMK <--
     val candidates = remember(allEntries, mergedIds, entryId, query) {
         allEntries
             .filter { it.first != entryId && it.first !in mergedIds }
@@ -108,6 +117,17 @@ fun MergeEntryDialog(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
+                                // KMK -->
+                                IconButton(
+                                    onClick = { MergedEntryStore.moveUp(context, isManga, entryId, id) },
+                                    enabled = id != mergedEntries.first().first,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ArrowUpward,
+                                        contentDescription = stringResource(TLMR.strings.merge_move_up),
+                                    )
+                                }
+                                // KMK <--
                                 IconButton(
                                     onClick = {
                                         MergedEntryStore.removeMerge(context, isManga, entryId, id)
@@ -117,6 +137,26 @@ fun MergeEntryDialog(
                                 }
                             }
                         }
+                        // KMK -->
+                        item {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf(
+                                    MergedChapters.DEDUPE_PRIORITY to TLMR.strings.merge_dedupe_priority,
+                                    MergedChapters.DEDUPE_NONE to TLMR.strings.merge_dedupe_none,
+                                    MergedChapters.DEDUPE_MOST_ITEMS to TLMR.strings.merge_dedupe_most,
+                                    MergedChapters.DEDUPE_HIGHEST_NUMBER to TLMR.strings.merge_dedupe_highest,
+                                ).forEach { (value, label) ->
+                                    FilterChip(
+                                        selected = mode == value,
+                                        onClick = {
+                                            MergedEntryStore.setDedupeMode(context, isManga, entryId, value)
+                                        },
+                                        label = { Text(stringResource(label)) },
+                                    )
+                                }
+                            }
+                        }
+                        // KMK <--
                         item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
                     }
                     items(candidates, key = { "cand_${it.first}" }) { (id, title) ->

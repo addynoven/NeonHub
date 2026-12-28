@@ -72,10 +72,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
-import eu.kanade.tachiyomi.util.system.LauncherShortcutHelper
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.PageIndicatorText
@@ -89,9 +89,9 @@ import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.ReaderData
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.manga.isNsfw
@@ -111,6 +111,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
@@ -120,6 +121,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.system.LauncherShortcutHelper
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import eu.kanade.tachiyomi.util.system.isNightMode
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -340,6 +342,14 @@ class ReaderActivity : BaseActivity() {
         settingsViewModel.general.collectChanges(lifecycleScope, ::applyGeneralSettings)
         setMenuVisibility(viewModel.state.value.menuVisible)
         enableExhAutoScroll()
+        // KMK -->
+        readerPreferences.displayProfile.changes()
+            .onEach(::setDisplayProfile)
+            .launchIn(lifecycleScope)
+        readerPreferences.smallerTapZone.changes()
+            .onEach { ViewerNavigation.smallerTapZone = it }
+            .launchIn(lifecycleScope)
+        // KMK <--
         readerPreferences.pageLayout.changes()
             .drop(1)
             .onEach { viewModel.setDoublePages((viewer as? PagerViewer)?.config?.doublePages ?: false) }
@@ -608,7 +618,13 @@ class ReaderActivity : BaseActivity() {
         val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
         val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
-        val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
+        val cropBorderGaps by readerPreferences.cropBordersContinuousVertical.collectAsState()
+        val isGaps = ReadingMode.fromPreference(viewModel.getMangaReadingMode()) == ReadingMode.CONTINUOUS_VERTICAL
+        val cropEnabled = when {
+            isPagerType -> cropBorderPaged
+            isGaps -> cropBorderGaps
+            else -> cropBorderWebtoon
+        }
         // SY -->
         val readerBottomButtons by readerPreferences.readerBottomButtons.changes().map { it.toImmutableSet() }
             .collectAsState(persistentSetOf())
@@ -841,6 +857,21 @@ class ReaderActivity : BaseActivity() {
             }
         }
     }
+
+    // KMK --> colour profile for the pages drawn by SubsamplingScaleImageView
+    private fun setDisplayProfile(uri: String) {
+        if (uri.isBlank()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                contentResolver.openInputStream(uri.toUri())?.use {
+                    SubsamplingScaleImageView.setDisplayProfile(it.readBytes())
+                }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Could not read the display profile" }
+            }
+        }
+    }
+    // KMK <--
 
     private fun enableExhAutoScroll() {
         combine(

@@ -137,6 +137,13 @@ class ReaderPreferences(
 
     val cropBordersWebtoon: Preference<Boolean> = preferenceStore.getBoolean("crop_borders_webtoon", false)
 
+    // SY -->
+    val cropBordersContinuousVertical: Preference<Boolean> =
+        // Unset, it follows the long strip setting, which used to cover both
+        preferenceStore.getBoolean("crop_borders_continues_vertical", cropBordersWebtoon.get())
+
+    // SY <--
+
     val webtoonSidePadding: Preference<Int> = preferenceStore.getInt("webtoon_side_padding", WEBTOON_PADDING_MIN)
 
     val readerHideThreshold: Preference<ReaderHideThreshold> = preferenceStore.getEnum(
@@ -227,6 +234,38 @@ class ReaderPreferences(
         "reader_tapping_inverted",
         TappingInvertMode.NONE,
     )
+
+    // KMK -->
+    val smallerTapZone: Preference<Boolean> =
+        preferenceStore.getBoolean("reader_navigation_smaller_tap_zone", false)
+
+    // KMK <--
+
+    // SY -->
+    val continuousVerticalTappingByPage: Preference<Boolean> =
+        preferenceStore.getBoolean("continuous_vertical_tapping_by_page", false)
+
+    // SY <--
+
+    // KMK --> performance and decoding, 0 or blank keeps the built-in behaviour
+    val readerThreads: Preference<Int> = preferenceStore.getInt("eh_reader_threads", 0)
+
+    val archiveReaderMode: Preference<Int> =
+        preferenceStore.getInt("archive_reader_mode", ArchiveReaderMode.LOAD_FROM_FILE)
+
+    val alwaysDecodeLongStripWithSsiv: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_always_decode_long_strip_with_ssiv", false)
+
+    val maxTileSize: Preference<Int> = preferenceStore.getInt("pref_reader_max_tile_size", 0)
+
+    val displayProfile: Preference<String> = preferenceStore.getString("pref_display_profile_key", "")
+
+    object ArchiveReaderMode {
+        const val LOAD_FROM_FILE = 0
+        const val LOAD_INTO_MEMORY = 1
+        const val CACHE_TO_DISK = 2
+    }
+    // KMK <--
 
     val webtoonNavInverted: Preference<TappingInvertMode> = preferenceStore.getEnum(
         "reader_tapping_inverted_webtoon",

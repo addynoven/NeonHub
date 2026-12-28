@@ -12,6 +12,7 @@ import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.toAnimeUpdate
 import tachiyomi.domain.items.episode.interactor.SetAnimeDefaultEpisodeFlags
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import java.time.Instant
@@ -29,6 +30,7 @@ class AddAnimeToLibrary(
     private val addTracks: AddAnimeTracks,
     private val updateAnime: UpdateAnime,
     private val getAnime: GetAnime,
+    private val libraryPreferences: LibraryPreferences,
     private val updateAnimeFromRemote: UpdateAnimeFromRemote,
 ) {
 
@@ -48,21 +50,26 @@ class AddAnimeToLibrary(
     private suspend fun fetchFromSource(anime: Anime) {
         val source = sourceManager.getOrStub(anime.source)
         if (source is StubAnimeSource) return
+        // KMK -->
+        val fetchDetails = libraryPreferences.fetchMetadataOnAdd.get()
+        val fetchEpisodes = libraryPreferences.fetchChaptersOnAdd.get()
+        if (!fetchDetails && !fetchEpisodes) return
+        // KMK <--
         try {
             val local = getAnime.await(anime.id) ?: anime
             when (local.fetchType) {
                 FetchType.Episodes -> updateAnimeFromRemote.awaitEpisodesUpdate(
                     source = source,
                     anime = local,
-                    fetchDetails = true,
-                    fetchEpisodes = true,
+                    fetchDetails = fetchDetails,
+                    fetchEpisodes = fetchEpisodes,
                 ).getOrThrow()
 
                 FetchType.Seasons -> updateAnimeFromRemote.awaitSeasonsUpdate(
                     source = source,
                     anime = local,
-                    fetchDetails = true,
-                    fetchSeasons = true,
+                    fetchDetails = fetchDetails,
+                    fetchSeasons = fetchEpisodes,
                 ).getOrThrow()
             }
         } catch (e: Throwable) {

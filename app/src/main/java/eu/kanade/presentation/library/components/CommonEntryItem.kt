@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -171,6 +172,12 @@ private fun BoxScope.CoverTextOverlay(
     }
 }
 
+// KMK -->
+
+/** Set for the panorama display mode, where wide covers are shown whole. */
+val LocalPanoramaCovers = staticCompositionLocalOf { false }
+// KMK <--
+
 /**
  * Layout of grid list item with title below the cover.
  */
@@ -200,6 +207,7 @@ fun EntryComfortableGridItem(
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
+                        fitWideCover = LocalPanoramaCovers.current,
                     )
                 },
                 badgesStart = coverBadgeStart,

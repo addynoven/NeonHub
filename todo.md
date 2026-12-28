@@ -427,3 +427,10 @@ Actions:
 - [ ] Restore and sync of saved searches, Feed, repos, merged entries, custom buttons (unit tested; backup creation checked on the emulator)
 - [ ] Split tall images on a real download (T-27)
 - [ ] Download clean-up deleting real files (T-29)
+
+## Komikku gap batch 2 (2026-12-28): check on a real device
+
+- [ ] Reader: crop borders in long strip with gaps, tap by page, smaller tap zones, each CBZ reading mode, older long strip decoder, display profile.
+- [ ] Automatic app update install (needs a release newer than the installed build).
+- [ ] Panorama grid with a wide cover, source icon badge, history filters with real history.
+- [ ] Merged entries: raise priority and each duplicate mode.

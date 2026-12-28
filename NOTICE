@@ -83,3 +83,10 @@ Shushi (https://github.com/AldrosOH/Shushi), GNU GPL version 3
   Filler tags (eu/kanade/tachiyomi/data/filler/FillerTags.kt): reading MyAnimeList's episode pages and their
   filler badges is adapted from getEpisodeFillerFlags in AnilistDiscoveryRepository.kt. This
   file is GPL-3.0 code taken from others, so the additional permission above does not cover it.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second batch of ports
+  Catppuccin theme (CatppuccinColorScheme.kt, colors_catppuccin.xml and its style), history filters, automatic
+  app update install (AppUpdateInstaller.kt), fetch-on-add and download rescan options, hidden folders in the
+  local source, smaller tap zones, tap scrolling by page, separate border cropping for long strip with gaps,
+  reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
+  Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.

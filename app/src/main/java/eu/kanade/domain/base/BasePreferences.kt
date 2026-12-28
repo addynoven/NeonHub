@@ -46,6 +46,10 @@ class BasePreferences(
 
     val installationId: Preference<String> = preferenceStore.getString(Preference.appStateKey("installation_id"), "")
 
+    // KMK -->
+    val autoInstallUpdates: Preference<Boolean> = preferenceStore.getBoolean("auto_install_app_updates", false)
+    // KMK <--
+
     val backgroundUpdateCheck: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_background_app_update_check",
         true,

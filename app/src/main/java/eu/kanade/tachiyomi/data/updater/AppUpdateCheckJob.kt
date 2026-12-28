@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -49,6 +50,17 @@ class AppUpdateCheckJob(context: Context, params: WorkerParameters) : CoroutineW
         if (shouldNotifyAppUpdate(updaterEnabled, basePreferences.backgroundUpdateCheck.get(), result, lastNotified)) {
             val release = (result as GetApplicationRelease.Result.NewUpdate).release
             notifyUpdate(applicationContext, release)
+            // KMK -->
+            if (basePreferences.autoInstallUpdates.get()) {
+                try {
+                    AppUpdateInstaller.downloadAndInstall(applicationContext, graph.networkHelper, release.downloadLink)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    // The notification above still lets the update be installed by hand
+                    logcat(LogPriority.WARN, e) { "Automatic app update failed" }
+                }
+            }
+            // KMK <--
             basePreferences.lastNotifiedAppUpdate.set(release.version)
         }
         return Result.success()

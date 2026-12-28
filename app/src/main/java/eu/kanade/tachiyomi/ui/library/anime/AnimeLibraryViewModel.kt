@@ -94,6 +94,8 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.SortTags
+import tachiyomi.domain.source.anime.model.AnimeSource
+import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.interactor.GetTracksPerAnime
@@ -508,6 +510,7 @@ class AnimeLibraryViewModel(
             libraryPreferences.filterIntervalCustom.changes(),
             libraryPreferences.showLewdFilter.changes(),
             libraryPreferences.filterLewdAnime.changes(),
+            libraryPreferences.sourceBadge.changes(),
             transform = {
                 ItemPreferences(
                     downloadBadge = it[0] as Boolean,
@@ -523,6 +526,7 @@ class AnimeLibraryViewModel(
                     filterCompleted = it[10] as TriState,
                     filterIntervalCustom = it[11] as TriState,
                     filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
+                    sourceBadge = it[14] as Boolean,
                 )
             },
         )
@@ -570,6 +574,21 @@ class AnimeLibraryViewModel(
                             } else {
                                 ""
                             },
+                            // KMK -->
+                            source = if (prefs.sourceBadge) {
+                                source.let {
+                                    AnimeSource(
+                                        it.id,
+                                        it.lang,
+                                        it.name,
+                                        supportsLatest = false,
+                                        isStub = it is StubAnimeSource,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            // KMK <--
                         ),
                     )
                 }
@@ -1152,6 +1171,7 @@ class AnimeLibraryViewModel(
         val unseenBadge: Boolean,
         val localBadge: Boolean,
         val languageBadge: Boolean,
+        val sourceBadge: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,

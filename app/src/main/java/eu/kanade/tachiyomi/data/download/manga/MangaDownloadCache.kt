@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.manga
 
+import tachiyomi.domain.download.service.DownloadPreferences
 import android.content.Context
 import android.util.AtomicFile
 import androidx.core.net.toUri
@@ -77,6 +78,7 @@ class MangaDownloadCache(
     private val provider: MangaDownloadProvider,
     private val sourceManager: MangaSourceManager,
     private val storageManager: StorageManager,
+    private val downloadPreferences: DownloadPreferences,
 ) {
 
     private val _changes: Channel<Unit> = Channel(Channel.UNLIMITED)
@@ -89,7 +91,11 @@ class MangaDownloadCache(
      * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
      * issues, as the cache is only used for UI feedback.
      */
-    private val renewInterval = 1.hours.inWholeMilliseconds
+    // KMK --> -1 rescans only when asked
+    private val renewInterval: Long
+        get() = downloadPreferences.downloadCacheRenewInterval.get()
+            .let { if (it < 0) Long.MAX_VALUE / 2 else it.hours.inWholeMilliseconds }
+    // KMK <--
 
     /**
      * The last time the cache was refreshed.
@@ -361,7 +367,7 @@ class MangaDownloadCache(
     @Synchronized
     private fun renewCache(force: Boolean = false, notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if (!force && (lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob != null)) {
+        if (!force && ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob != null)) {
             return
         }
 

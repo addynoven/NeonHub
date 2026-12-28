@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.library.components.GlobalSearchItem
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -120,17 +122,19 @@ fun AnimeLibraryPager(
 
                 // KMK -->
                 LibraryDisplayMode.ComfortableGridPanorama -> {
-                    AnimeLibraryComfortableGrid(
-                        items = library,
-                        columns = columns,
-                        contentPadding = contentPadding,
-                        selection = selectedAnime,
-                        onClick = onClickAnime,
-                        onLongClick = onLongClickAnime,
-                        onClickContinueWatching = onClickContinueWatching,
-                        searchQuery = searchQuery,
-                        onGlobalSearchClicked = onGlobalSearchClicked,
-                    )
+                    CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                        AnimeLibraryComfortableGrid(
+                            items = library,
+                            columns = columns,
+                            contentPadding = contentPadding,
+                            selection = selectedAnime,
+                            onClick = onClickAnime,
+                            onLongClick = onLongClickAnime,
+                            onClickContinueWatching = onClickContinueWatching,
+                            searchQuery = searchQuery,
+                            onGlobalSearchClicked = onGlobalSearchClicked,
+                        )
+                    }
                 }
                 // KMK <--
             }

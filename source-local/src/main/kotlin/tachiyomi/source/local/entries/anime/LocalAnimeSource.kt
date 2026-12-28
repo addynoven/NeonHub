@@ -34,6 +34,7 @@ import tachiyomi.core.metadata.tachiyomi.AnimeDetails
 import tachiyomi.core.metadata.tachiyomi.EpisodeDetails
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.service.EpisodeRecognition
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.source.local.filter.anime.AnimeOrderBy
 import tachiyomi.source.local.image.anime.LocalAnimeBackgroundManager
@@ -59,6 +60,7 @@ class LocalAnimeSource(
     private val thumbnailManager: LocalEpisodeThumbnailManager,
     private val fetchTypeManager: LocalAnimeFetchTypeManager,
     private val json: Json,
+    private val libraryPreferences: LibraryPreferences,
 ) : AnimeCatalogueSource, UnmeteredSource {
 
     @Suppress("PrivatePropertyName")
@@ -82,6 +84,11 @@ class LocalAnimeSource(
 
     override suspend fun getLatestUpdates(page: Int) = getSearchAnime(page, "", LatestFilters)
 
+    // KMK -->
+    private fun isVisible(name: String?): Boolean =
+        !name.orEmpty().startsWith('.') || libraryPreferences.allowLocalSourceHiddenFolders.get()
+    // KMK <--
+
     override suspend fun getSearchAnime(
         page: Int,
         query: String,
@@ -95,7 +102,7 @@ class LocalAnimeSource(
 
         var animeDirs = fileSystem.getFilesInBaseDirectory()
             // Filter out files that are hidden and is not a folder
-            .filter { it.isDirectory && !it.name.orEmpty().startsWith('.') }
+            .filter { it.isDirectory && isVisible(it.name) }
             .distinctBy { it.name }
             .filter {
                 if (lastModifiedLimit == 0L && query.isBlank()) {
@@ -263,7 +270,7 @@ class LocalAnimeSource(
     private suspend fun getOldSeasonList(anime: SAnime): List<SAnime> = withIOContext {
         val animeDirs = fileSystem.getFilesInAnimeDirectory(anime.url)
             // Filter out files that are hidden and is not a folder
-            .filter { it.isDirectory && !it.name.orEmpty().startsWith('.') }
+            .filter { it.isDirectory && isVisible(it.name) }
             .distinctBy { it.name }
 
         animeDirs

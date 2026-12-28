@@ -12,7 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +50,13 @@ enum class ItemCover(val ratio: Float) {
         onClick: (() -> Unit)? = null,
         bgColor: Color? = null,
         tint: Color? = null,
+        // KMK --> show a wide cover whole instead of cropping it
+        fitWideCover: Boolean = false,
+        // KMK <--
     ) {
+        // KMK -->
+        var isWide by remember(data) { mutableStateOf(false) }
+        // KMK <--
         val colors = rememberCoverPlaceholderColors(data, bgColor, tint)
         val placeholderModifier = Modifier
             .fillMaxSize()
@@ -92,7 +100,13 @@ enum class ItemCover(val ratio: Float) {
                         Modifier
                     },
                 ),
-            contentScale = ContentScale.Crop,
+            // KMK -->
+            onSuccess = { state ->
+                val image = state.result.image
+                isWide = fitWideCover && image.width * 3 >= image.height * 4
+            },
+            contentScale = if (isWide) ContentScale.Fit else ContentScale.Crop,
+            // KMK <--
         )
     }
 }
@@ -119,4 +133,3 @@ private fun rememberCoverPlaceholderColors(data: Any?, bgColor: Color?, tint: Co
 private val PlaceholderSpinnerSize = 24.dp
 private val CoverPlaceholderColor = Color(0x1F888888)
 private val CoverPlaceholderOnBgColor = Color(0x8F888888)
-

@@ -228,7 +228,11 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
 
     CheckboxItem(
         label = stringResource(MR.strings.pref_crop_borders),
-        pref = viewModel.preferences.cropBordersWebtoon,
+        pref = if (viewModel.readingMode.collectAsState().value == ReadingMode.CONTINUOUS_VERTICAL) {
+            viewModel.preferences.cropBordersContinuousVertical
+        } else {
+            viewModel.preferences.cropBordersWebtoon
+        },
     )
 
     val dualPageSplitWebtoon by viewModel.preferences.dualPageSplitWebtoon.collectAsState()

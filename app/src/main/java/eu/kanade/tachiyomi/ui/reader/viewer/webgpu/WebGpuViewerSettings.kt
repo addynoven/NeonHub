@@ -196,7 +196,14 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
     if (!isPaged || isSingle) {
         CheckboxItem(
             label = stringResource(MR.strings.pref_crop_borders),
-            pref = if (isPaged) viewModel.preferences.cropBorders else viewModel.preferences.cropBordersWebtoon,
+            pref = when {
+                isPaged -> viewModel.preferences.cropBorders
+
+                viewModel.readingMode.collectAsState().value == ReadingMode.CONTINUOUS_VERTICAL ->
+                    viewModel.preferences.cropBordersContinuousVertical
+
+                else -> viewModel.preferences.cropBordersWebtoon
+            },
         )
     }
 

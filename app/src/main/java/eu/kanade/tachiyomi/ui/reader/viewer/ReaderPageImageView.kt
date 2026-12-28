@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
+import android.annotation.SuppressLint
+import mihon.app.di.appGraph
 import android.content.Context
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -61,6 +63,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
     @StyleRes defStyleRes: Int = 0,
     private val isWebtoon: Boolean = false,
 ) : FrameLayout(context, attrs, defStyleAttrs, defStyleRes) {
+
+    // KMK -->
+    private val readerPreferences by lazy { context.appGraph.readerPreferences }
+    // KMK <--
 
     private var pageView: View? = null
 
@@ -195,7 +201,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         if (isAnimated) {
             prepareAnimatedImageView()
             setAnimatedImage(source, config)
-        } else if (isWebtoon) {
+        } else if (isWebtoon && !readerPreferences.alwaysDecodeLongStripWithSsiv.get()) {
             prepareStripImageView()
             setStripImage(source, config)
         } else {
@@ -275,7 +281,17 @@ open class ReaderPageImageView @JvmOverloads constructor(
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
 
-        pageView = SubsamplingScaleImageView(context).apply {
+        // KMK --> the older decoder for long strip, with touches left to the list
+        pageView = if (isWebtoon) {
+            object : SubsamplingScaleImageView(context) {
+                @SuppressLint("ClickableViewAccessibility")
+                override fun onTouchEvent(event: MotionEvent): Boolean = false
+            }
+        } else {
+            SubsamplingScaleImageView(context)
+        }.apply {
+            readerPreferences.maxTileSize.get().takeIf { it > 0 }?.let(::setMaxTileSize)
+            // KMK <--
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)
@@ -292,7 +308,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             setOnClickListener { this@ReaderPageImageView.onViewClicked() }
         }
-        addView(pageView, MATCH_PARENT, MATCH_PARENT)
+        addView(pageView, MATCH_PARENT, if (isWebtoon) WRAP_CONTENT else MATCH_PARENT)
         applyPageColorFilter()
     }
 

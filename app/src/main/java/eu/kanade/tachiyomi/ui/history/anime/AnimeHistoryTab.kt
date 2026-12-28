@@ -3,12 +3,15 @@ package eu.kanade.tachiyomi.ui.history.anime
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.history.HistoryEntry
@@ -19,6 +22,7 @@ import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.entries.anime.DuplicateAnimeDialog
 import eu.kanade.presentation.history.HistoryActions
 import eu.kanade.presentation.history.HistoryDeleteAllDialog
+import eu.kanade.presentation.history.HistoryFilterDialog
 import eu.kanade.presentation.history.HistoryScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
@@ -110,10 +114,18 @@ fun animeHistoryTab(
         null
     }
 
+    // KMK -->
+    var showFilters by remember { mutableStateOf(false) }
+    // KMK <--
+
     return TabContent(
         titleRes = AYMR.strings.label_anime_history,
         searchEnabled = true,
         content = { contentPadding, _ ->
+            // KMK -->
+            if (showFilters) HistoryFilterDialog(onDismissRequest = { showFilters = false })
+            // KMK <--
+
             HistoryScreen(
                 content = state.list,
                 media = HistoryMedia.Anime,
@@ -245,6 +257,13 @@ fun animeHistoryTab(
         actions =
         persistentListOf(
             historyLayoutAction(),
+            // KMK -->
+            AppBar.Action(
+                title = stringResource(MR.strings.action_filter),
+                icon = Icons.Outlined.FilterList,
+                onClick = { showFilters = true },
+            ),
+            // KMK <--
             AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),
                 icon = Icons.Outlined.DeleteSweep,

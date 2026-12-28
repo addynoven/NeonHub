@@ -11,8 +11,8 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.novel.InstalledLnReaderPlugin
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
-import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.novel.LnReaderPluginStore
+import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.source.EHentaiSource
 import exh.source.ExhPreferences
@@ -26,11 +26,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.domain.source.manga.repository.MangaStubSourceRepository
 import tachiyomi.domain.source.manga.service.MangaSourceManager
+import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 import java.util.concurrent.ConcurrentHashMap
 
@@ -42,6 +43,7 @@ class AndroidMangaSourceManager(
     private val extensionManager: MangaExtensionManager,
     private val sourceRepository: MangaStubSourceRepository,
     private val localSource: LocalMangaSource,
+    private val libraryPreferences: LibraryPreferences,
     private val storageManager: StorageManager,
     private val downloadManager: Lazy<MangaDownloadManager>,
     private val exhPreferences: ExhPreferences,
@@ -77,7 +79,8 @@ class AndroidMangaSourceManager(
                 val mutableMap = ConcurrentHashMap<Long, MangaSource>(
                     mapOf(LocalMangaSource.ID to localSource),
                 )
-                mutableMap[LocalNovelSource.ID] = LocalNovelSource(context, storageManager)
+                mutableMap[LocalNovelSource.ID] =
+                    LocalNovelSource(context, storageManager, libraryPreferences.allowLocalSourceHiddenFolders::get)
                 if (ehEnabled) {
                     mutableMap[eHentaiSource.id] = eHentaiSource
                     registerStubSource(StubMangaSource.from(eHentaiSource))

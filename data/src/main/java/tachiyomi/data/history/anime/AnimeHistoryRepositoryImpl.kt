@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.history.anime.model.AnimeHistory
@@ -27,9 +28,20 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 
-    override fun getAnimeHistoryEntries(query: String): Flow<List<AnimeHistoryEntry>> {
+    override fun getAnimeHistoryEntries(
+        query: String,
+        unfinishedTitle: TriState,
+        unfinishedItem: TriState,
+        notInLibrary: TriState,
+    ): Flow<List<AnimeHistoryEntry>> {
         return handler.subscribeToList {
-            animehistoryViewQueries.getAnimeHistoryEntries(query, AnimeHistoryMapper::mapAnimeHistoryEntry)
+            animehistoryViewQueries.getAnimeHistoryEntries(
+                query,
+                unfinishedTitle.toFilter(),
+                unfinishedItem.toFilter(),
+                notInLibrary.toFilter(),
+                AnimeHistoryMapper::mapAnimeHistoryEntry,
+            )
         }
     }
 
@@ -90,3 +102,11 @@ class AnimeHistoryRepositoryImpl(
         }
     }
 }
+
+// KMK -->
+private fun TriState.toFilter(): Long = when (this) {
+    TriState.DISABLED -> -1L
+    TriState.ENABLED_IS -> 1L
+    TriState.ENABLED_NOT -> 0L
+}
+// KMK <--

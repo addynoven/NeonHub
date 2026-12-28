@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,8 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import eu.kanade.core.preference.PreferenceMutableState
+import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.library.components.CollapsibleCategoryHeader
 import eu.kanade.presentation.library.components.DownloadsBadge
 import eu.kanade.presentation.library.components.EntryListItem
@@ -123,10 +126,17 @@ fun AnimeLibraryContent(
                                         isLocal = libraryItem.isLocal,
                                         sourceLanguage = libraryItem.badges.sourceLanguage,
                                     )
+                                    // KMK -->
+                                    libraryItem.badges.source?.let {
+                                        AnimeSourceIcon(source = it, modifier = Modifier.height(18.dp))
+                                    }
+                                    // KMK <--
                                 },
                                 onLongClick = { onToggleRangeSelection(libraryItem.libraryAnime) },
                                 onClick = { onClickAnime(libraryItem.libraryAnime) },
-                                onClickContinueViewing = if (onContinueWatchingClicked != null && libraryItem.unseenCount > 0) {
+                                onClickContinueViewing = if (onContinueWatchingClicked != null &&
+                                    libraryItem.unseenCount > 0
+                                ) {
                                     { onContinueWatchingClicked(libraryItem.libraryAnime) }
                                 } else {
                                     null

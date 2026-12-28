@@ -32,9 +32,9 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.ui.library.LibraryCustomOrderStore
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.library.LibraryCustomOrderStore
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.SecretCategoryPage
@@ -90,6 +90,8 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.SortTags
+import tachiyomi.domain.source.manga.model.Source
+import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.interactor.GetTracksPerManga
@@ -481,6 +483,7 @@ class MangaLibraryViewModel(
             libraryPreferences.filterIntervalCustom.changes(),
             libraryPreferences.showLewdFilter.changes(),
             libraryPreferences.filterLewdManga.changes(),
+            libraryPreferences.sourceBadge.changes(),
         ) {
             ItemPreferences(
                 downloadBadge = it[0] as Boolean,
@@ -496,6 +499,7 @@ class MangaLibraryViewModel(
                 filterCompleted = it[10] as TriState,
                 filterIntervalCustom = it[11] as TriState,
                 filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
+                sourceBadge = it[14] as Boolean,
             )
         }
     }
@@ -540,6 +544,21 @@ class MangaLibraryViewModel(
                             } else {
                                 ""
                             },
+                            // KMK -->
+                            source = if (prefs.sourceBadge) {
+                                sourceManager.getOrStub(libraryManga.manga.source).let {
+                                    Source(
+                                        it.id,
+                                        it.lang,
+                                        it.name,
+                                        supportsLatest = false,
+                                        isStub = it is StubMangaSource,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            // KMK <--
                         ),
                     )
                 }
@@ -1110,6 +1129,7 @@ class MangaLibraryViewModel(
         val unreadBadge: Boolean,
         val localBadge: Boolean,
         val languageBadge: Boolean,
+        val sourceBadge: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,

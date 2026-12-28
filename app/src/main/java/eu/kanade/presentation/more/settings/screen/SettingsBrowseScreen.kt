@@ -40,6 +40,7 @@ data object SettingsBrowseScreen : SearchableSettings {
         val navigator = LocalNavigator.current
 
         val sourcePreferences = remember { context.appGraph.sourcePreferences }
+        val libraryPreferences = remember { context.appGraph.libraryPreferences }
         val getMangaExtensionStoreCountAsFlow = remember { context.appGraph.getMangaExtensionStoreCountAsFlow }
         val getAnimeExtensionStoreCountAsFlow = remember { context.appGraph.getAnimeExtensionStoreCountAsFlow }
 
@@ -78,6 +79,13 @@ data object SettingsBrowseScreen : SearchableSettings {
                         title = stringResource(TLMR.strings.pref_source_navigation),
                         subtitle = stringResource(TLMR.strings.pref_source_navigation_summery),
                     ),
+                    // KMK -->
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = libraryPreferences.allowLocalSourceHiddenFolders,
+                        title = stringResource(TLMR.strings.pref_local_source_hidden_folders),
+                        subtitle = stringResource(TLMR.strings.pref_local_source_hidden_folders_summary),
+                    ),
+                    // KMK <--
                 ),
             ),
             // KMK -->

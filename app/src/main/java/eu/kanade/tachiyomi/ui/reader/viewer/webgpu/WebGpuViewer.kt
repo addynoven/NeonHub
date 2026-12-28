@@ -1058,7 +1058,11 @@ open class WebGpuViewer(
     }
 
     private val cropBorders: Boolean
-        get() = if (isContinuous) longStrip.cropBorders else paged.page.cropBorders
+        get() = when {
+            (this as? WebGpuViewerContinuous)?.useGap == true -> longStrip.cropBordersGaps
+            isContinuous -> longStrip.cropBorders
+            else -> paged.page.cropBorders
+        }
 
     /**
      * Asks the loader for [page], after whatever it was asked for before; a request replaces

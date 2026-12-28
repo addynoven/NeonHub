@@ -26,6 +26,30 @@ class LibraryPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
 
+    // KMK -->
+    val fetchMetadataOnAdd: Preference<Boolean> = preferenceStore.getBoolean("fetch_metadata_on_add", true)
+
+    val fetchChaptersOnAdd: Preference<Boolean> = preferenceStore.getBoolean("fetch_chapters_on_add", true)
+    // KMK <--
+
+    // KMK --> history filters
+    val historyUnfinishedTitle: Preference<TriState> =
+        preferenceStore.getEnum("history_filter_unfinished_title", TriState.DISABLED)
+
+    val historyUnfinishedItem: Preference<TriState> =
+        preferenceStore.getEnum("history_filter_unfinished_item", TriState.DISABLED)
+
+    val historyNotInLibrary: Preference<TriState> =
+        preferenceStore.getEnum("history_filter_not_in_library", TriState.DISABLED)
+    // KMK <--
+
+    // KMK -->
+    val sourceBadge: Preference<Boolean> = preferenceStore.getBoolean("display_source_badge", false)
+
+    val allowLocalSourceHiddenFolders: Preference<Boolean> =
+        preferenceStore.getBoolean("allow_local_source_hidden_folders", false)
+    // KMK <--
+
     val displayMode: Preference<LibraryDisplayMode> = preferenceStore.getObject(
         "pref_display_mode_library",
         LibraryDisplayMode.default,

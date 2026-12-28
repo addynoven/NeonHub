@@ -447,6 +447,16 @@ data object SettingsLibraryScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.pref_behavior),
             preferenceItems = listOf(
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.fetchMetadataOnAdd,
+                    title = stringResource(TLMR.strings.pref_fetch_details_on_add),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.fetchChaptersOnAdd,
+                    title = stringResource(TLMR.strings.pref_fetch_chapters_on_add),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeChapterStartAction,
                     entries = mapOf(

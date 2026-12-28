@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceComfortab
 import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceCompactGrid
 import eu.kanade.presentation.browse.anime.components.BrowseAnimeSourceList
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import kotlinx.collections.immutable.persistentListOf
@@ -139,15 +141,17 @@ fun BrowseAnimeSourceContent(
 
         // KMK -->
         LibraryDisplayMode.ComfortableGridPanorama -> {
-            BrowseAnimeSourceComfortableGrid(
-                animeList = animeList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-                fastScrollerEnabled = browseFastScroller,
-                selection = selection,
-            )
+            CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                BrowseAnimeSourceComfortableGrid(
+                    animeList = animeList,
+                    columns = columns,
+                    contentPadding = contentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                    fastScrollerEnabled = browseFastScroller,
+                    selection = selection,
+                )
+            }
         }
 
         // KMK <--

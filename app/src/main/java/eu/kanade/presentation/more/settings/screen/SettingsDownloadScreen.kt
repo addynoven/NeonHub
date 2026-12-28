@@ -116,6 +116,19 @@ data object SettingsDownloadScreen : SearchableSettings {
                 title = stringResource(MR.strings.pref_include_download_filename_hash),
                 subtitle = stringResource(MR.strings.pref_include_download_filename_hash_summary),
             ),
+            // KMK -->
+            Preference.PreferenceItem.ListPreference(
+                preference = downloadPreferences.downloadCacheRenewInterval,
+                entries = listOf(-1, 1, 2, 6, 12, 24).associateWith {
+                    if (it < 0) {
+                        stringResource(TLMR.strings.download_cache_renew_manual)
+                    } else {
+                        stringResource(TLMR.strings.download_cache_renew_hours, it)
+                    }
+                },
+                title = stringResource(TLMR.strings.download_cache_renew_interval),
+            ),
+            // KMK <--
             Preference.PreferenceItem.ListPreference(
                 preference = downloadPreferences.numberOfDownloads,
                 entries = (1..5).associateWith { it.toString() }.toMap(),

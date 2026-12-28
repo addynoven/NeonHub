@@ -2,6 +2,7 @@ package tachiyomi.domain.history.anime.interactor
 
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryEntry
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
@@ -20,7 +21,12 @@ class GetAnimeHistory(
         return repository.getAnimeHistory(query)
     }
 
-    fun subscribeEntries(query: String): Flow<List<AnimeHistoryEntry>> {
-        return repository.getAnimeHistoryEntries(query)
+    fun subscribeEntries(
+        query: String,
+        unfinishedTitle: TriState = TriState.DISABLED,
+        unfinishedItem: TriState = TriState.DISABLED,
+        notInLibrary: TriState = TriState.DISABLED,
+    ): Flow<List<AnimeHistoryEntry>> {
+        return repository.getAnimeHistoryEntries(query, unfinishedTitle, unfinishedItem, notInLibrary)
     }
 }
