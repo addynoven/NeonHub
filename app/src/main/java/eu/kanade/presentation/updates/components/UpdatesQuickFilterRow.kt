@@ -18,21 +18,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.UpdatesStateFilters
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * Single-select chips above the updates list, followed by the button to the extra filters.
+ * Chips above the updates list, followed by the button to the extra filters. A tap shows only that chip's updates;
+ * the chips show the same filters as the filter sheet, so several can be on, or one can exclude.
  *
  * @param unseenLabel what the unseen filter is called: watched for anime, read for manga.
  * @param activeMoreFilters how many of the extra filters are on; the button is highlighted when above 0.
  */
 @Composable
 fun UpdatesQuickFilterRow(
-    selected: UpdatesQuickFilter,
+    filters: UpdatesStateFilters,
     unseenLabel: String,
     activeMoreFilters: Int,
     onSelect: (UpdatesQuickFilter) -> Unit,
@@ -53,14 +56,25 @@ fun UpdatesQuickFilterRow(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             UpdatesQuickFilter.entries.forEach { filter ->
+                // KMK -->
+                val state = filters.chipState(filter)
+                // KMK <--
                 QuickFilterPill(
                     label = when (filter) {
                         UpdatesQuickFilter.ALL -> stringResource(TLMR.strings.updates_filter_all)
                         UpdatesQuickFilter.UNSEEN -> unseenLabel
                         UpdatesQuickFilter.STARTED -> stringResource(MR.strings.label_started)
                         UpdatesQuickFilter.DOWNLOADED -> stringResource(MR.strings.label_downloaded)
+                    }.let {
+                        // KMK -->
+                        if (state == TriState.ENABLED_NOT) {
+                            stringResource(TLMR.strings.updates_filter_excluding, it)
+                        } else {
+                            it
+                        }
+                        // KMK <--
                     },
-                    selected = filter == selected,
+                    selected = state != TriState.DISABLED,
                     onClick = { onSelect(filter) },
                 )
             }

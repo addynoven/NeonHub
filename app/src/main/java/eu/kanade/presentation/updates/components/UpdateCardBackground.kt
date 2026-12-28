@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import eu.kanade.presentation.entries.components.rememberUpdatesCoverScale
 
 private const val SEEN_COVER_ALPHA = 0.5f
 
@@ -32,13 +32,17 @@ internal fun UpdateFeatureBackground(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
+        // KMK -->
+        val coverScale = rememberUpdatesCoverScale(cover)
+        // KMK <--
         AsyncImage(
             model = cover,
             contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(if (seen) SEEN_COVER_ALPHA else 1f),
-            contentScale = ContentScale.Crop,
+            contentScale = coverScale.contentScale,
+            onSuccess = coverScale::onCoverLoaded,
             // Covers are portrait and wide cards crop most of the height; faces sit near the top.
             alignment = Alignment.TopCenter,
         )

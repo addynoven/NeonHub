@@ -41,6 +41,9 @@ class LibraryPreferences(
 
     val historyNotInLibrary: Preference<TriState> =
         preferenceStore.getEnum("history_filter_not_in_library", TriState.DISABLED)
+
+    val historyUsePanoramaCover: Preference<Boolean> =
+        preferenceStore.getBoolean("history_use_panorama_cover", false)
     // KMK <--
 
     // KMK -->

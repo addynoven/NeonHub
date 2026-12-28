@@ -7,6 +7,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.stats.AnimeStatsScreenContent
 import eu.kanade.presentation.more.stats.StatsScreenState
+import eu.kanade.tachiyomi.ui.stats.includeReadAction
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -22,6 +23,10 @@ fun animeStatsTab(): TabContent {
         LoadingScreen()
     }
 
+    // SY -->
+    val includesRead by viewModel.includesRead.collectAsState()
+    // SY <--
+
     return TabContent(
         titleRes = AYMR.strings.label_anime,
         content = { contentPadding, _ ->
@@ -36,5 +41,8 @@ fun animeStatsTab(): TabContent {
             }
         },
         navigateUp = navigator::pop,
+        // SY -->
+        actions = listOf(includeReadAction(includesRead, viewModel::toggleIncludeRead)),
+        // SY <--
     )
 }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.InLibraryBadge
+import eu.kanade.presentation.entries.components.rememberPanoramaCoverFlow
 import eu.kanade.presentation.library.components.CommonEntryItemDefaults
 import eu.kanade.presentation.library.components.EntryComfortableGridItem
 import tachiyomi.domain.entries.manga.model.Manga
@@ -64,7 +65,10 @@ private fun MangaItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    // KMK -->
+    val panoramaFlow = rememberPanoramaCoverFlow(cover)
+    Box(modifier = Modifier.width(panoramaFlow.cardWidth(96.dp))) {
+        // KMK <--
         EntryComfortableGridItem(
             isSelected = isSelected,
             title = title,
@@ -76,6 +80,9 @@ private fun MangaItem(
             coverAlpha = if (isFavorite) CommonEntryItemDefaults.BrowseFavoriteCoverAlpha else 1f,
             onClick = onClick,
             onLongClick = onLongClick,
+            // KMK -->
+            panoramaFlow = panoramaFlow,
+            // KMK <--
         )
     }
 }

@@ -242,9 +242,12 @@ private fun RelatedCard(
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)? = null,
 ) {
+    // KMK -->
+    val panoramaFlow = rememberPanoramaCoverFlow(cover)
+    // KMK <--
     Column(
         modifier = Modifier
-            .width(CARD_WIDTH)
+            .width(panoramaFlow.cardWidth(CARD_WIDTH))
             .then(
                 if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick) else Modifier,
             ),
@@ -261,9 +264,12 @@ private fun RelatedCard(
                 model = cover,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                // KMK -->
+                onSuccess = { panoramaFlow.onCoverLoaded(it.result.image.width, it.result.image.height) },
+                // KMK <--
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(2f / 3f),
+                    .aspectRatio(panoramaFlow.cover.ratio),
             )
         }
         if (caption != null) {

@@ -19,6 +19,11 @@ enum class EntryScreenItem {
     ACTION_ROW,
     DESCRIPTION_WITH_TAG,
     ITEM_HEADER,
+
+    // SY -->
+    INFO_BUTTONS,
+
+    // SY <--
     ITEM,
     AIRING_TIME,
 

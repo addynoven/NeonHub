@@ -63,6 +63,7 @@ import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.updates.manga.interactor.GetMangaUpdates
 import tachiyomi.domain.updates.manga.model.MangaUpdatesWithRelations
 import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.UpdatesStateFilters
 import tachiyomi.domain.updates.model.toBooleanOrNull
 import tachiyomi.domain.updates.service.UpdatesPreferences
 import java.util.Locale
@@ -107,6 +108,9 @@ class MangaUpdatesViewModel(
     private val downloadProgress = mutableStateMapOf<Long, Int>()
 
     init {
+        // KMK -->
+        updatesPreferences.adoptStoredQuickFilters()
+        // KMK <--
         viewModelScope.launchIO {
             downloadManager.statusFlow()
                 .catch { logcat(LogPriority.ERROR, it) }
@@ -139,6 +143,15 @@ class MangaUpdatesViewModel(
         }
     }
 
+    // KMK --> shared by the chips and the filter sheet
+    private val stateFilters = combine(
+        updatesPreferences.filterDownloaded.changes(),
+        updatesPreferences.filterUnread.changes(),
+        updatesPreferences.filterStarted.changes(),
+        ::UpdatesStateFilters,
+    )
+    // KMK <--
+
     private val activeFilterCount = getUpdatesItemPreferenceFlow()
         .map { prefs ->
             listOf(
@@ -152,15 +165,15 @@ class MangaUpdatesViewModel(
     private val updateItems = combine(
         getUpdatesItemPreferenceFlow()
             .distinctUntilChanged()
-            .flatMapLatest {
+            .flatMapLatest { prefs ->
                 getUpdates.subscribe(
                     threeMonthsAgo(),
-                    unread = if (it.quickFilter == UpdatesQuickFilter.UNSEEN) true else null,
-                    started = if (it.quickFilter == UpdatesQuickFilter.STARTED) true else null,
-                    bookmarked = it.filterBookmarked.toBooleanOrNull(),
-                    hideExcludedScanlators = it.filterExcludedScanlators,
-                    includedCategories = it.filterIncludedCategories,
-                    excludedCategories = it.filterExcludedCategories,
+                    unread = prefs.stateFilters.unread.toBooleanOrNull(),
+                    started = prefs.stateFilters.started.toBooleanOrNull(),
+                    bookmarked = prefs.filterBookmarked.toBooleanOrNull(),
+                    hideExcludedScanlators = prefs.filterExcludedScanlators,
+                    includedCategories = prefs.filterIncludedCategories,
+                    excludedCategories = prefs.filterExcludedCategories,
                 ).distinctUntilChanged()
             },
         downloadCache.changes,
@@ -182,12 +195,12 @@ class MangaUpdatesViewModel(
         selectedChapterIds,
         downloadStates,
         dialog,
-        combine(activeFilterCount, updatesPreferences.mangaQuickFilter.changes(), newCount, ::Triple),
-    ) { items, selectedIds, downloads, dialog, (activeFilterCount, quickFilter, newCount) ->
+        combine(activeFilterCount, stateFilters, newCount, ::Triple),
+    ) { items, selectedIds, downloads, dialog, (activeFilterCount, stateFilters, newCount) ->
         State(
             isLoading = items == null,
             activeFilterCount = activeFilterCount,
-            quickFilter = quickFilter,
+            stateFilters = stateFilters,
             newCount = newCount,
             items = items.orEmpty().map { item ->
                 val downloadState = downloads[item.update.chapterId]
@@ -201,7 +214,7 @@ class MangaUpdatesViewModel(
                         item.downloadStateProvider
                     },
                 )
-            }.filter { it.matches(quickFilter) },
+            }.filter { it.matches(stateFilters) },
             dialog = dialog,
         )
     }
@@ -210,15 +223,15 @@ class MangaUpdatesViewModel(
     private fun threeMonthsAgo() = Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault())
 
     // The query already narrows to unread and started; repeating them here keeps the list right in the
-    // moment between picking a chip and the query answering. Downloaded is only known here.
-    private fun MangaUpdatesItem.matches(filter: UpdatesQuickFilter): Boolean = filter.matches(
+    // moment between picking a filter and the query answering. Downloaded is only known here.
+    private fun MangaUpdatesItem.matches(filters: UpdatesStateFilters): Boolean = filters.matches(
         seen = update.read,
-        started = update.lastPageRead > 0L,
-        downloaded = downloadStateProvider() == MangaDownload.State.DOWNLOADED,
+        hasProgress = update.lastPageRead > 0L,
+        isDownloaded = downloadStateProvider() == MangaDownload.State.DOWNLOADED,
     )
 
     fun setQuickFilter(filter: UpdatesQuickFilter) {
-        updatesPreferences.mangaQuickFilter.set(filter)
+        updatesPreferences.applyMangaQuickFilter(filter)
     }
 
     private fun List<MangaUpdatesWithRelations>.toUpdateItems(): List<MangaUpdatesItem> {
@@ -468,7 +481,7 @@ class MangaUpdatesViewModel(
             updatesPreferences.filterExcludedScanlators.changes(),
             updatesPreferences.filterIncludedCategories.changes(),
             updatesPreferences.filterExcludedCategories.changes(),
-            updatesPreferences.mangaQuickFilter.changes(),
+            stateFilters,
         ) {
             @Suppress("UNCHECKED_CAST")
             ItemPreferences(
@@ -476,7 +489,7 @@ class MangaUpdatesViewModel(
                 filterExcludedScanlators = it[1] as Boolean,
                 filterIncludedCategories = it[2] as List<Long>,
                 filterExcludedCategories = it[3] as List<Long>,
-                quickFilter = it[4] as UpdatesQuickFilter,
+                stateFilters = it[4] as UpdatesStateFilters,
             )
         }
     }
@@ -491,7 +504,7 @@ class MangaUpdatesViewModel(
         val filterExcludedScanlators: Boolean,
         val filterIncludedCategories: List<Long>,
         val filterExcludedCategories: List<Long>,
-        val quickFilter: UpdatesQuickFilter,
+        val stateFilters: UpdatesStateFilters,
     )
 
     @Immutable
@@ -499,7 +512,7 @@ class MangaUpdatesViewModel(
         val isLoading: Boolean = true,
         val activeFilterCount: Int = 0,
         val items: List<MangaUpdatesItem> = listOf(),
-        val quickFilter: UpdatesQuickFilter = UpdatesQuickFilter.ALL,
+        val stateFilters: UpdatesStateFilters = UpdatesStateFilters(),
         val newCount: Int = 0,
         val dialog: Dialog? = null,
     ) {

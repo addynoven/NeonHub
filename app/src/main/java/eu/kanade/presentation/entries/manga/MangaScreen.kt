@@ -51,9 +51,11 @@ import eu.kanade.presentation.components.relativeDateTimeText
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.presentation.entries.EntryScreenItem
 import eu.kanade.presentation.entries.components.EntryBottomActionMenu
+import eu.kanade.presentation.entries.components.EntryRecommendsButton
 import eu.kanade.presentation.entries.components.EntryToolbar
 import eu.kanade.presentation.entries.components.ItemHeader
 import eu.kanade.presentation.entries.components.MissingItemCountListItem
+import eu.kanade.presentation.entries.components.rememberEntryMergeAction
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.entries.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.entries.manga.components.MangaActionRow
@@ -502,6 +504,13 @@ private fun MangaScreenSmallImpl(
                             onTrackingClicked = onTrackingClicked,
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
+                            // SY -->
+                            onMergeClicked = rememberEntryMergeAction(
+                                entryId = state.manga.id,
+                                isManga = true,
+                                favorite = state.manga.favorite,
+                            ),
+                            // SY <--
                         )
                     }
 
@@ -536,6 +545,15 @@ private fun MangaScreenSmallImpl(
                         )
                     }
                     // KMK <--
+
+                    // SY -->
+                    item(
+                        key = EntryScreenItem.INFO_BUTTONS,
+                        contentType = EntryScreenItem.INFO_BUTTONS,
+                    ) {
+                        EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                    }
+                    // SY <--
 
                     item(
                         key = EntryScreenItem.ITEM_HEADER,
@@ -793,6 +811,13 @@ fun MangaScreenLargeImpl(
                             onTrackingClicked = onTrackingClicked,
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
+                            // SY -->
+                            onMergeClicked = rememberEntryMergeAction(
+                                entryId = state.manga.id,
+                                isManga = true,
+                                favorite = state.manga.favorite,
+                            ),
+                            // SY <--
                         )
                         ExpandableMangaDescription(
                             defaultExpandState = true,
@@ -814,6 +839,9 @@ fun MangaScreenLargeImpl(
                             onSeeAll = onRelatedMangasScreenClick.takeIf { state.hasKeywordRecommendations },
                         )
                         // KMK <--
+                        // SY -->
+                        EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                        // SY <--
                     }
                 },
                 endContent = {
