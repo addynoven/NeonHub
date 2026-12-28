@@ -71,7 +71,7 @@
 
     <string name="special_services">Special Services</string>
     <string name="pref_category_connections">Connections</string>
-    <string name="pref_connections_summary">Discord, more to come..</string>
+    <string name="pref_connections_summary">Discord status</string>
     <string name="connections_info">Special Services that are unique to Neon Hub and enhance the way you use the app</string>
     <string name="connections_discord">Discord</string>
     <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and Neon Hub does not share it anywhere else</string>
@@ -148,7 +148,7 @@
 
     <string name="pref_custom_color">Custom Color Picker</string>
     <string name="custom_color_description">Pick a color for the custom Theme</string>
-    <string name="theme_custom">Custom Theme</string>
+    <string name="theme_custom">Custom theme</string>
 
 
     <string name="label_sync">Sync</string>
@@ -663,7 +663,7 @@
     <string name="pref_smart_sync_tracker_summary">Skip completed items and stop at entry in progress</string>
 
     <!-- Cover-based theme -->
-    <string name="pref_anime_info">Entry Info Theme</string>
+    <string name="pref_anime_info">Entry info theme</string>
     <string name="pref_theme_cover_based">Cover-based theme</string>
     <string name="pref_library_colored">Colored covers while loading</string>
     <string name="pref_library_colored_summary">Cover placeholders in the library, updates and history use the cover\'s own color</string>
@@ -982,7 +982,7 @@
     <string name="google_cast_sheet_subtitle">Pick a TV or Chromecast on your Wi-Fi</string>
     <string name="cast_available_devices">Available devices</string>
     <string name="cast_nothing_playing">Nothing is playing yet</string>
-    <string name="pref_google_cast_custom_picker">Animetail device picker for Google Cast</string>
+    <string name="pref_google_cast_custom_picker">Neon Hub device picker for Google Cast</string>
     <string name="pref_google_cast_custom_picker_summary">When off, Google’s own cast dialog is used</string>
     <string name="cast_tv_volume">TV volume</string>
     <string name="cast_mute">Mute</string>
