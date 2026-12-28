@@ -43,13 +43,13 @@ class MangaLibraryScreenTest : ScreenTest() {
 
     private fun item(entry: LibraryManga) = MangaLibraryItem(
         libraryManga = entry,
-        downloadCount = 2,
+        downloadCount = 5,
         unreadCount = entry.unreadCount,
         isLocal = false,
         sourceName = Invented.SOURCE_NAME,
         sourceLanguage = "en",
         badges = MangaLibraryItem.Badges(
-            downloadCount = 2,
+            downloadCount = 5,
             unreadCount = entry.unreadCount,
             isLocal = false,
             sourceLanguage = "en",
