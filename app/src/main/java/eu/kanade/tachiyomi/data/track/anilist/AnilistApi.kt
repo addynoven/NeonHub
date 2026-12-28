@@ -39,6 +39,7 @@ import mihon.graphql.anilist.AniListGetPopularMangaQuery
 import mihon.graphql.anilist.AniListSearchAnimeQuery
 import mihon.graphql.anilist.AniListSearchCastQuery
 import mihon.graphql.anilist.AniListSearchMangaQuery
+import mihon.graphql.anilist.AniListSearchNovelsQuery
 import mihon.graphql.anilist.AniListUpdateAnimeMutation
 import mihon.graphql.anilist.AniListUpdateMangaMutation
 import mihon.graphql.anilist.type.FuzzyDateInput
@@ -231,7 +232,9 @@ class AnilistApi(
         return authClient.newCall(request).awaitSuccess().use { it.body.string() }
     }
 
-    suspend fun search(search: String): List<MangaTrackSearch> {
+    suspend fun search(search: String, novels: Boolean = false): List<MangaTrackSearch> {
+        if (novels) return searchNovels(search)
+
         return graphQlClient
             .query(
                 AniListSearchMangaQuery(search = search),
@@ -243,6 +246,22 @@ class AnilistApi(
             ) {
                 it.Page?.media
                     ?.mapNotNull { alManga -> alManga?.toTrackSearch(trackerId) }
+                    ?: emptyList()
+            }
+    }
+
+    private suspend fun searchNovels(search: String): List<MangaTrackSearch> {
+        return graphQlClient
+            .query(
+                AniListSearchNovelsQuery(search = search),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "AniList: Novel search failed",
+                default = { emptyList() },
+            ) {
+                it.Page?.media
+                    ?.mapNotNull { novel -> novel?.toTrackSearch(trackerId) }
                     ?: emptyList()
             }
     }

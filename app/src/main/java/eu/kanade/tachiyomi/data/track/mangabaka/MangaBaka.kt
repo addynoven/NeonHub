@@ -128,6 +128,12 @@ class MangaBaka(
         return api.search(query)
     }
 
+    override suspend fun searchNovels(query: String): List<MangaTrackSearch> {
+        if (query.startsWith(SEARCH_ID_PREFIX)) return searchManga(query)
+
+        return api.search(query, novels = true)
+    }
+
     override suspend fun refresh(track: MangaTrack): MangaTrack {
         val remoteTrack = api.findLibManga(track) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)

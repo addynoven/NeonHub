@@ -10,6 +10,7 @@ import mihon.graphql.shikimori.ShikimoriGetLibMangaQuery
 import mihon.graphql.shikimori.ShikimoriGetMangaDetailsQuery
 import mihon.graphql.shikimori.ShikimoriSearchAnimeQuery
 import mihon.graphql.shikimori.ShikimoriSearchMangaQuery
+import mihon.graphql.shikimori.ShikimoriSearchNovelsQuery
 import mihon.graphql.shikimori.fragment.AnimeFragment
 import mihon.graphql.shikimori.fragment.MangaFragment
 import mihon.graphql.shikimori.type.AnimeKindEnum
@@ -55,6 +56,10 @@ internal fun ShikimoriGetLibAnimeQuery.Anime.toTrack(trackId: Long): AnimeTrack 
 }
 
 internal fun ShikimoriGetMangaDetailsQuery.Manga.toTrackSearch(trackId: Long): MangaTrackSearch {
+    return mangaFragment.toTrackSearch(trackId)
+}
+
+internal fun ShikimoriSearchNovelsQuery.Manga.toTrackSearch(trackId: Long): MangaTrackSearch {
     return mangaFragment.toTrackSearch(trackId)
 }
 
@@ -117,7 +122,10 @@ private fun MangaKindEnum?.toLocalString() = when (this) {
 
     MangaKindEnum.doujin -> "Doujin"
 
-    // light novel & novel omitted by query filter, fall back to empty if included
+    MangaKindEnum.light_novel -> "Light novel"
+
+    MangaKindEnum.novel -> "Novel"
+
     else -> ""
 }
 

@@ -88,7 +88,7 @@ class MyAnimeListApi(
         authClient.newCall(GET(url)).awaitSuccess().use { it.body.string() }
     }
 
-    suspend fun search(query: String): List<MangaTrackSearch> {
+    suspend fun search(query: String, novels: Boolean = false): List<MangaTrackSearch> {
         return withIOContext {
             val url = "$BASE_API_URL/manga".toUri().buildUpon()
                 // MAL API throws a 400 when the query is over 64 characters...
@@ -101,7 +101,7 @@ class MyAnimeListApi(
                     .awaitSuccess()
                     .parseAs<MALSearchResult>()
                     .data
-                    .filter { !(it.node.mediaType.contains("novel")) }
+                    .filter { it.node.mediaType.contains("novel") == novels }
                     .map { parseSearchItem(it.node) }
             }
         }

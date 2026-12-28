@@ -34,6 +34,7 @@ import mihon.graphql.shikimori.ShikimoriGetMangaDetailsQuery
 import mihon.graphql.shikimori.ShikimoriGetMangaMetadataQuery
 import mihon.graphql.shikimori.ShikimoriSearchAnimeQuery
 import mihon.graphql.shikimori.ShikimoriSearchMangaQuery
+import mihon.graphql.shikimori.ShikimoriSearchNovelsQuery
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -184,7 +185,9 @@ class ShikimoriApi(
         }
     }
 
-    suspend fun search(search: String): List<MangaTrackSearch> {
+    suspend fun search(search: String, novels: Boolean = false): List<MangaTrackSearch> {
+        if (novels) return searchNovels(search)
+
         return graphQlClient
             .query(
                 ShikimoriSearchMangaQuery(search = search),
@@ -196,6 +199,22 @@ class ShikimoriApi(
             ) {
                 it.mangas.map { manga ->
                     manga.toTrackSearch(trackerId)
+                }
+            }
+    }
+
+    private suspend fun searchNovels(search: String): List<MangaTrackSearch> {
+        return graphQlClient
+            .query(
+                ShikimoriSearchNovelsQuery(search = search),
+            )
+            .execute()
+            .dataOrElse(
+                errorLog = "Shikimori: Novel search failed",
+                default = { emptyList() },
+            ) {
+                it.mangas.map { novel ->
+                    novel.toTrackSearch(trackerId)
                 }
             }
     }
