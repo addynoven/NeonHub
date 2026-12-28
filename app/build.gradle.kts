@@ -355,6 +355,8 @@ dependencies {
 
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // An in-memory database on the JVM, for tests of what is stored
+    testImplementation(libs.sqldelight.sqliteDriver)
 
     // mpv-android
     implementation(aniyomilibs.aniyomi.mpv)

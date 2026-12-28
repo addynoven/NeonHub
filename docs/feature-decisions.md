@@ -264,3 +264,12 @@ One vector mascot in `art/mascot` (rules in its README) now draws every icon, lo
 appearance; `neonmanga.feature.mascot.Mascot` is the component for anything new in the app. The logos
 say Neon Hub. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
 pinned shortcuts survive the update.
+
+## Feed for every media type (2026-12-28)
+
+The Feed tab has the same Watch / Read / Novels chips as the other Browse tabs and shows one kind at a
+time; adding, sorting, moving, deleting, searching and refreshing act on that kind only. The kind is not
+stored: it follows from the source, so existing feeds needed no migration. The limit of 20 counts the
+feeds of one kind. Manga and novel sources also got the per-source feed page anime had (Latest, Popular
+and saved searches as rows, from Komikku), behind the same "Replace latest button" setting, on by default.
+The local manga source opens its browse screen instead, as its id is the local anime source's.

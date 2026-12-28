@@ -97,7 +97,12 @@ data class BrowseMangaSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,
     val savedSearch: Long? = null,
+    val filtersJson: String? = null,
 ) : NavKey
+
+/** The page of one manga or novel source: its rows of Latest, Popular and saved searches. */
+@Serializable
+data class MangaSourceFeedRoute(val sourceId: Long) : NavKey
 
 /** A recommendation that has only a title: pick the source to look for it in (manga or anime sources). */
 @Serializable

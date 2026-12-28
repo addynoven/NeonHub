@@ -28,6 +28,7 @@ import eu.kanade.presentation.browse.components.FeedSortAlphabeticallyDialog
 import eu.kanade.presentation.browse.components.SourceFeedDeleteDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
+import eu.kanade.tachiyomi.ui.browse.BrowseMedia
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -48,10 +49,13 @@ fun feedTab(
     // KMK -->
     screenModel: FeedScreenModel,
     // KMK <--
+    /** The kind the Watch / Read / Novels switch is on: the tab shows and changes only its feeds. */
+    media: BrowseMedia,
 ): TabContent {
     val navigator = LocalNavigator.current
     val state by screenModel.state.collectAsState()
-    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable(media) { mutableStateOf<String?>(null) }
+    val shownItems = state.items?.filter { it.media == media }
 
     // KMK -->
     val scope = rememberCoroutineScope()
@@ -104,7 +108,7 @@ fun feedTab(
                     title = stringResource(MR.strings.action_add),
                     icon = Icons.Outlined.Add,
                     onClick = {
-                        screenModel.openAddDialog()
+                        screenModel.openAddDialog(media)
                     },
                 ),
                 // KMK -->
@@ -124,18 +128,22 @@ fun feedTab(
             ) { showingFeedOrderScreen ->
                 if (showingFeedOrderScreen) {
                     FeedOrderScreen(
-                        state = state,
+                        state = state.copy(items = shownItems),
                         onClickDelete = screenModel::openDeleteDialog,
-                        onClickMoveUp = screenModel::moveUp,
-                        onClickMoveDown = screenModel::moveDown,
+                        onClickMoveUp = { screenModel.moveUp(it, media) },
+                        onClickMoveDown = { screenModel.moveDown(it, media) },
                     )
                 } else {
                     // KMK <--
                     SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
                         FeedScreen(
                             state = state.copy(
-                                items = state.items?.filter { sourceNameMatches(it.title, searchQuery) },
+                                items = shownItems?.filter { sourceNameMatches(it.title, searchQuery) },
                             ),
+                            media = media,
+                            // Nothing matching the search is not the same as having no feed of this kind
+                            isSearching = !shownItems.isNullOrEmpty(),
+                            onClickAdd = { screenModel.openAddDialog(media) },
                             contentPadding = listPadding,
                             onClickSavedSearch = { savedSearch, source ->
                                 screenModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
@@ -181,7 +189,7 @@ fun feedTab(
                                 }
                             },
                             // KMK <--
-                            onRefresh = screenModel::init,
+                            onRefresh = { screenModel.refresh(media) },
                             getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
                             onClickMangaSource = { source, savedSearch ->
                                 screenModel.sourcePreferences.lastUsedSource.set(source.id)
@@ -258,15 +266,15 @@ fun feedTab(
                             canMoveDown = dialog.canMoveDown,
                             onDismissRequest = onDismissRequest,
                             onClickDelete = { screenModel.openDeleteDialog(it) },
-                            onMoveUp = { screenModel.moveUp(it) },
-                            onMoveDown = { screenModel.moveDown(it) },
+                            onMoveUp = { screenModel.moveUp(it, media) },
+                            onMoveDown = { screenModel.moveDown(it, media) },
                         )
                     }
 
                     is FeedScreenModel.Dialog.SortAlphabetically -> {
                         FeedSortAlphabeticallyDialog(
                             onDismissRequest = onDismissRequest,
-                            onSort = { screenModel.sortAlphabetically() },
+                            onSort = { screenModel.sortAlphabetically(media) },
                         )
                     }
                     // KMK <--

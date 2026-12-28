@@ -412,6 +412,10 @@
     <string name="feed_delete">Delete feed item?</string>
     <string name="feed_tab_empty">You don\'t have any sources in your feed, navigate to the top right to add one</string>
     <string name="feed_add">Add %1$s to feed?</string>
+    <string name="feed_empty_watch">No anime in your feed yet</string>
+    <string name="feed_empty_read">No manga in your feed yet</string>
+    <string name="feed_empty_novels">No novels in your feed yet</string>
+    <string name="feed_no_sources">No sources to add. Install an extension or turn a source on first.</string>
 
 
     <string name="pref_source_related_mangas">Suggestions</string>

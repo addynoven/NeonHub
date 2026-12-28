@@ -74,6 +74,7 @@ import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MangaSourceSearchScr
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaSearchScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
+import eu.kanade.tachiyomi.ui.browse.manga.source.feed.MangaSourceFeedScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
 import eu.kanade.tachiyomi.ui.browse.smartsearch.FindInSourceScreen
 import eu.kanade.tachiyomi.ui.browse.smartsearch.SmartSearchScreen
@@ -170,8 +171,11 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<BrowseMangaSourceRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {
-            BrowseMangaSourceScreen(route.sourceId, route.listingQuery, route.savedSearch)
+            BrowseMangaSourceScreen(route.sourceId, route.listingQuery, route.savedSearch, route.filtersJson)
         }
+    }
+    entry<MangaSourceFeedRoute> { route ->
+        MangaSourceFeedScreen(route.sourceId)
     }
     entry<FindInSourceRoute> { route ->
         FindInSourceScreen(route.title, route.anime)
