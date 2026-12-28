@@ -59,6 +59,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.domain.ui.model.RecentsMedium
+import eu.kanade.domain.ui.model.RecentsRequest
+import eu.kanade.domain.ui.model.RecentsSection
+import eu.kanade.domain.ui.model.StartScreen
+import eu.kanade.domain.ui.model.barTabs
+import eu.kanade.domain.ui.model.movedToMore
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
