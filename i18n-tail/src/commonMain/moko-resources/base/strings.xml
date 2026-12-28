@@ -1294,4 +1294,13 @@
     <string name="player_sheets_more_screenshot">Screenshot</string>
     <string name="clear_db_keep_seen">Keep entries with watched episodes</string>
     <string name="clear_db_seen_warning">Watched episodes and progress of non-library entries will be lost</string>
+    <string name="lock_times">Lock times</string>
+    <string name="lock_times_empty">The app locks at any time of day. Tap the plus button to limit the lock to a time of day.</string>
+    <string name="lock_time_conflicts">This lock time overlaps one that already exists</string>
+    <string name="lock_time_start">Locks from</string>
+    <string name="lock_time_end">Until</string>
+    <string name="lock_time_delete">Delete lock time</string>
+    <string name="lock_time_delete_confirmation">Delete %1$s?</string>
+    <string name="lock_days">Lock days</string>
+    <string name="lock_days_summary">Only lock the app on these days of the week</string>
 </resources>

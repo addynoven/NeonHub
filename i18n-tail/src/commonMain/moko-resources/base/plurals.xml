@@ -77,4 +77,8 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <plurals name="lock_times_count">
+        <item quantity="one">%1$d lock time</item>
+        <item quantity="other">%1$d lock times</item>
+    </plurals>
 </resources>

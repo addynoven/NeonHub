@@ -309,6 +309,9 @@ data object SyncSettingsSelectorRoute : NavKey
 data object SourceCategoriesRoute : NavKey
 
 @Serializable
+data object LockTimesRoute : NavKey
+
+@Serializable
 data object SyncTriggerOptionsRoute : NavKey
 
 @Serializable
