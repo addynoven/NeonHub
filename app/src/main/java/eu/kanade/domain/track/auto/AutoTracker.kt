@@ -180,7 +180,7 @@ class AutoTracker(
         AutoTrackType.ANIME -> this is AnimeTracker
     }
 
-    private fun isAdult(manga: Manga) =
+    private suspend fun isAdult(manga: Manga) =
         mangaSourceManager.get(manga.source).isNsfw(mangaExtensionManager) || hasAdultGenre(manga.genre)
 
     private fun isAdult(anime: Anime) =
