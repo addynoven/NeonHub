@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Deselect
@@ -17,6 +19,7 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.browse.MigrateScrollBar
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.entries.anime.components.BaseAnimeListItem
@@ -44,6 +47,9 @@ fun MigrateAnimeScreen(
     onClickMigrate: () -> Unit,
 ) {
     val isSelectionMode = state.selectedAnimeIds.isNotEmpty()
+    // KMK -->
+    val listState = rememberLazyListState()
+    // KMK <--
     Scaffold(
         topBar = { scrollBehavior ->
             AppBar(
@@ -70,6 +76,9 @@ fun MigrateAnimeScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        // KMK -->
+        bottomBar = { MigrateScrollBar(listState) },
+        // KMK <--
         floatingActionButton = {
             if (isSelectionMode) {
                 SmallExtendedFloatingActionButton(
@@ -94,6 +103,7 @@ fun MigrateAnimeScreen(
         }
 
         MigrateAnimeContent(
+            listState = listState,
             contentPadding = contentPadding,
             state = state,
             onClickItem = onClickItem,
@@ -105,6 +115,7 @@ fun MigrateAnimeScreen(
 
 @Composable
 private fun MigrateAnimeContent(
+    listState: LazyListState,
     contentPadding: PaddingValues,
     state: MigrateAnimeViewModel.State,
     onClickItem: (Anime) -> Unit,
@@ -113,6 +124,7 @@ private fun MigrateAnimeContent(
 ) {
     val selectionMode = state.selectedAnimeIds.isNotEmpty()
     FastScrollLazyColumn(
+        state = listState,
         contentPadding = contentPadding,
     ) {
         items(state.titles) { anime ->
