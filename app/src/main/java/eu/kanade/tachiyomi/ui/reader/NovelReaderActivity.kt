@@ -20,6 +20,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,11 +69,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -95,13 +100,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -109,6 +120,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import eu.kanade.domain.entries.manga.model.readerOrientation
+import eu.kanade.presentation.reader.ReaderNavigationOverlay
+import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
@@ -117,8 +130,19 @@ import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.reader.novel.NovelBrightnessAndColor
 import eu.kanade.tachiyomi.ui.reader.novel.NovelColorFilterSettings
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPagePaddingBottom
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPagePaddingTop
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPagedPreferences
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPagedSettings
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPager
+import eu.kanade.tachiyomi.ui.reader.novel.NovelPagination
+import eu.kanade.tachiyomi.ui.reader.novel.NovelParagraphPadding
+import eu.kanade.tachiyomi.ui.reader.novel.novelNavigation
 import eu.kanade.tachiyomi.ui.reader.novel.novelPageColors
+import eu.kanade.tachiyomi.ui.reader.novel.rememberNovelPages
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
+import eu.kanade.tachiyomi.ui.reader.viewer.navigation.DisabledNavigation
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -135,6 +159,7 @@ import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -377,6 +402,22 @@ class NovelReaderActivity : BaseActivity() {
         var selectedVoiceName by remember { mutableStateOf(initialTtsVoice) }
         var availableVoices by remember { mutableStateOf<List<Voice>>(emptyList()) }
 
+        // Paged modes and tap zones
+        val pagedPreferences = remember { NovelPagedPreferences(graph.preferenceStore) }
+        val readingMode by pagedPreferences.readingMode.collectAsState()
+        val navigationMode by pagedPreferences.navigationMode.collectAsState()
+        val tappingInverted by pagedPreferences.tappingInverted.collectAsState()
+        val smallerTapZone by readerPreferences.smallerTapZone.collectAsState()
+        val navigation = remember(readingMode, navigationMode, tappingInverted) {
+            novelNavigation(readingMode, navigationMode, tappingInverted)
+        }
+        ViewerNavigation.smallerTapZone = smallerTapZone
+        val navigationOverlay = remember { ReaderNavigationOverlayState() }
+        var viewport by remember { mutableStateOf(IntSize.Zero) }
+        var tapPosition by remember { mutableStateOf(Offset.Zero) }
+        // Where the reader is, counted like the scrolling list: 0 is the title, paragraph n is item n + 1
+        var anchorItem by remember { mutableIntStateOf(0) }
+
         // TTS State
         var ttsReady by remember { mutableStateOf(false) }
         var ttsInitFailed by remember { mutableStateOf(false) }
@@ -409,9 +450,13 @@ class NovelReaderActivity : BaseActivity() {
             requestedOrientation = applied.flag
         }
 
+        LaunchedEffect(navigation) {
+            navigationOverlay.setNavigation(navigation, readerPreferences.showNavigationOverlayOnStart.get())
+        }
+
         // Auto-scroll loop
-        LaunchedEffect(autoScroll, autoScrollSpeed, isLoading) {
-            if (!autoScroll || isLoading) return@LaunchedEffect
+        LaunchedEffect(autoScroll, autoScrollSpeed, isLoading, readingMode) {
+            if (!autoScroll || isLoading || readingMode.isPaged) return@LaunchedEffect
             while (autoScroll) {
                 delay((80L / autoScrollSpeed).toLong().coerceIn(20L, 200L))
                 val cur = listState.firstVisibleItemIndex
@@ -420,9 +465,13 @@ class NovelReaderActivity : BaseActivity() {
             }
         }
 
-        suspend fun markProgress(chapter: Chapter, paragraphIdx: Int, totalParagraphs: Int) {
+        suspend fun markProgress(
+            chapter: Chapter,
+            paragraphIdx: Int,
+            totalParagraphs: Int,
+            completed: Boolean = totalParagraphs > 0 && paragraphIdx >= totalParagraphs - 2,
+        ) {
             if (incognito) return
-            val completed = totalParagraphs > 0 && paragraphIdx >= totalParagraphs - 2
             runCatching {
                 graph.updateChapter.await(
                     ChapterUpdate(chapter.id) {
@@ -488,8 +537,11 @@ class NovelReaderActivity : BaseActivity() {
                 val total = paragraphs.size
                 scope.launch { markProgress(chapter, index, total) }
             }
-            scope.launch {
-                listState.animateScrollToItem(index)
+            // Paged modes follow the voice from the composition, the list isn't there to scroll
+            if (!readingMode.isPaged) {
+                scope.launch {
+                    listState.animateScrollToItem(index)
+                }
             }
         }
 
@@ -538,13 +590,14 @@ class NovelReaderActivity : BaseActivity() {
                 val html = downloaded ?: (ownerSource ?: source).getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
             }.onSuccess { parsed ->
+                val savedIdx = if (autoStartTts) 0 else chapter.lastPageRead.toInt().coerceIn(0, (parsed.size - 1).coerceAtLeast(0))
+                anchorItem = savedIdx
                 paragraphs = parsed
                 isLoading = false
-                val savedIdx = if (autoStartTts) 0 else chapter.lastPageRead.toInt().coerceIn(0, (parsed.size - 1).coerceAtLeast(0))
                 if (autoStartTts && parsed.isNotEmpty()) {
                     speakParagraph(0)
                 }
-                listState.scrollToItem(savedIdx)
+                listState.requestScrollToItem(savedIdx)
             }.onFailure { err ->
                 // formattedMessage words this for both modes, never as a raw stack trace
                 errorMessage = with(this@NovelReaderActivity) { err.formattedMessage }
@@ -668,19 +721,170 @@ class NovelReaderActivity : BaseActivity() {
             loadChapterAt(startIdx)
         }
 
-        // Save scroll progress
-        LaunchedEffect(listState, currentChapterIndex, paragraphs) {
-            snapshotFlow { listState.firstVisibleItemIndex }
-                .distinctUntilChanged()
-                .collect { visibleIdx ->
-                    val chapter = chapters.getOrNull(currentChapterIndex) ?: return@collect
-                    if (paragraphs.isNotEmpty()) {
-                        markProgress(chapter, visibleIdx, paragraphs.size)
-                    }
-                }
+        val currentChapter = chapters.getOrNull(currentChapterIndex)
+
+        val bodyStyle = TextStyle(
+            fontFamily = font.family,
+            fontSize = fontSize.sp,
+            lineHeight = (fontSize * lineHeight).sp,
+            textAlign = align.align,
+        )
+        val headerStyle = TextStyle(
+            fontFamily = font.family,
+            fontSize = (fontSize + 4f).sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = ((fontSize + 4f) * 1.3f).sp,
+        )
+        val pages = rememberNovelPages(
+            paragraphs = if (readingMode.isPaged) paragraphs else emptyList(),
+            header = currentChapter?.name.orEmpty(),
+            style = bodyStyle,
+            headerStyle = headerStyle,
+            viewport = viewport,
+            sidePadding = sidePadding.dp,
+            paragraphSpacing = paraSpacing.dp,
+        )
+        // One page more than the text, for the previous and next chapter buttons
+        val pagerState = remember(pages) {
+            PagerState(currentPage = NovelPagination.pageOfItem(pages, anchorItem)) { pages.size + 1 }
         }
 
-        val currentChapter = chapters.getOrNull(currentChapterIndex)
+        // Leaving a paged mode, the list takes over at the same paragraph
+        LaunchedEffect(readingMode.isPaged) {
+            if (!readingMode.isPaged) listState.requestScrollToItem(anchorItem)
+        }
+
+        // Save scroll progress
+        LaunchedEffect(listState, pagerState, currentChapterIndex, paragraphs, readingMode.isPaged) {
+            if (readingMode.isPaged) {
+                if (pages.isEmpty()) return@LaunchedEffect
+                snapshotFlow { pagerState.currentPage }
+                    .distinctUntilChanged()
+                    .collect { page ->
+                        val chapter = chapters.getOrNull(currentChapterIndex) ?: return@collect
+                        anchorItem = NovelPagination.itemOfPage(pages, page)
+                        markProgress(chapter, anchorItem, paragraphs.size, completed = page >= pages.lastIndex)
+                    }
+            } else {
+                snapshotFlow { listState.firstVisibleItemIndex }
+                    .distinctUntilChanged()
+                    .collect { visibleIdx ->
+                        val chapter = chapters.getOrNull(currentChapterIndex) ?: return@collect
+                        if (paragraphs.isNotEmpty()) {
+                            anchorItem = visibleIdx
+                            markProgress(chapter, visibleIdx, paragraphs.size)
+                        }
+                    }
+            }
+        }
+
+        LaunchedEffect(ttsParagraphIndex, pagerState) {
+            if (readingMode.isPaged && isTtsActive && ttsParagraphIndex >= 0 && pages.isNotEmpty()) {
+                pagerState.animateScrollToPage(NovelPagination.pageOfItem(pages, ttsParagraphIndex + 1))
+            }
+        }
+
+        fun turnPage(forward: Boolean) {
+            val atEnd = if (readingMode.isPaged) {
+                if (forward) pagerState.currentPage >= pages.size else pagerState.currentPage <= 0
+            } else {
+                if (forward) !listState.canScrollForward else !listState.canScrollBackward
+            }
+            scope.launch {
+                when {
+                    atEnd -> {
+                        val index = currentChapterIndex + if (forward) 1 else -1
+                        if (index in chapters.indices) loadChapterAt(index)
+                    }
+                    readingMode.isPaged -> pagerState.animateScrollToPage(pagerState.currentPage + if (forward) 1 else -1)
+                    else -> listState.animateScrollBy(viewport.height * 0.75f * if (forward) 1 else -1)
+                }
+            }
+        }
+
+        fun onReaderTap() {
+            if (showBars || viewport == IntSize.Zero) {
+                showBars = !showBars
+                return
+            }
+            val position = Offset(tapPosition.x / viewport.width, tapPosition.y / viewport.height)
+            when (navigation.getAction(position)) {
+                ViewerNavigation.Action.MENU -> showBars = true
+                ViewerNavigation.Action.FORWARD -> turnPage(forward = true)
+                ViewerNavigation.Action.BACKWARD -> turnPage(forward = false)
+            }
+        }
+
+        // The paragraph shown at the top, where reading aloud starts from
+        fun ttsStartParagraph(): Int {
+            val index = if (readingMode.isPaged) {
+                NovelPagination.itemOfPage(pages, pagerState.currentPage) - 1
+            } else {
+                listState.firstVisibleItemIndex
+            }
+            return index.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
+        }
+
+        fun progressPercent(): Int {
+            val read = if (readingMode.isPaged) {
+                (pagerState.currentPage + 1).toFloat() / pages.size.coerceAtLeast(1)
+            } else {
+                (listState.firstVisibleItemIndex + 1).toFloat() / paragraphs.size.coerceAtLeast(1)
+            }
+            return (read * 100).roundToInt().coerceIn(0, 100)
+        }
+
+        val paragraphText: @Composable (Int, String) -> Unit = { index, paragraph ->
+            val isSpoken = isTtsActive && index == ttsParagraphIndex
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isSpoken) theme.ttsHighlight else Color.Transparent)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (isTtsActive && ttsTapJump) speakParagraph(index) else onReaderTap()
+                        },
+                        onLongClick = { speakParagraph(index) },
+                    )
+                    // Pages are measured at full width, so the highlight can't narrow the text there
+                    .padding(
+                        horizontal = if (isSpoken && !readingMode.isPaged) 8.dp else 0.dp,
+                        vertical = NovelParagraphPadding,
+                    ),
+            ) {
+                Text(
+                    text = paragraph,
+                    color = theme.text,
+                    style = LocalTextStyle.current.merge(bodyStyle),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        val chapterButtons: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Button(
+                    enabled = currentChapterIndex > 0,
+                    onClick = { scope.launch { loadChapterAt(currentChapterIndex - 1) } },
+                ) {
+                    Text("Previous")
+                }
+                Button(
+                    enabled = currentChapterIndex in 0 until chapters.lastIndex,
+                    onClick = { scope.launch { loadChapterAt(currentChapterIndex + 1) } },
+                ) {
+                    Text("Next Chapter")
+                }
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -688,9 +892,29 @@ class NovelReaderActivity : BaseActivity() {
                 .novelPageColors(readerPreferences)
                 .background(theme.background)
                 .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
+                .onSizeChanged { viewport = it }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        tapPosition = down.position
+                        navigationOverlay.hide()
+                    }
+                }
                 .onPreviewKeyEvent { keyEvent ->
                     if (!volumeScroll || keyEvent.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) {
                         false
+                    } else if (readingMode.isPaged) {
+                        when (keyEvent.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                                turnPage(forward = true)
+                                true
+                            }
+                            KeyEvent.KEYCODE_VOLUME_UP -> {
+                                turnPage(forward = false)
+                                true
+                            }
+                            else -> false
+                        }
                     } else {
                         when (keyEvent.nativeKeyEvent.keyCode) {
                             KeyEvent.KEYCODE_VOLUME_DOWN -> {
@@ -732,10 +956,62 @@ class NovelReaderActivity : BaseActivity() {
                     }
                 }
 
+                readingMode.isPaged -> {
+                    NovelPager(readingMode, pagerState, Modifier.fillMaxSize()) { page ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { onReaderTap() }
+                                .padding(
+                                    start = sidePadding.dp,
+                                    end = sidePadding.dp,
+                                    top = NovelPagePaddingTop,
+                                    bottom = NovelPagePaddingBottom,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(paraSpacing.dp),
+                        ) {
+                            if (page == 0 && currentChapter != null) {
+                                Text(
+                                    text = currentChapter.name,
+                                    color = theme.text,
+                                    style = LocalTextStyle.current.merge(headerStyle),
+                                    modifier = Modifier.padding(bottom = 12.dp),
+                                )
+                            }
+                            val segments = pages.getOrNull(page)
+                            if (segments == null) {
+                                if (pages.isNotEmpty()) chapterButtons()
+                            } else {
+                                segments.forEach { segment ->
+                                    val text = paragraphs.getOrNull(segment.paragraph) ?: return@forEach
+                                    paragraphText(
+                                        segment.paragraph,
+                                        text.substring(segment.start, segment.end.coerceAtMost(text.length)),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 else -> {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (navigation is DisabledNavigation) {
+                                    Modifier
+                                } else {
+                                    Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { onReaderTap() }
+                                },
+                            ),
                         contentPadding = PaddingValues(
                             start = sidePadding.dp,
                             end = sidePadding.dp,
@@ -749,83 +1025,27 @@ class NovelReaderActivity : BaseActivity() {
                                 Text(
                                     text = currentChapter.name,
                                     color = theme.text,
-                                    fontFamily = font.family,
-                                    fontSize = (fontSize + 4f).sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = ((fontSize + 4f) * 1.3f).sp,
+                                    style = LocalTextStyle.current.merge(headerStyle),
                                     modifier = Modifier.padding(bottom = 12.dp),
                                 )
                             }
                         }
 
-                        itemsIndexed(paragraphs) { index, paragraph ->
-                            val isSpoken = isTtsActive && index == ttsParagraphIndex
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isSpoken) theme.ttsHighlight else Color.Transparent)
-                                    .combinedClickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = {
-                                            if (isTtsActive && ttsTapJump) {
-                                                speakParagraph(index)
-                                            } else {
-                                                showBars = !showBars
-                                            }
-                                        },
-                                        onLongClick = {
-                                            speakParagraph(index)
-                                        },
-                                    )
-                                    .padding(horizontal = if (isSpoken) 8.dp else 0.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = paragraph,
-                                    color = theme.text,
-                                    fontFamily = font.family,
-                                    textAlign = align.align,
-                                    fontSize = fontSize.sp,
-                                    lineHeight = (fontSize * lineHeight).sp,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
+                        itemsIndexed(paragraphs) { index, paragraph -> paragraphText(index, paragraph) }
 
-                        item(key = "chapter_footer") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 24.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Button(
-                                    enabled = currentChapterIndex > 0,
-                                    onClick = { scope.launch { loadChapterAt(currentChapterIndex - 1) } },
-                                ) {
-                                    Text("Previous")
-                                }
-                                Button(
-                                    enabled = currentChapterIndex in 0 until chapters.lastIndex,
-                                    onClick = { scope.launch { loadChapterAt(currentChapterIndex + 1) } },
-                                ) {
-                                    Text("Next Chapter")
-                                }
-                            }
-                        }
+                        item(key = "chapter_footer") { chapterButtons() }
                     }
                 }
             }
 
             NovelBrightnessAndColor(readerPreferences, window)
 
+            ReaderNavigationOverlay(state = navigationOverlay)
+
             // Persistent subtle footer progress (when bars hidden)
             if (showProgress && !showBars && paragraphs.isNotEmpty() && !isLoading) {
-                val pct = (((listState.firstVisibleItemIndex + 1).toFloat() / paragraphs.size) * 100)
-                    .roundToInt().coerceIn(0, 100)
                 Text(
-                    text = "$pct%",
+                    text = "${progressPercent()}%",
                     color = theme.text.copy(alpha = 0.45f),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier
@@ -878,10 +1098,8 @@ class NovelReaderActivity : BaseActivity() {
                             )
                         }
                         if (paragraphs.isNotEmpty()) {
-                            val pct = (((listState.firstVisibleItemIndex + 1).toFloat() / paragraphs.size) * 100)
-                                .roundToInt().coerceIn(0, 100)
                             Text(
-                                text = "$pct%",
+                                text = "${progressPercent()}%",
                                 color = theme.barText.copy(alpha = 0.8f),
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(end = 12.dp),
@@ -924,11 +1142,23 @@ class NovelReaderActivity : BaseActivity() {
                                 )
                             }
 
-                            val maxIdx = (paragraphs.size - 1).coerceAtLeast(1)
+                            val count = if (readingMode.isPaged) pages.size else paragraphs.size
+                            val maxIdx = (count - 1).coerceAtLeast(1)
+                            val position = if (readingMode.isPaged) {
+                                pagerState.currentPage
+                            } else {
+                                listState.firstVisibleItemIndex
+                            }
                             Slider(
-                                value = listState.firstVisibleItemIndex.toFloat().coerceIn(0f, maxIdx.toFloat()),
+                                value = position.toFloat().coerceIn(0f, maxIdx.toFloat()),
                                 onValueChange = { pos ->
-                                    scope.launch { listState.scrollToItem(pos.roundToInt()) }
+                                    scope.launch {
+                                        if (readingMode.isPaged) {
+                                            pagerState.scrollToPage(pos.roundToInt())
+                                        } else {
+                                            listState.scrollToItem(pos.roundToInt())
+                                        }
+                                    }
                                 },
                                 valueRange = 0f..maxIdx.toFloat(),
                                 modifier = Modifier.weight(1f),
@@ -952,7 +1182,15 @@ class NovelReaderActivity : BaseActivity() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(
-                                onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                                onClick = {
+                                    scope.launch {
+                                        if (readingMode.isPaged) {
+                                            pagerState.animateScrollToPage(0)
+                                        } else {
+                                            listState.animateScrollToItem(0)
+                                        }
+                                    }
+                                },
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ArrowUpward,
@@ -992,11 +1230,7 @@ class NovelReaderActivity : BaseActivity() {
                                 IconButton(
                                     onClick = {
                                         if (!isTtsActive) {
-                                            val startPara = listState.firstVisibleItemIndex.coerceIn(
-                                                0,
-                                                (paragraphs.size - 1).coerceAtLeast(0),
-                                            )
-                                            speakParagraph(startPara)
+                                            speakParagraph(ttsStartParagraph())
                                         } else if (isTtsPaused) {
                                             speakParagraph(ttsParagraphIndex.coerceAtLeast(0))
                                         } else {
@@ -1124,6 +1358,8 @@ class NovelReaderActivity : BaseActivity() {
                         ) {
                             when (settingsTabIndex) {
                                 0 -> {
+                                    NovelPagedSettings(pagedPreferences, readerPreferences)
+                                    HorizontalDivider()
                                     SettingSwitchRow(
                                         title = "Keep screen on",
                                         subtitle = "Prevent display from sleeping while reading",
@@ -1187,22 +1423,24 @@ class NovelReaderActivity : BaseActivity() {
                                         }
                                     }
                                     HorizontalDivider()
-                                    SettingSwitchRow(
-                                        title = "Auto-scroll",
-                                        subtitle = "Continuously scroll chapter text",
-                                        checked = autoScroll,
-                                        onCheckedChange = { autoScroll = it },
-                                    )
-                                    if (autoScroll) {
-                                        SliderLabelRow(
-                                            "Auto-scroll speed",
-                                            "${((autoScrollSpeed * 10).roundToInt() / 10f)}x",
+                                    if (!readingMode.isPaged) {
+                                        SettingSwitchRow(
+                                            title = "Auto-scroll",
+                                            subtitle = "Continuously scroll chapter text",
+                                            checked = autoScroll,
+                                            onCheckedChange = { autoScroll = it },
                                         )
-                                        Slider(
-                                            value = autoScrollSpeed,
-                                            onValueChange = { autoScrollSpeed = it },
-                                            valueRange = 0.4f..3.0f,
-                                        )
+                                        if (autoScroll) {
+                                            SliderLabelRow(
+                                                "Auto-scroll speed",
+                                                "${((autoScrollSpeed * 10).roundToInt() / 10f)}x",
+                                            )
+                                            Slider(
+                                                value = autoScrollSpeed,
+                                                onValueChange = { autoScrollSpeed = it },
+                                                valueRange = 0.4f..3.0f,
+                                            )
+                                        }
                                     }
                                 }
 
@@ -1369,7 +1607,7 @@ class NovelReaderActivity : BaseActivity() {
                                                     val idx = if (isTtsPaused && ttsParagraphIndex >= 0) {
                                                         ttsParagraphIndex
                                                     } else {
-                                                        listState.firstVisibleItemIndex.coerceIn(0, (paragraphs.size - 1).coerceAtLeast(0))
+                                                        ttsStartParagraph()
                                                     }
                                                     speakParagraph(idx)
                                                 } else {
