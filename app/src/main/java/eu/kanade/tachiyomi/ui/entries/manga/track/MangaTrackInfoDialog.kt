@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,8 +50,10 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.domain.track.manga.interactor.MangaDexTrackerLinks
 import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.model.toDbTrack
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.track.TrackDateSelector
@@ -66,6 +69,9 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
+import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -105,6 +111,7 @@ import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import tachiyomi.domain.track.manga.model.MangaTrack as DbMangaTrack
@@ -137,6 +144,7 @@ private fun TrackInfoDialogHomeScreen(
         )
     }
     val state by viewModel.state.collectAsState()
+    val scope = rememberCoroutineScope()
 
     MangaTrackInfoDialogHome(
         trackItems = state.trackItems,
@@ -187,14 +195,18 @@ private fun TrackInfoDialogHomeScreen(
             if (it.tracker is EnhancedMangaTracker) {
                 viewModel.registerEnhancedTracking(it)
             } else {
-                navigator.push(
-                    TrackerSearchRoute(
-                        mangaId = mangaId,
-                        initialQuery = it.track?.title ?: mangaTitle,
-                        currentUrl = it.track?.remoteUrl,
-                        serviceId = it.tracker.id,
-                    ),
-                )
+                // SY: try the ids the source links to before searching by name
+                scope.launch {
+                    if (viewModel.registerFromSourceMetadata(it)) return@launch
+                    navigator.push(
+                        TrackerSearchRoute(
+                            mangaId = mangaId,
+                            initialQuery = it.track?.title ?: mangaTitle,
+                            currentUrl = it.track?.remoteUrl,
+                            serviceId = it.tracker.id,
+                        ),
+                    )
+                }
             }
         },
         onOpenInBrowser = { openTrackerInBrowser(context, it) },
@@ -239,6 +251,10 @@ class MangaTrackInfoDialogHomeViewModel(
     private val trackerManager: TrackerManager,
     private val sourceManager: MangaSourceManager,
     private val refreshTracks: RefreshMangaTracks,
+    // SY -->
+    private val trackPreferences: TrackPreferences,
+    private val networkHelper: NetworkHelper,
+    // SY <--
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -285,6 +301,39 @@ class MangaTrackInfoDialogHomeViewModel(
             }
         }
     }
+
+    // SY -->
+
+    /** Links the entry by the tracker id its source publishes. False when the search screen is still needed. */
+    suspend fun registerFromSourceMetadata(item: MangaTrackItem): Boolean {
+        // An entry already linked is being changed by hand
+        if (!trackPreferences.resolveUsingSourceMetadata.get() || item.track != null) return false
+        val tracker = item.tracker as? MangaTracker ?: return false
+        val link = when (item.tracker.id) {
+            trackerManager.aniList.id -> MangaDexTrackerLinks.ANILIST
+            trackerManager.myAnimeList.id -> MangaDexTrackerLinks.MYANIMELIST
+            else -> return false
+        }
+        if (sourceManager.getOrStub(sourceId).name != MangaDexTrackerLinks.SOURCE_NAME) return false
+
+        return try {
+            withIOContext {
+                val url = getManga.await(mangaId)?.url?.let(MangaDexTrackerLinks::apiUrl)
+                    ?: return@withIOContext false
+                val body = networkHelper.client.newCall(GET(url)).awaitSuccess().use { it.body.string() }
+                val remoteId = MangaDexTrackerLinks.trackerId(body, link) ?: return@withIOContext false
+                val match = tracker.searchManga("id:$remoteId").firstOrNull { it.remote_id == remoteId }
+                    ?: return@withIOContext false
+                tracker.register(match, mangaId)
+                true
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e) { "Failed to link a tracker from source metadata" }
+            false
+        }
+    }
+    // SY <--
 
     private suspend fun refreshTrackers() {
         refreshTracks.await(mangaId)

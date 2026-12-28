@@ -346,6 +346,10 @@ class MangaViewModel(
             updateSuccessState { it.copy(isRefreshingData = false) }
 
             // KMK -->
+            launch { syncTrackerProgress() }
+            // KMK <--
+
+            // KMK -->
             loadRelatedTitles()
             // KMK <--
         }
@@ -356,6 +360,9 @@ class MangaViewModel(
             updateSuccessState { it.copy(isRefreshingData = true) }
             fetchMangaAndChaptersFromSource(manualFetch)
             updateSuccessState { it.copy(isRefreshingData = false) }
+            // KMK -->
+            launch { syncTrackerProgress() }
+            // KMK <--
         }
     }
 
@@ -1149,8 +1156,15 @@ class MangaViewModel(
         }
     }
 
-    private suspend fun refreshTrackers() {
-        refreshTracks.await(mangaId)
+    // KMK -->
+    private suspend fun syncTrackerProgress() {
+        if (!trackPreferences.autoSyncProgressFromTrackers.get()) return
+        refreshTrackers(allTrackers = true)
+    }
+    // KMK <--
+
+    private suspend fun refreshTrackers(allTrackers: Boolean = false) {
+        refreshTracks.await(mangaId, allTrackers)
             .filter { it.first != null }
             .forEach { (track, e) ->
                 logcat(LogPriority.ERROR, e) {

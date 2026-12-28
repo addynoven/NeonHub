@@ -88,6 +88,20 @@ class TrackPreferences(
     fun smartTrackerSync() = preferenceStore.getBoolean("smart_sync_trackers", true)
     // <-- AM
 
+    // KMK -->
+    val autoSyncProgressFromTrackers: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_auto_sync_progress_from_trackers_key",
+        false,
+    )
+    // KMK <--
+
+    // SY -->
+    val resolveUsingSourceMetadata: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_resolve_using_source_metadata_key",
+        false,
+    )
+    // SY <--
+
     val autoUpdateTrackOnMarkRead: Preference<AutoTrackState> = preferenceStore.getEnum(
         "pref_auto_update_manga_on_mark_read",
         AutoTrackState.ALWAYS,

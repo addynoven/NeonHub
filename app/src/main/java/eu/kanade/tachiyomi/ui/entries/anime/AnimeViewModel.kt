@@ -429,6 +429,7 @@ class AnimeViewModel(
                 )
                 fetchFromSourceTasks.awaitAll()
                 // KMK -->
+                launch { syncTrackerProgress() }
                 launch { loadRelatedTitles() }
                 // KMK <--
             }
@@ -454,6 +455,12 @@ class AnimeViewModel(
                     )
                 },
             )
+            // KMK -->
+            launch {
+                fetchFromSourceTasks.awaitAll()
+                syncTrackerProgress()
+            }
+            // KMK <--
             updateSuccessState { it.copy(isRefreshingData = false) }
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
         }
@@ -1213,6 +1220,13 @@ class AnimeViewModel(
             }
         }
     }
+
+    // KMK -->
+    private suspend fun syncTrackerProgress() {
+        if (!trackPreferences.autoSyncProgressFromTrackers.get()) return
+        refreshTracks.await(animeId, allTrackers = true)
+    }
+    // KMK <--
 
     // AM -->
     private suspend fun syncTrackers() {

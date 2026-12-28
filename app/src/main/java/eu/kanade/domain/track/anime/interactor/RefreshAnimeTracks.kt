@@ -32,6 +32,8 @@ class RefreshAnimeTracks(
         enhancedOnly: Boolean = false,
         skipCompleted: Boolean = false,
         // <-- AM
+        // KMK: also follow the progress of trackers that aren't enhanced
+        allTrackers: Boolean = false,
     ): List<RefreshResult> {
         return supervisorScope {
             return@supervisorScope getTracks.await(animeId)
@@ -48,7 +50,11 @@ class RefreshAnimeTracks(
                                 // <-- AM
                                 val updatedTrack = service!!.animeService.refresh(track.toDbTrack()).toDomainTrack()!!
                                 insertTrack.await(updatedTrack)
-                                syncEpisodeProgressWithTrack.await(animeId, updatedTrack, service.animeService)
+                                if (allTrackers && service.animeService !is EnhancedAnimeTracker) {
+                                    syncEpisodeProgressWithTrack.sync(animeId, updatedTrack, service.animeService)
+                                } else {
+                                    syncEpisodeProgressWithTrack.await(animeId, updatedTrack, service.animeService)
+                                }
                             }
 
                             RefreshResult.Success(track)

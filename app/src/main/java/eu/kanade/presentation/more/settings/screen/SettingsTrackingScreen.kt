@@ -201,6 +201,19 @@ data object SettingsTrackingScreen : SearchableSettings {
                 subtitle = stringResource(TLMR.strings.pref_smart_sync_tracker_summary),
             ),
             // <-- AM
+            // KMK -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoSyncProgressFromTrackers,
+                title = stringResource(TLMR.strings.pref_auto_sync_progress_from_trackers),
+            ),
+            // KMK <--
+            // SY -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.resolveUsingSourceMetadata,
+                title = stringResource(TLMR.strings.pref_tracker_resolve_using_source_metadata),
+                subtitle = stringResource(TLMR.strings.pref_tracker_resolve_using_source_metadata_summary),
+            ),
+            // SY <--
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),
                 preferenceItems = listOf(
