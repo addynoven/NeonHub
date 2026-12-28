@@ -1406,4 +1406,6 @@
     <string name="action_scroll_to_bottom">Scroll to bottom</string>
     <string name="ext_confirm_remove">Remove extension?</string>
     <string name="remove_extension_message">Do you really want to remove \"%s\" extension?</string>
+    <string name="action_open_repo">Open source repo</string>
+    <string name="redundant_extension_message">This extension is redundant: its site has a built-in source in this app.</string>
 </resources>

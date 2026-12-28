@@ -90,3 +90,8 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   local source, smaller tap zones, tap scrolling by page, separate border cropping for long strip with gaps,
   reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, browse, migration and extension settings
+  Suggestions placement settings, filtering sources in categories, the "All sources" toggle, migration options
+  and source selection, migration entry scrolling, extension removal confirmation and the extension repo and
+  redundant extension notices.
