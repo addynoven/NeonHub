@@ -129,6 +129,8 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.reader.novel.NovelBrightnessAndColor
+import eu.kanade.tachiyomi.ui.reader.novel.NovelChapterLink
+import eu.kanade.tachiyomi.ui.reader.novel.NovelChapterLinkMenu
 import eu.kanade.tachiyomi.ui.reader.novel.NovelColorFilterSettings
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPagePaddingBottom
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPagePaddingTop
@@ -137,6 +139,7 @@ import eu.kanade.tachiyomi.ui.reader.novel.NovelPagedSettings
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPager
 import eu.kanade.tachiyomi.ui.reader.novel.NovelPagination
 import eu.kanade.tachiyomi.ui.reader.novel.NovelParagraphPadding
+import eu.kanade.tachiyomi.ui.reader.novel.novelChapterLink
 import eu.kanade.tachiyomi.ui.reader.novel.novelNavigation
 import eu.kanade.tachiyomi.ui.reader.novel.novelPageColors
 import eu.kanade.tachiyomi.ui.reader.novel.rememberNovelPages
@@ -418,6 +421,8 @@ class NovelReaderActivity : BaseActivity() {
         // Where the reader is, counted like the scrolling list: 0 is the title, paragraph n is item n + 1
         var anchorItem by remember { mutableIntStateOf(0) }
 
+        var chapterLink by remember { mutableStateOf<NovelChapterLink?>(null) }
+
         // TTS State
         var ttsReady by remember { mutableStateOf(false) }
         var ttsInitFailed by remember { mutableStateOf(false) }
@@ -587,6 +592,7 @@ class NovelReaderActivity : BaseActivity() {
                     }
                 }
                 val ownerSource = owner?.let { graph.mangaSourceManager.get(it.source) as? NovelSource }
+                chapterLink = novelChapterLink(ownerSource ?: source, sChapter)
                 val html = downloaded ?: (ownerSource ?: source).getChapterText(sChapter)
                 parseHtmlToParagraphs(html)
             }.onSuccess { parsed ->
@@ -1104,6 +1110,9 @@ class NovelReaderActivity : BaseActivity() {
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
+                        }
+                        chapterLink?.let { link ->
+                            NovelChapterLinkMenu(link, mangaTitle, this@NovelReaderActivity, theme.barText)
                         }
                     }
                 }
