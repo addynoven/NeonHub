@@ -139,7 +139,11 @@ class SyncAnimeRelatedTitles(
             if (cached != null) return cached
             val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList())
             if (outcome.sourceSuggestions.isNotEmpty() || outcome.genreSuggestions.isNotEmpty()) {
-                RelatedProviderSetup.animeSuggestions.put(anime.id, outcome, RelatedCachePolicy.ttlMillis(result.titles))
+                RelatedProviderSetup.animeSuggestions.put(
+                    anime.id,
+                    outcome,
+                    RelatedCachePolicy.ttlMillis(result.titles),
+                )
             }
             return outcome
         } catch (e: Exception) {
@@ -201,7 +205,9 @@ class SyncAnimeRelatedTitles(
                 emptyList()
             } else {
                 val found = withTimeoutOrNull(GENRE_TIMEOUT_MS) {
-                    RelatedProviderSetup.sourceGate.run(catalogue.id) { catalogue.getSearchAnime(1, "", filters).animes }
+                    RelatedProviderSetup.sourceGate.run(catalogue.id) {
+                        catalogue.getSearchAnime(1, "", filters).animes
+                    }
                 }.orEmpty()
                     .take(GENRE_RESULT_CAP)
                     .map { it.toDomainAnime(catalogue.id) }

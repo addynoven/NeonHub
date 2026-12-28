@@ -10,7 +10,8 @@ class NovelChapterOrderTest {
     private fun chapter(id: Long, number: Double = id.toDouble(), read: Boolean = false) =
         Chapter.create().copy(id = id, chapterNumber = number, read = read)
 
-    private val chapters = listOf(chapter(1, read = true), chapter(2), chapter(3, number = 2.0), chapter(4, read = true))
+    private val chapters =
+        listOf(chapter(1, read = true), chapter(2), chapter(3, number = 2.0), chapter(4, read = true))
 
     private fun ids(settings: NovelSkipSettings, selected: Int = 1, allowed: Set<Long> = setOf(1, 2, 3, 4)) =
         novelReadingIds(chapters, chapters[selected], Manga.create(), settings, allowed, false) { false }

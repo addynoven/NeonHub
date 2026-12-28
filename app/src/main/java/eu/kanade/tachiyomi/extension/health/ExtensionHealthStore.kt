@@ -28,8 +28,14 @@ data class RunProgress(
  * The folder is the one `scripts/ext-health.sh` pulls from.
  */
 class ExtensionHealthStore private constructor(context: Context) {
-    private val json = Json { prettyPrint = false; encodeDefaults = true; ignoreUnknownKeys = true }
-    private val dir = (context.getExternalFilesDir(null) ?: context.filesDir).let { File(it, "ext-health") }.also { it.mkdirs() }
+    private val json = Json {
+        prettyPrint = false
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+    private val dir = (context.getExternalFilesDir(null) ?: context.filesDir).let {
+        File(it, "ext-health")
+    }.also { it.mkdirs() }
     private val resultsFile = File(dir, "results.json")
     private val statusFile = File(dir, "status.json")
     private val lock = Any()
@@ -85,7 +91,9 @@ class ExtensionHealthStore private constructor(context: Context) {
         runCatching {
             statusFile.writeText(
                 """{"state":"$state","phase":"${p.phase}","finished":${p.finished},"total":${p.total},""" +
-                    """"current":${p.current?.let { "\"${it.replace("\"", "'")}\"" } ?: "null"},"updated":"${Instant.now()}"}""",
+                    """"current":${p.current?.let {
+                        "\"${it.replace("\"", "'")}\""
+                    } ?: "null"},"updated":"${Instant.now()}"}""",
             )
         }
     }

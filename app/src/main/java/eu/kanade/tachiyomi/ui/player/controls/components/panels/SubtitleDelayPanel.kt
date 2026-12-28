@@ -58,10 +58,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.tachiyomi.ui.player.subtitle.SubtitleSyncButtons
 import eu.kanade.presentation.player.components.OutlinedNumericChooser
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.subtitle.SubtitleSyncButtons
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph

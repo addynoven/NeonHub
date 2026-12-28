@@ -2,11 +2,11 @@ package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.ui.model.ContentKind
 import eu.kanade.presentation.more.settings.Preference
@@ -62,9 +62,27 @@ data object SettingsContentModeScreen : SearchableSettings {
                     }
                 },
                 preferenceItems = buildList<Preference.PreferenceItem<out Any>> {
-                    add(switch(ContentKind.MANGA, modePreferences.showManga, stringResource(TLMR.strings.content_type_manga)))
-                    add(switch(ContentKind.NOVELS, modePreferences.showNovels, stringResource(TLMR.strings.content_type_novels)))
-                    add(switch(ContentKind.ANIME, modePreferences.showAnime, stringResource(TLMR.strings.content_type_anime)))
+                    add(
+                        switch(
+                            ContentKind.MANGA,
+                            modePreferences.showManga,
+                            stringResource(TLMR.strings.content_type_manga),
+                        ),
+                    )
+                    add(
+                        switch(
+                            ContentKind.NOVELS,
+                            modePreferences.showNovels,
+                            stringResource(TLMR.strings.content_type_novels),
+                        ),
+                    )
+                    add(
+                        switch(
+                            ContentKind.ANIME,
+                            modePreferences.showAnime,
+                            stringResource(TLMR.strings.content_type_anime),
+                        ),
+                    )
                     if (offerLive) {
                         val title = stringResource(TLMR.strings.content_type_live)
                         add(switch(ContentKind.LIVE, modePreferences.showLive, title))

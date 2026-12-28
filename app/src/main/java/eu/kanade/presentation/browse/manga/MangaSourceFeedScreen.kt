@@ -165,7 +165,9 @@ private fun MangaSourceFeedList(
                 subtitle = null,
                 onClick = when (item) {
                     is MangaSourceFeedUI.Latest -> onClickLatest
+
                     is MangaSourceFeedUI.Browse -> onClickBrowse
+
                     is MangaSourceFeedUI.SourceSavedSearch -> {
                         { onClickSavedSearch(item.savedSearch) }
                     }

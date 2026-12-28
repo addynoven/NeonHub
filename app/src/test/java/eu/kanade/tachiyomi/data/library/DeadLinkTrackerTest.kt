@@ -108,7 +108,8 @@ class DeadLinkTrackerTest {
     fun readerRetryFailingWithNotFoundMarksDeadAndEmitsOnce() = runTest {
         tracker.recordSuccess(other, source)
         val events = mutableListOf<DeadLinkTracker.Key>()
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        val job =
+            launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
         assertTrue(tracker.confirm(entry, source, hadChapters = false) { throw HttpException(404) })
         assertTrue(events == listOf(entry))
         assertTrue(tracker.consumePrompt(entry))
@@ -160,7 +161,8 @@ class DeadLinkTrackerTest {
     @Test
     fun refreshManga_retry404_marksDeadAndEmitsOnce() = runTest {
         val events = mutableListOf<DeadLinkTracker.Key>()
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        val job =
+            launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
         val outcome = page(IllegalStateException("Refresh manga"), retry = { throw HttpException(404) })
         assertEquals(DeadLinkTracker.PageListOutcome.Dead, outcome)
         assertEquals(listOf(entry), events)
@@ -185,8 +187,11 @@ class DeadLinkTrackerTest {
     @Test
     fun retryFailingWithOtherErrorShowsNormalErrorAndNeverMarksDead() = runTest {
         listOf<Throwable>(
-            IllegalStateException("something else"), SocketTimeoutException(), HttpException(403),
-            HttpException(503), IOException("x"),
+            IllegalStateException("something else"),
+            SocketTimeoutException(),
+            HttpException(403),
+            HttpException(503),
+            IOException("x"),
         ).forEach {
             assertEquals(
                 DeadLinkTracker.PageListOutcome.Failed,
@@ -222,7 +227,10 @@ class DeadLinkTrackerTest {
     fun offlineNeverRefreshesOrMarksDead() = runTest {
         listOf<Throwable>(IllegalStateException("Refresh manga"), HttpException(404), UnknownHostException()).forEach {
             var touched = false
-            val outcome = page(it, online = false, hostDead = true, refresh = { touched = true }, retry = { touched = true })
+            val outcome = page(it, online = false, hostDead = true, refresh = { touched = true }, retry = {
+                touched =
+                    true
+            })
             assertEquals(DeadLinkTracker.PageListOutcome.NotSuspect, outcome)
             assertFalse(touched)
         }
@@ -246,7 +254,8 @@ class DeadLinkTrackerTest {
         page(HttpException(404), retry = { throw HttpException(404) })
         assertTrue(tracker.isDead(entry))
         val events = mutableListOf<DeadLinkTracker.Key>()
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        val job =
+            launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
         repeat(3) {
             var touched = false
             val outcome = page(IllegalStateException("Refresh manga"), refresh = { touched = true })
@@ -303,7 +312,8 @@ class DeadLinkTrackerTest {
         page(HttpException(404), retry = { throw HttpException(404) })
 
         val events = mutableListOf<DeadLinkTracker.Key>()
-        val job = launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
+        val job =
+            launch(UnconfinedTestDispatcher(testScheduler)) { tracker.markedDeadEvents.collect { events.add(it) } }
         repeat(3) { assertTrue(tracker.reportFailureOnDead(entry)) }
         assertTrue(events == listOf(entry, entry, entry))
         assertTrue(tracker.isDead(entry))

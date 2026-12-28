@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.manga.GlobalMangaSearchScreen
-import mihon.core.navigation.BrowseMangaSourceRoute
 import eu.kanade.presentation.components.BulkDuplicateDialogHost
+import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import tachiyomi.presentation.core.screens.LoadingScreen

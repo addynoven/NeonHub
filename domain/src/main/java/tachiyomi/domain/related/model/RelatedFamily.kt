@@ -38,11 +38,13 @@ object RelatedFamily {
      */
     fun adaptationKind(entry: RelatedEntryType, other: RelatedEntryType): RelatedKind? = when (entry) {
         RelatedEntryType.ANIME -> if (other == RelatedEntryType.ANIME) null else RelatedKind.SOURCE
+
         RelatedEntryType.MANGA -> when (other) {
             RelatedEntryType.ANIME -> RelatedKind.ADAPTATION
             RelatedEntryType.NOVEL -> RelatedKind.SOURCE
             RelatedEntryType.MANGA -> null
         }
+
         RelatedEntryType.NOVEL -> if (other == RelatedEntryType.NOVEL) null else RelatedKind.ADAPTATION
     }
 }

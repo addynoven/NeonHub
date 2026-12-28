@@ -38,7 +38,10 @@ class TrackerTitleSearchTest {
             names,
             mapOf(
                 "Sousou no Frieren" to listOf("Sousou no Frieren", "Sousou no Frieren: Mini Anime"),
-                "Frieren: Beyond Journey's End" to listOf("Frieren: Beyond Journey's End Spin-off", "Sousou no Frieren"),
+                "Frieren: Beyond Journey's End" to listOf(
+                    "Frieren: Beyond Journey's End Spin-off",
+                    "Sousou no Frieren",
+                ),
             ),
         )
         results.first() shouldBe "Sousou no Frieren"

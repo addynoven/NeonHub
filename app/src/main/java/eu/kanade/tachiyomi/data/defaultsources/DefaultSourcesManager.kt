@@ -57,7 +57,10 @@ class DefaultSourcesManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     private val cachedConfig = preferenceStore.getString(Preference_CONFIG, "")
     private val lastFetch = preferenceStore.getLong(Preference_FETCHED, 0L)
@@ -140,7 +143,9 @@ class DefaultSourcesManager(
                 when (ok) {
                     // The store listing did not load (offline): not the source's fault
                     null -> unreachable = true
+
                     true -> health.success(entry.id)
+
                     false -> {
                         health.failure(entry.id)
                         failedAt[entry.id] = System.currentTimeMillis()
@@ -210,8 +215,10 @@ class DefaultSourcesManager(
     }
 
     private suspend fun installedPackages(): Set<String> =
-        (mangaExtensions.getLoadedExtensions().map { it.pkgName } +
-            animeExtensions.getLoadedExtensions().map { it.pkgName }).toSet()
+        (
+            mangaExtensions.getLoadedExtensions().map { it.pkgName } +
+                animeExtensions.getLoadedExtensions().map { it.pkgName }
+            ).toSet()
 
     private suspend fun refreshStores(missing: List<ManagedEntry>) {
         // findAvailableExtensions() is the call the Extensions screen makes; checkForUpdates() also refreshes the
@@ -246,12 +253,14 @@ class DefaultSourcesManager(
                     val ext = all.firstOrNull { it.pkgName == entry.pkg }
                     ext != null && awaitInstall(mangaExtensions.installPrivately(ext))
                 }
+
                 ManagedEntry.KIND_ANIME -> {
                     val all = listing(animeExtensions.availableExtensionsFlow) { it.pkgName == entry.pkg }
                     if (all.isEmpty()) return null
                     val ext = all.firstOrNull { it.pkgName == entry.pkg }
                     ext != null && awaitInstall(animeExtensions.installPrivately(ext))
                 }
+
                 else -> {
                     val url = LnReaderPluginStore.DEFAULT_REPO_URL
                     val catalog = novels.catalogsFlow.value[url] as? NovelStoreCatalog.Loaded ?: return null
@@ -264,7 +273,13 @@ class DefaultSourcesManager(
         }.getOrDefault(false)
         if (ok) {
             setupDone.set(setupDone.get() + entry.pkg)
-            managedPref.set((managedPref.get().split(',').filter { it.isNotBlank() } + entry.pkg).distinct().joinToString(","))
+            managedPref.set(
+                (
+                    managedPref.get().split(',').filter {
+                        it.isNotBlank()
+                    } + entry.pkg
+                    ).distinct().joinToString(","),
+            )
         }
         return ok
     }
@@ -286,11 +301,21 @@ class DefaultSourcesManager(
         private const val FAILURE_SPACING_MS = 3_600_000L
 
         // Machine state, kept out of backups
-        private val Preference_CONFIG = tachiyomi.core.common.preference.Preference.appStateKey("default_sources_config")
-        private val Preference_FETCHED = tachiyomi.core.common.preference.Preference.appStateKey("default_sources_fetched")
-        private val Preference_HEALTH = tachiyomi.core.common.preference.Preference.appStateKey("default_sources_health")
-        private val Preference_MANAGED = tachiyomi.core.common.preference.Preference.appStateKey("default_sources_managed")
-        private val Preference_DONE = tachiyomi.core.common.preference.Preference.appStateKey("default_sources_setup_done")
+        private val Preference_CONFIG = tachiyomi.core.common.preference.Preference.appStateKey(
+            "default_sources_config",
+        )
+        private val Preference_FETCHED = tachiyomi.core.common.preference.Preference.appStateKey(
+            "default_sources_fetched",
+        )
+        private val Preference_HEALTH = tachiyomi.core.common.preference.Preference.appStateKey(
+            "default_sources_health",
+        )
+        private val Preference_MANAGED = tachiyomi.core.common.preference.Preference.appStateKey(
+            "default_sources_managed",
+        )
+        private val Preference_DONE = tachiyomi.core.common.preference.Preference.appStateKey(
+            "default_sources_setup_done",
+        )
         private val Preference_PENDING =
             tachiyomi.core.common.preference.Preference.appStateKey("default_sources_setup_pending")
     }

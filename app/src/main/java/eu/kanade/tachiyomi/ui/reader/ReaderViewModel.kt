@@ -1607,6 +1607,7 @@ class ReaderViewModel(
 
         // SY -->
         data object ChapterList : Dialog
+
         // SY <--
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog

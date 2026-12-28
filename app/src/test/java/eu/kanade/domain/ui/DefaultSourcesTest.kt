@@ -128,7 +128,12 @@ class DefaultSourcesTest {
             listOf("anikoto", "reanime"),
             plan(visibility = ContentVisibility(manga = false))!!.toInstall.map { it.id },
         )
-        assertEquals(listOf("mangadex"), plan(installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime"))!!.toInstall.map { it.id })
+        assertEquals(
+            listOf("mangadex"),
+            plan(installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime"))!!.toInstall.map {
+                it.id
+            },
+        )
     }
 
     @Test
@@ -176,13 +181,16 @@ class DefaultSourcesTest {
     @Test
     fun `health marks dead after consecutive failures and a success clears it`() {
         val h = SourceHealth(threshold = 3)
-        h.failure("a"); h.failure("a")
+        h.failure("a")
+        h.failure("a")
         assertFalse(h.isDead("a"))
         h.failure("a")
         assertTrue(h.isDead("a"))
         h.success("a")
         assertFalse(h.isDead("a"))
-        h.failure("b"); h.failure("b"); h.failure("b")
+        h.failure("b")
+        h.failure("b")
+        h.failure("b")
         assertEquals(setOf("b"), SourceHealth(3, h.snapshot()).dead())
         h.reset()
         assertTrue(h.dead().isEmpty())

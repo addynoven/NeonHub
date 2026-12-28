@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -11,19 +11,19 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
-import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
-import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
-import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
 import eu.kanade.domain.source.category.SourceCategories
 import eu.kanade.domain.source.category.inCategories
 import eu.kanade.domain.source.isNsfw
 import eu.kanade.domain.source.isNsfwVisible
+import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
+import eu.kanade.domain.source.manga.interactor.ToggleExcludeFromMangaDataSaver
+import eu.kanade.domain.source.manga.interactor.ToggleMangaSource
+import eu.kanade.domain.source.manga.interactor.ToggleMangaSourcePin
 import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
+import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.tachiyomi.util.system.LAST_USED_KEY
 import eu.kanade.tachiyomi.util.system.PINNED_KEY
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +91,7 @@ class MangaSourcesViewModel(
         .let { sources ->
             combine(
                 sources,
-                    sourcePreferences.hideNsfwSource.changes(),
+                sourcePreferences.hideNsfwSource.changes(),
                 extensionManager.loadedExtensionsFlow,
                 // SY -->
                 combine(
@@ -103,7 +103,9 @@ class MangaSourcesViewModel(
                 val nsfwSourceIds = loadedExtensions
                     .filter { it.contentWarning.isNsfw() }
                     .flatMapTo(HashSet()) { ext -> ext.sources.map { it.id } }
-                list.filter { isNsfwVisible(it.id in nsfwSourceIds, hideNsfw) }.inCategories(categories, hideFromLanguage = filterCategorized)
+                list.filter {
+                    isNsfwVisible(it.id in nsfwSourceIds, hideNsfw)
+                }.inCategories(categories, hideFromLanguage = filterCategorized)
             }
         }
         // KMK <--

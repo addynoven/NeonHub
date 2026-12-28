@@ -36,10 +36,16 @@ fun SubtitleSyncButtons(mpv: MPV, onSynced: (Int) -> Unit) {
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.MaterialTheme.padding.small)) {
             // mpv shifts the delay so the neighbouring line shows now: tap when you hear it
-            OutlinedButton(onClick = { mpv.command("sub-step", "-1"); onSynced(currentDelayMs()) }) {
+            OutlinedButton(onClick = {
+                mpv.command("sub-step", "-1")
+                onSynced(currentDelayMs())
+            }) {
                 Text("Previous line now")
             }
-            OutlinedButton(onClick = { mpv.command("sub-step", "1"); onSynced(currentDelayMs()) }) {
+            OutlinedButton(onClick = {
+                mpv.command("sub-step", "1")
+                onSynced(currentDelayMs())
+            }) {
                 Text("Next line now")
             }
         }
@@ -87,10 +93,13 @@ private suspend fun read(context: Context, path: String, headers: Headers): Stri
     when {
         path.startsWith("http") ->
             context.appGraph.networkHelper.client.newCall(GET(path, headers)).awaitSuccess().use { it.body.string() }
+
         path.startsWith("content://") ->
             context.contentResolver.openInputStream(android.net.Uri.parse(path))?.use { it.reader().readText() }
+
         // A file picked from the phone is handed to mpv as an open descriptor
         path.startsWith("fd://") -> File("/proc/self/fd/${path.removePrefix("fd://")}").readText()
+
         else -> File(path).readText()
     }
 }.getOrNull()

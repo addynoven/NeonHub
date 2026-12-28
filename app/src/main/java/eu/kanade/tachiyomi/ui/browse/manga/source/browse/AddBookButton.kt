@@ -17,9 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import tachiyomi.core.common.util.system.logcat
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
+import tachiyomi.core.common.util.system.logcat
 
 /**
  * Picks EPUB and TXT files with the system file picker and copies them into the `localnovels` folder, so

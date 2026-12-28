@@ -185,7 +185,12 @@ class LnReaderJsLibsTest {
         val exp = Json.parseToJsonElement(expected).jsonObject
         val got = Json.parseToJsonElement(out).jsonObject
         val bad = exp.keys.filter { exp[it].toString() != got[it].toString() }
-        assertTrue(bad.isEmpty(), "cheerio ops differ from real cheerio: ${bad.joinToString { "$it expected=${exp[it]} got=${got[it]}" }}")
+        assertTrue(
+            bad.isEmpty(),
+            "cheerio ops differ from real cheerio: ${bad.joinToString {
+                "$it expected=${exp[it]} got=${got[it]}"
+            }}",
+        )
     }
 
     @Test
@@ -222,7 +227,10 @@ class LnReaderJsLibsTest {
             console.log(JSON.stringify([${'$'}('Item').attr('href'), ${'$'}('t').text(), ${'$'}.xml()]));
             """.trimIndent(),
         )
-        assertEquals("""["x","a<b","<?xml version=\"1.0\"?><pkg><Item id=\"a\" href=\"x\"/><t><![CDATA[a<b]]></t></pkg>"]""", out)
+        assertEquals(
+            """["x","a<b","<?xml version=\"1.0\"?><pkg><Item id=\"a\" href=\"x\"/><t><![CDATA[a<b]]></t></pkg>"]""",
+            out,
+        )
     }
 
     @Test
@@ -257,7 +265,10 @@ class LnReaderJsLibsTest {
 
     @Test
     fun `plugin using cheerio and checkResponse runs end to end on QuickJs`() {
-        val loaded = runCatching { QuickJs.create().close(); true }.getOrDefault(false)
+        val loaded = runCatching {
+            QuickJs.create().close()
+            true
+        }.getOrDefault(false)
         assumeTrue(loaded, "Skipping native QuickJs test on host JVM without libquickjs")
 
         val plugin = """

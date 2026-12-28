@@ -116,7 +116,12 @@ class SourceGateTest {
         val gate = gate(staggerMs = 0)
         var sent = 0
 
-        runCatching { gate.run(1L) { sent++; error("timeout") } }
+        runCatching {
+            gate.run(1L) {
+                sent++
+                error("timeout")
+            }
+        }
 
         sent shouldBe 1
         gate.isCoolingDown(1L) shouldBe false

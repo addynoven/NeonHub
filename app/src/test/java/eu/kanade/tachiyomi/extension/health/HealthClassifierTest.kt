@@ -23,24 +23,36 @@ class HealthClassifierTest {
 
     @Test
     fun `a failed stage is broken`() {
-        assertEquals(Health.BROKEN, HealthClassifier.classifySource(listOf(ok("popular"), fail("chapters", "HTTP error 404"))))
+        assertEquals(
+            Health.BROKEN,
+            HealthClassifier.classifySource(listOf(ok("popular"), fail("chapters", "HTTP error 404"))),
+        )
     }
 
     @Test
     fun `a cloudflare error is cloudflare, not broken`() {
-        assertEquals(Health.CLOUDFLARE, HealthClassifier.classifySource(listOf(fail("popular", "Blocked by Cloudflare (challenge)"))))
+        assertEquals(
+            Health.CLOUDFLARE,
+            HealthClassifier.classifySource(listOf(fail("popular", "Blocked by Cloudflare (challenge)"))),
+        )
         assertEquals(Health.CLOUDFLARE, HealthClassifier.classifySource(listOf(fail("popular", "Just a moment..."))))
     }
 
     @Test
     fun `a later timeout is slow, a first-call timeout is broken`() {
-        assertEquals(Health.SLOW, HealthClassifier.classifySource(listOf(ok("popular"), fail("details", "timeout after 20s"))))
+        assertEquals(
+            Health.SLOW,
+            HealthClassifier.classifySource(listOf(ok("popular"), fail("details", "timeout after 20s"))),
+        )
         assertEquals(Health.BROKEN, HealthClassifier.classifySource(listOf(fail("popular", "timeout after 15s"))))
     }
 
     @Test
     fun `a failure beats slowness`() {
-        assertEquals(Health.BROKEN, HealthClassifier.classifySource(listOf(ok("popular", 30_000), fail("details", "boom"))))
+        assertEquals(
+            Health.BROKEN,
+            HealthClassifier.classifySource(listOf(ok("popular", 30_000), fail("details", "boom"))),
+        )
     }
 
     @Test
@@ -53,7 +65,10 @@ class HealthClassifierTest {
     fun `one working source is enough for the extension`() {
         assertEquals(Health.WORKING, HealthClassifier.classifyExtension(null, listOf(Health.BROKEN, Health.WORKING)))
         assertEquals(Health.SLOW, HealthClassifier.classifyExtension(null, listOf(Health.BROKEN, Health.SLOW)))
-        assertEquals(Health.CLOUDFLARE, HealthClassifier.classifyExtension(null, listOf(Health.BROKEN, Health.CLOUDFLARE)))
+        assertEquals(
+            Health.CLOUDFLARE,
+            HealthClassifier.classifyExtension(null, listOf(Health.BROKEN, Health.CLOUDFLARE)),
+        )
         assertEquals(Health.BROKEN, HealthClassifier.classifyExtension(null, listOf(Health.BROKEN, Health.BROKEN)))
     }
 
@@ -64,8 +79,15 @@ class HealthClassifierTest {
 
     @Test
     fun `movie extensions are told from anime by name`() {
-        assertTrue(HealthClassifier.isMovieExtension("eu.kanade.tachiyomi.animeextension.all.streamingcommunity", "StreamingCommunity"))
-        assertTrue(HealthClassifier.isMovieExtension("eu.kanade.tachiyomi.animeextension.en.movies2watch", "Movies2Watch"))
+        assertTrue(
+            HealthClassifier.isMovieExtension(
+                "eu.kanade.tachiyomi.animeextension.all.streamingcommunity",
+                "StreamingCommunity",
+            ),
+        )
+        assertTrue(
+            HealthClassifier.isMovieExtension("eu.kanade.tachiyomi.animeextension.en.movies2watch", "Movies2Watch"),
+        )
         assertFalse(HealthClassifier.isMovieExtension("eu.kanade.tachiyomi.animeextension.en.gogoanime", "GogoAnime"))
     }
 

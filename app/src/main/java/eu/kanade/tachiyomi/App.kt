@@ -489,14 +489,23 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 add(ImageDecoder.Factory())
                 // Fetcher.Factory
                 add(BufferedSourceFetcher.Factory())
-                add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager, coverMetadataExtractor))
+                add(
+                    MangaCoverFetcher.MangaCoverFactory(
+                        callFactoryLazy,
+                        coverCache,
+                        sourceManager,
+                        coverMetadataExtractor,
+                    ),
+                )
                 add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager, coverMetadataExtractor))
-                add(AnimeImageFetcher.AnimeCoverFactory(
+                add(
+                    AnimeImageFetcher.AnimeCoverFactory(
                         callFactoryLazy,
                         animeCoverCache,
                         animeSourceManager,
                         coverMetadataExtractor,
-                    ))
+                    ),
+                )
                 add(
                     AnimeImageFetcher.AnimeFactory(
                         callFactoryLazy,

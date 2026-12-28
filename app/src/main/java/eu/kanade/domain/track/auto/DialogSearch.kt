@@ -18,8 +18,10 @@ fun dialogSearchNames(
 ): TrackerTitleSearch.Names {
     return when {
         COMMANDS.any { query.startsWith(it) } -> TrackerTitleSearch.Names(listOf(listOf(query)))
+
         title != null && query == defaultTrackQuery(title) ->
             entryTrackNames(title, originalTitle ?: title, description)
+
         else -> TrackerTitleSearch.names(query)
     }
 }

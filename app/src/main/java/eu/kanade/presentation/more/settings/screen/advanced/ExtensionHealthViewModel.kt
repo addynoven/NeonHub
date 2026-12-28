@@ -71,7 +71,11 @@ class ExtensionHealthViewModel(
     private val settings = combine(prefs.wifiOnly.changes(), prefs.concurrency.changes(), ::Pair)
 
     val state: StateFlow<ExtensionHealthUiState> = combine(
-        choice, view, settings, store.results, store.progress,
+        choice,
+        view,
+        settings,
+        store.results,
+        store.progress,
     ) { (inst, sc, pick), (f, q), (wifi, conc), results, progress ->
         val config = configFor(sc, pick)
         val chosen = HealthPlanner.select(inst, config)
@@ -97,7 +101,10 @@ class ExtensionHealthViewModel(
 
     /** Re-reads what is installed, also when a run ends, since extensions can change meanwhile. */
     fun refreshInstalled() {
-        viewModelScope.launch { installed.value = ExtensionHealthDiscovery.installed(context.appGraph).sortedBy { it.name.lowercase() } }
+        viewModelScope.launch {
+            installed.value =
+                ExtensionHealthDiscovery.installed(context.appGraph).sortedBy { it.name.lowercase() }
+        }
     }
 
     fun setScope(value: HealthScope) = scope.update { value }

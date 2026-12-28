@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.smartsearch
 
-import mihon.core.navigation.DownloadedTitlesRoute
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +38,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -152,7 +152,9 @@ fun SmartSearchScreen(sourceId: Long, title: String, anime: Boolean, fallbackToP
     LaunchedEffect(result) {
         when (val found = result) {
             null -> Unit
+
             is SmartSearchResult.Found -> navigator.replace(found.route)
+
             else -> {
                 context.toast(
                     if (found is SmartSearchResult.NotFound) {

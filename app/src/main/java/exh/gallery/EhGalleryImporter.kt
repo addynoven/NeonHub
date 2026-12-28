@@ -4,8 +4,8 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
 import eu.kanade.domain.entries.manga.model.toDomainManga
 import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.MangaSource
+import eu.kanade.tachiyomi.source.model.SManga
 import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 
 /** Adds galleries and other linked entries to the library. It only ever adds: nothing saved is changed or removed. */
