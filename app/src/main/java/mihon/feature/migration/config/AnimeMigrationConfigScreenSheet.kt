@@ -39,6 +39,7 @@ import mihon.domain.migration.models.MigrationFlag
 import mihon.feature.common.utils.getLabel
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -48,6 +49,9 @@ import tachiyomi.presentation.core.util.collectAsState
 fun AnimeMigrationConfigScreenSheet(
     onDismissRequest: () -> Unit,
     onStartMigration: (extraSearchQuery: String?) -> Unit,
+    // KMK -->
+    isSingleEntry: Boolean = false,
+    // KMK <--
 ) {
     val preferences = LocalContext.current.appGraph.sourcePreferences
     var extraSearchQuery by rememberSaveable { mutableStateOf("") }
@@ -132,6 +136,17 @@ fun AnimeMigrationConfigScreenSheet(
                             vertical = MaterialTheme.padding.extraSmall,
                         ),
                 )
+                // KMK -->
+                if (isSingleEntry) {
+                    val smartSearch by preferences.migrationSmartSearchSingleEntry.collectAsState()
+                    MigrationSheetSwitchItem(
+                        title = stringResource(TLMR.strings.migrationConfigScreen_smartSearchSingleEntryTitle),
+                        subtitle = stringResource(TLMR.strings.migrationConfigScreen_smartSearchSingleEntrySubtitle),
+                        checked = smartSearch,
+                        onClick = { preferences.migrationSmartSearchSingleEntry.set(!smartSearch) },
+                    )
+                }
+                // KMK <--
             }
             HorizontalDivider()
             Button(

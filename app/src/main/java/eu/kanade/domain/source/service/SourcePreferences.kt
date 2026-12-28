@@ -174,5 +174,29 @@ class SourcePreferences(
     )
     val migrationSources: Preference<List<Long>> = migrationMangaSources
 
+    // SY -->
+    val migrationDeepSearchMode: Preference<Boolean> = preferenceStore.getBoolean("migration_deep_search", false)
+
+    val migrationPrioritizeByChapters: Preference<Boolean> = preferenceStore.getBoolean(
+        "migration_prioritize_by_chapters",
+        false,
+    )
+
+    val migrationHideUnmatched: Preference<Boolean> = preferenceStore.getBoolean("migration_hide_unmatched", false)
+
+    val migrationHideWithoutUpdates: Preference<Boolean> = preferenceStore.getBoolean(
+        "migration_hide_without_updates",
+        false,
+    )
+    // SY <--
+
+    // KMK -->
+    /** A single entry is matched in the migration list instead of opening the manual search. */
+    val migrationSmartSearchSingleEntry: Preference<Boolean> = preferenceStore.getBoolean(
+        "migration_smart_search_single_entry",
+        false,
+    )
+    // KMK <--
+
     val migrationFlags: Preference<Int> = preferenceStore.getInt("migration_flags", 0b11111)
 }

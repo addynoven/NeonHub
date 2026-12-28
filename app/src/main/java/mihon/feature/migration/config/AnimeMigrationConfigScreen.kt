@@ -1,5 +1,8 @@
 package mihon.feature.migration.config
 
+import androidx.compose.runtime.remember
+import mihon.app.di.appGraph
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,13 +79,23 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
 
     var migrationSheetOpen by rememberSaveable { mutableStateOf(false) }
 
+    // KMK -->
+    val context = LocalContext.current
+    val sourcePreferences = remember(context) { context.appGraph.sourcePreferences }
+    // KMK <--
+
     fun continueMigration(openSheet: Boolean, extraSearchQuery: String?) {
         val animeId = animeIds.singleOrNull()
-        if (animeId == null && openSheet) {
+        // KMK -->
+        // The sheet opens for a single entry too: that is where smart search is turned on.
+        if (openSheet) {
+            // KMK <--
             migrationSheetOpen = true
             return
         }
-        val route = if (animeId == null) {
+        // KMK -->
+        val route = if (animeId == null || sourcePreferences.migrationSmartSearchSingleEntry.get()) {
+            // KMK <--
             AnimeMigrationListRoute(animeIds, extraSearchQuery)
         } else {
             MigrateAnimeSearchRoute(animeId)
@@ -176,6 +189,9 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                 migrationSheetOpen = false
                 continueMigration(false, extraSearchQuery)
             },
+            // KMK -->
+            isSingleEntry = animeIds.size == 1,
+            // KMK <--
         )
     }
 }
