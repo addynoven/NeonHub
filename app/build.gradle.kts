@@ -18,6 +18,8 @@ plugins {
     alias(libs.plugins.aboutLibraries)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.apollo)
+    // Screen tests: see docs/RULES.md
+    alias(libs.plugins.roborazzi)
 }
 
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
@@ -183,6 +185,15 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "2g"
+            }
         }
     }
 
@@ -355,6 +366,14 @@ dependencies {
 
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Screen tests on the JVM. Robolectric and the Compose rules are JUnit 4, so they run on the vintage engine
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.uiTestJunit4)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testRuntimeOnly(libs.junit.vintage.engine)
     // An in-memory database on the JVM, for tests of what is stored
     testImplementation(libs.sqldelight.sqliteDriver)
 
@@ -452,6 +471,13 @@ apollo {
             endpointUrl.set("http://localhost:4567/api/graphql")
             schemaFile.set(file("$srcDir/suwayomi.graphqls"))
         }
+    }
+}
+
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+    compare {
+        outputDir.set(layout.buildDirectory.dir("outputs/roborazzi"))
     }
 }
 

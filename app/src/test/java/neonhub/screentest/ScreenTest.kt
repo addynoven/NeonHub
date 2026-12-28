@@ -1,0 +1,149 @@
+package neonhub.screentest
+
+import android.content.ComponentName
+import android.content.res.Configuration
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.roborazziSystemPropertyTaskType
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import io.mockk.mockk
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.Navigator
+import org.junit.Rule
+import org.junit.rules.TestRule
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import tachiyomi.core.common.i18n.stringResource
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
+import java.util.Locale
+import java.util.TimeZone
+
+/** The same phone for every run: English, UTC, fake covers, no network, and an activity to draw into. */
+private class ScreenTestEnvironment : TestWatcher() {
+    private lateinit var locale: Locale
+    private lateinit var zone: TimeZone
+    private var proxies: ProxySelector? = null
+
+    override fun starting(description: Description) {
+        locale = Locale.getDefault()
+        zone = TimeZone.getDefault()
+        proxies = ProxySelector.getDefault()
+        Locale.setDefault(Locale.US)
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        // Anything that does try to connect fails at once
+        ProxySelector.setDefault(
+            object : ProxySelector() {
+                override fun select(uri: URI) =
+                    listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("no.network.invalid", 9)))
+
+                override fun connectFailed(uri: URI, sa: SocketAddress, ioe: java.io.IOException) = Unit
+            },
+        )
+        val app = ApplicationProvider.getApplicationContext<ScreenTestApp>()
+        shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        FakeCovers.install(app)
+    }
+
+    override fun finished(description: Description) {
+        Locale.setDefault(locale)
+        TimeZone.setDefault(zone)
+        ProxySelector.setDefault(proxies)
+    }
+}
+
+/**
+ * Base of the screen tests. They are JUnit 4 (Robolectric and the Compose rule need it) and run with the other unit
+ * tests. [show] draws a screen; [snapshot] compares it with the stored pictures in light and dark.
+ */
+@RunWith(RobolectricTestRunner::class)
+abstract class ScreenTest {
+
+    @get:Rule(order = 0)
+    val environment: TestRule = ScreenTestEnvironment()
+
+    @get:Rule(order = 1)
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    val app: ScreenTestApp get() = ApplicationProvider.getApplicationContext()
+
+    val navigator: Navigator = mockk(relaxed = true)
+
+    private var dark by mutableStateOf(false)
+
+    fun string(resource: StringResource, vararg args: Any): String = app.stringResource(resource, *args)
+
+    /** Draws [content] in the app's theme. */
+    fun show(content: @Composable () -> Unit) {
+        compose.setContent {
+            val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
+            }
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalNavigator provides navigator,
+            ) {
+                TachiyomiPreviewTheme {
+                    Surface { content() }
+                }
+            }
+        }
+    }
+
+    /**
+     * Records or compares `<name>-light.png` and `<name>-dark.png`. The clock stands still while the picture is
+     * taken, so whatever keeps moving (a spinner) is caught at the same moment every time.
+     */
+    fun snapshot(name: String) {
+        compose.mainClock.autoAdvance = false
+        for (night in listOf(false, true)) {
+            dark = night
+            // The clock stands still, so the change is handed to the composition by hand
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            compose.onRoot().captureRoboImage("$name-${if (night) "dark" else "light"}.png", pictureOptions())
+        }
+        dark = false
+        compose.mainClock.autoAdvance = true
+    }
+
+    private companion object {
+        const val SETTLE_MILLIS = 2_000L
+    }
+}
+
+/**
+ * Half size, exact comparison. On a Mac a plain test run compares with the stored pictures; other systems draw text
+ * differently, so there a run compares only when asked to (`-Proborazzi.test.verify=true`).
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+fun pictureOptions(): RoborazziOptions {
+    val asked = roborazziSystemPropertyTaskType()
+    val onMac = System.getProperty("os.name").orEmpty().startsWith("Mac")
+    return RoborazziOptions(
+        taskType = if (asked == RoborazziTaskType.None && onMac) RoborazziTaskType.Verify else asked,
+        recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5),
+    )
+}

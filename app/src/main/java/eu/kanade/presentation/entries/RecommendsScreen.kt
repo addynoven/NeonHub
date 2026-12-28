@@ -74,21 +74,43 @@ fun RecommendsScreen(
         items = fetchAniListRecommendations(title, isManga)
     }
 
+    RecommendsContent(
+        title = title,
+        items = items,
+        navigateUp = navigator::pop,
+        onClick = { entry ->
+            navigator.push(recommendationTapRoute(entry.title, !isManga, !isManga, sourceId))
+        },
+        onLongClick = { entry ->
+            navigator.push(recommendationLongPressRoute(entry.title, !isManga))
+        },
+    )
+}
+
+/** What the screen draws; `null` [items] while they are loading. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun RecommendsContent(
+    title: String,
+    items: List<RecommendedEntry>?,
+    navigateUp: () -> Unit,
+    onClick: (RecommendedEntry) -> Unit,
+    onLongClick: (RecommendedEntry) -> Unit,
+) {
     Scaffold(
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(TLMR.strings.label_recommendations),
                 subtitle = title,
-                navigateUp = navigator::pop,
+                navigateUp = navigateUp,
                 scrollBehavior = scrollBehavior,
             )
         },
     ) { contentPadding ->
-        val list = items
         when {
-            list == null -> LoadingScreen(modifier = Modifier.padding(contentPadding))
+            items == null -> LoadingScreen(modifier = Modifier.padding(contentPadding))
 
-            list.isEmpty() -> EmptyScreen(
+            items.isEmpty() -> EmptyScreen(
                 message = stringResource(TLMR.strings.recommendations_empty),
                 modifier = Modifier.padding(contentPadding),
             )
@@ -100,21 +122,15 @@ fun RecommendsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(list, key = { it.id }) { entry ->
+                    items(items, key = { it.id }) { entry ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .combinedClickable(
                                     // The title is looked up in the source of the entry this was opened from.
-                                    onClick = {
-                                        navigator.push(
-                                            recommendationTapRoute(entry.title, !isManga, !isManga, sourceId),
-                                        )
-                                    },
+                                    onClick = { onClick(entry) },
                                     // Long press: choose the source yourself.
-                                    onLongClick = {
-                                        navigator.push(recommendationLongPressRoute(entry.title, !isManga))
-                                    },
+                                    onLongClick = { onLongClick(entry) },
                                 ),
                         ) {
                             Card(shape = MaterialTheme.shapes.small) {
