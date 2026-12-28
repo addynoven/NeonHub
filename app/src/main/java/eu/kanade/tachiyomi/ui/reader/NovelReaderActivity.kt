@@ -1176,7 +1176,7 @@ class NovelReaderActivity : BaseActivity() {
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
                 Surface(
-                    color = theme.barSurface.copy(alpha = 0.96f),
+                    color = theme.barSurface,
                     tonalElevation = 4.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -1233,7 +1233,7 @@ class NovelReaderActivity : BaseActivity() {
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 Surface(
-                    color = theme.barSurface.copy(alpha = 0.96f),
+                    color = theme.barSurface,
                     tonalElevation = 6.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
