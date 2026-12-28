@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun AutoPlaySwitch(
@@ -82,7 +84,9 @@ fun AutoPlaySwitch(
 
         Icon(
             imageVector = thumbIcon,
-            contentDescription = null,
+            contentDescription = stringResource(
+                if (isChecked) AYMR.strings.enable_auto_play else AYMR.strings.disable_auto_play,
+            ),
             modifier = Modifier
                 .size(iconSize)
                 .background(color = Color.Unspecified, shape = CircleShape)
