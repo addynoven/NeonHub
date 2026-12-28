@@ -159,7 +159,11 @@ private fun UpcomingToolbar(
                     AppBar.Action(
                         title = stringResource(TLMR.strings.label_to_be_updated),
                         icon = Icons.Outlined.NewReleases,
-                        iconTint = if (isShowingUpdating) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                        iconTint = if (isShowingUpdating) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        },
                         onClick = onToggleUpdating,
                     ).takeIf { canShowUpdating },
                     // KMK <--
