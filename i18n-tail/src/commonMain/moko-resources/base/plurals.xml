@@ -81,4 +81,8 @@
         <item quantity="one">%1$d lock time</item>
         <item quantity="other">%1$d lock times</item>
     </plurals>
+    <plurals name="sort_tags_count">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
+    </plurals>
 </resources>

@@ -223,7 +223,10 @@ private fun ColumnScope.SortPage(
     }.not()
     // SY <--
 
-    val options = remember(trackers.isEmpty()) {
+    val sortTags by screenModel.libraryPreferences.sortTagsForLibrary.collectAsState()
+    val hasSortTags = sortTags.isNotEmpty()
+
+    val options = remember(trackers.isEmpty(), hasSortTags) {
         val trackerMeanPair = if (trackers.isNotEmpty()) {
             MR.strings.action_sort_tracker_score to AnimeLibrarySort.Type.TrackerMean
         } else {
@@ -241,6 +244,7 @@ private fun ColumnScope.SortPage(
             trackerMeanPair,
             AYMR.strings.action_sort_airing_time to AnimeLibrarySort.Type.AiringTime,
             TLMR.strings.action_sort_drag_and_drop to AnimeLibrarySort.Type.DragAndDrop,
+            if (hasSortTags) TLMR.strings.action_sort_tags to AnimeLibrarySort.Type.TagList else null,
             MR.strings.action_sort_random to AnimeLibrarySort.Type.Random,
         )
     }

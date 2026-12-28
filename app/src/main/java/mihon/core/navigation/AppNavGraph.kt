@@ -32,6 +32,7 @@ import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStorePluginsScreen
 import eu.kanade.presentation.category.LockTimesScreen
+import eu.kanade.presentation.category.SortTagsScreen
 import eu.kanade.presentation.category.SourceCategoriesScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
@@ -403,6 +404,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<LockTimesRoute> {
         LockTimesScreen()
+    }
+    entry<SortTagsRoute> {
+        SortTagsScreen()
     }
     entry<SyncTriggerOptionsRoute> {
         SyncTriggerOptionsScreen()

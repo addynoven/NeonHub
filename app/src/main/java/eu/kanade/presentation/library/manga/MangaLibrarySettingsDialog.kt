@@ -225,7 +225,10 @@ private fun ColumnScope.SortPage(
     }.not()
     // SY <--
 
-    val options = remember(trackers.isEmpty()) {
+    val sortTags by viewModel.libraryPreferences.sortTagsForLibrary.collectAsState()
+    val hasSortTags = sortTags.isNotEmpty()
+
+    val options = remember(trackers.isEmpty(), hasSortTags) {
         val trackerMeanPair = if (trackers.isNotEmpty()) {
             MR.strings.action_sort_tracker_score to MangaLibrarySort.Type.TrackerMean
         } else {
@@ -242,6 +245,7 @@ private fun ColumnScope.SortPage(
             MR.strings.action_sort_date_added to MangaLibrarySort.Type.DateAdded,
             trackerMeanPair,
             TLMR.strings.action_sort_drag_and_drop to MangaLibrarySort.Type.DragAndDrop,
+            if (hasSortTags) TLMR.strings.action_sort_tags to MangaLibrarySort.Type.TagList else null,
             MR.strings.action_sort_random to MangaLibrarySort.Type.Random,
         )
     }

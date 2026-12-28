@@ -312,6 +312,9 @@ data object SourceCategoriesRoute : NavKey
 data object LockTimesRoute : NavKey
 
 @Serializable
+data object SortTagsRoute : NavKey
+
+@Serializable
 data object SyncTriggerOptionsRoute : NavKey
 
 @Serializable

@@ -1306,4 +1306,12 @@
     <string name="lewd">Lewd</string>
     <string name="pref_power_library_lewd_filter">Lewd filter in the library</string>
     <string name="pref_power_library_lewd_filter_summary">Adds a Lewd option to the library filters. An entry counts as lewd when one of its tags (such as hentai, adult, smut, nsfw, erotica or mature) or its source\'s name says so.</string>
+    <string name="action_sort_tags">Tags</string>
+    <string name="sort_tags_group">Sorting</string>
+    <string name="sort_tags">Sort by tags</string>
+    <string name="sort_tags_empty">No tags yet. Tap the plus button to add the tags you want the library sorted by, then pick Tags in the library sort options.</string>
+    <string name="sort_tag_add">Add a tag</string>
+    <string name="sort_tag_name">Tag</string>
+    <string name="sort_tag_exists">This tag is already in the list</string>
+    <string name="sort_tag_delete">Remove this tag?</string>
 </resources>

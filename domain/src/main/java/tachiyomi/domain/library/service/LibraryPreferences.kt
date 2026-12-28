@@ -244,6 +244,9 @@ class LibraryPreferences(
     val filterCompleted: Preference<TriState> =
         preferenceStore.getEnum("pref_filter_library_completed_v2", TriState.DISABLED)
 
+    /** Tags the library can be sorted by, as "position|tag" (see [SortTags]). Empty hides the sort option. */
+    val sortTagsForLibrary = preferenceStore.getStringSet("sort_tags_for_library", emptySet())
+
     /** Power-user: show the lewd filter in the library filters. Off by default. */
     val showLewdFilter = preferenceStore.getBoolean("power_library_lewd_filter", false)
 

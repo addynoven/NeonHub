@@ -89,6 +89,7 @@ import tachiyomi.domain.library.manga.model.sort
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.SortTags
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.interactor.GetTracksPerManga
@@ -369,6 +370,8 @@ class MangaLibraryViewModel(
             }
         }
 
+        val sortTags by lazy { SortTags.parse(libraryPreferences.sortTagsForLibrary.get()) }
+
         fun MangaLibrarySort.comparator(): Comparator<MangaLibraryItem> = Comparator { i1, i2 ->
             // SY -->
             // Use groupSort when provided, otherwise use the sort from the category
@@ -424,6 +427,11 @@ class MangaLibraryViewModel(
                 }
 
                 MangaLibrarySort.Type.DragAndDrop -> 0
+
+                MangaLibrarySort.Type.TagList -> {
+                    SortTags.rank(sortTags, i1.libraryManga.manga.genre)
+                        .compareTo(SortTags.rank(sortTags, i2.libraryManga.manga.genre))
+                }
 
                 MangaLibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
