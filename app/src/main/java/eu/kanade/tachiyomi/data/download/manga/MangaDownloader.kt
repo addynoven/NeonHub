@@ -109,6 +109,7 @@ class MangaDownloader(
     private val sourcePreferences: SourcePreferences,
     private val networkHelper: NetworkHelper,
     // SY <--
+    private val downloadEncryption: eu.kanade.tachiyomi.data.download.DownloadEncryption,
 ) {
     /**
      * Queue where active downloads are kept.
@@ -754,7 +755,7 @@ class MangaDownloader(
         // A leftover archive from an interrupted run would make the file system name the new one "<name> (1)"
         mangaDir.findFile("$dirname.cbz$TMP_DIR_SUFFIX")?.delete()
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
-        ZipWriter(context, zip).use { writer ->
+        ZipWriter(context, zip, downloadEncryption.passphraseForNewDownload()).use { writer ->
             tmpDir.listFiles()?.forEach { file ->
                 writer.write(file)
             }

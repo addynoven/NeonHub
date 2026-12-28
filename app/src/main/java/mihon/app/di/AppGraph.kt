@@ -313,6 +313,7 @@ interface AppGraph : ViewModelGraph {
     val privacyPreferences: PrivacyPreferences
     val securityPreferences: SecurityPreferences
     val downloadPreferences: DownloadPreferences
+    val downloadEncryption: eu.kanade.tachiyomi.data.download.DownloadEncryption
     val storageManager: StorageManager
     val localHttpServerHolder: LocalHttpServerHolder
     val directCastController: DirectCastController

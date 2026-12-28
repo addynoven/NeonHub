@@ -63,6 +63,8 @@ fun EntryToolbar(
     /** Anime only: fetch the Watch order and Recommendations again, past their cache. */
     onClickRefreshRelated: (() -> Unit)?,
     // KMK <--
+    /** E-Hentai galleries only, when gallery tools are on. */
+    onClickGalleryInfo: (() -> Unit)? = null,
     // SY <--
     // For action mode
     actionModeCounter: Int,
@@ -263,6 +265,14 @@ fun EntryToolbar(
                             onClick = onClickEditNotes,
                         ),
                     )
+                    if (onClickGalleryInfo != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.eh_gallery_info),
+                                onClick = onClickGalleryInfo,
+                            ),
+                        )
+                    }
                     // KMK -->
                     if (onClickRefreshRelated != null) {
                         add(
