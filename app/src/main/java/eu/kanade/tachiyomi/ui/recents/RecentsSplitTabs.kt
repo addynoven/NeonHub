@@ -11,7 +11,8 @@ import mihon.core.navigation.LocalNavigator
 fun SplitUpdatesTab() {
     val navigator = LocalNavigator.current
     val fromMore = currentNavigationStyle() == NavStyle.MOVE_UPDATES_TO_MORE
-    RecentsScreen(RecentsSection.UPDATES, navigateUp = { navigator.pop() }.takeIf { fromMore })
+    val up: () -> Unit = { navigator.pop() }
+    RecentsScreen(RecentsSection.UPDATES, navigateUp = up.takeIf { fromMore })
 }
 
 /** History as its own tab, or pushed from More, when the two are split. */
@@ -19,5 +20,6 @@ fun SplitUpdatesTab() {
 fun SplitHistoryTab() {
     val navigator = LocalNavigator.current
     val fromMore = currentNavigationStyle() == NavStyle.MOVE_HISTORY_TO_MORE
-    RecentsScreen(RecentsSection.HISTORY, navigateUp = { navigator.pop() }.takeIf { fromMore })
+    val up: () -> Unit = { navigator.pop() }
+    RecentsScreen(RecentsSection.HISTORY, navigateUp = up.takeIf { fromMore })
 }
