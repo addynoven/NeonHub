@@ -17,7 +17,8 @@ class AuthorRuleTest {
         val read = listOf(
             credits("Mo Mo", "Drawer"),
             credits("Mo Mo", "Drawer"),
-            credits("Momo, Mo", "Drawer"),
+            // Word order and punctuation do not make another person
+            credits("MO-mo", "Drawer"),
             credits("Mo Mo", "Drawer"),
             credits("Two Only"),
             credits("Two Only"),

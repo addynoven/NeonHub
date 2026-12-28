@@ -206,7 +206,9 @@ class HomeLoader(
                     index.isSecret(card.isAnime, card.title, card.source, card.url)
             },
             limit = BECAUSE_SIZE,
-        ).map { it.item.copy(label = it.label) }
+        )
+            .map { it.item.copy(label = it.label) }
+            .filter { card -> card.source?.let { sources.get(it) }?.let(sources::isShown) != false }
     }
 
     private suspend fun relationCandidates(entry: HomeTitle): List<BecauseCandidate<HomeCard>> {

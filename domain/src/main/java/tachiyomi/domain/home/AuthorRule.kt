@@ -19,7 +19,10 @@ object AuthorRule {
 
     private val SEPARATORS = Regex("[,;&]")
     private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}]+")
-    private val PLACEHOLDERS = setOf("unknown", "n a", "na", "various", "various artists", "anonymous", "updating")
+    private val PLACEHOLDERS by lazy {
+        listOf("unknown", "n/a", "na", "various", "various artists", "anonymous", "updating")
+            .mapTo(HashSet(), ::normalizeName)
+    }
 
     /** Names compare without case, punctuation or word order ("Oda Eiichiro" is "Eiichiro Oda"). */
     fun normalizeName(name: String): String =

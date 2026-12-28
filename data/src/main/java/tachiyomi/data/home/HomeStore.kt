@@ -63,7 +63,9 @@ class HomeStore(
         val stored = rows()
         val spec = HomeRowKeys.spec(type, source, savedSearch, person)
         if (stored.any { it.key == spec.key && !it.hidden && it.type == type }) return
-        save(listOf(spec.copy(position = HomeRowOrder.nextPosition(stored))))
+        // The app's own rows go back to their own place
+        val position = if (type.isAutomatic) null else HomeRowOrder.nextPosition(stored)
+        save(listOf(spec.copy(position = position)))
     }
 
     /** Takes a row off Home: an added one is deleted, one the app makes is remembered as hidden. */
@@ -98,21 +100,43 @@ class HomeStore(
     suspend fun titles(): List<HomeTitle> {
         val manga = mangaHandler.awaitList {
             homeQueries.titles {
-                    id, source, url, title, author, artist, genre, cover, favorite, secret, lastRead, completed,
+                    id,
+                    source,
+                    url,
+                    title,
+                    author,
+                    artist,
+                    genre,
+                    cover,
+                    favorite,
+                    secret,
+                    lastRead,
+                    completed,
                 ->
                 HomeTitle(
                     false, id, source, url, title, author, artist, genre.orEmpty(), cover,
-                    favorite == 1L, secret == 1L, lastRead, completed == 1L,
+                    favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
                 )
             }
         }
         val anime = animeHandler.awaitList {
             homeQueries.titles {
-                    id, source, url, title, author, artist, genre, cover, favorite, secret, lastRead, completed,
+                    id,
+                    source,
+                    url,
+                    title,
+                    author,
+                    artist,
+                    genre,
+                    cover,
+                    favorite,
+                    secret,
+                    lastRead,
+                    completed,
                 ->
                 HomeTitle(
                     true, id, source, url, title, author, artist, genre.orEmpty(), cover,
-                    favorite == 1L, secret == 1L, lastRead, completed == 1L,
+                    favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
                 )
             }
         }

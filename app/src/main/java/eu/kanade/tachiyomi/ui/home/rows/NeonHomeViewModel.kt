@@ -145,6 +145,8 @@ class NeonHomeViewModel(
                 sources.row(source, spec.type, search)
             }
             store.saveItems(spec.key, items, System.currentTimeMillis())
+            // Its age decides from here on; a failed row stays in the set until Refresh
+            asked.remove(spec.key)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

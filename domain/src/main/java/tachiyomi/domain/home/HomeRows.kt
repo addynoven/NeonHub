@@ -52,14 +52,22 @@ object HomeRowKeys {
     fun of(type: HomeRowType, source: Long = 0, savedSearch: Long? = null, person: String? = null): String =
         when (type) {
             HomeRowType.CONTINUE -> CONTINUE
+
             HomeRowType.BECAUSE -> BECAUSE
+
             HomeRowType.POPULAR -> "popular:$source"
+
             HomeRowType.LATEST -> "latest:$source"
+
             HomeRowType.SEARCH -> "search:$savedSearch"
+
             // Automatic and pinned rows of one person are the same row
-            HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR -> "author:$source:${AuthorRule.normalizeName(person.orEmpty())}"
+            HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR -> authorKey(source, person.orEmpty())
+
             HomeRowType.TAG -> "tag:$source:${TagScore.normalize(person.orEmpty())}"
         }
+
+    private fun authorKey(source: Long, person: String) = "author:$source:${AuthorRule.normalizeName(person)}"
 
     fun spec(type: HomeRowType, source: Long = 0, savedSearch: Long? = null, person: String? = null) =
         HomeRowSpec(of(type, source, savedSearch, person), type, source, savedSearch, person)

@@ -102,12 +102,14 @@ SELECT
         JOIN categories C ON C._id = AC.category_id
         WHERE C.secret = 1
     ) THEN 1 ELSE 0 END AS secret,
-    CAST(coalesce((
-        SELECT max(H.last_seen) FROM animehistory H
-        JOIN episodes E ON E._id = H.episode_id
-        WHERE E.anime_id = A._id
-    ), 0) AS INTEGER) AS lastRead,
+    CAST(L.lastSeen AS INTEGER) AS lastRead,
     CASE WHEN EXISTS (SELECT 1 FROM episodes E1 WHERE E1.anime_id = A._id)
         AND NOT EXISTS (SELECT 1 FROM episodes E2 WHERE E2.anime_id = A._id AND E2.seen = 0)
         THEN 1 ELSE 0 END AS completed
-FROM animes A;
+FROM animes A
+LEFT JOIN (
+    SELECT E.anime_id AS animeId, max(H.last_seen) AS lastSeen
+    FROM animehistory H
+    JOIN episodes E ON E._id = H.episode_id
+    GROUP BY E.anime_id
+) AS L ON L.animeId = A._id;

@@ -40,8 +40,13 @@ SELECT
         JOIN category C ON C.id = MC.category_id
         WHERE C.secret = 1
     ) THEN 1 ELSE 0 END AS secret,
-    CAST(coalesce((SELECT max(H.read_at) FROM history H WHERE H.manga_id = M.id), 0) AS INTEGER) AS lastRead,
+    CAST(L.lastReadAt AS INTEGER) AS lastRead,
     CASE WHEN EXISTS (SELECT 1 FROM chapter C1 WHERE C1.manga_id = M.id)
         AND NOT EXISTS (SELECT 1 FROM chapter C2 WHERE C2.manga_id = M.id AND C2.user_read = 0)
         THEN 1 ELSE 0 END AS completed
-FROM manga M;
+FROM manga M
+LEFT JOIN (
+    SELECT manga_id AS mangaId, max(read_at) AS lastReadAt
+    FROM history
+    GROUP BY manga_id
+) AS L ON L.mangaId = M.id;

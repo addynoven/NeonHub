@@ -19,8 +19,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
-import tachiyomi.data.home.HomeStore
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.home.HomeStore
 import tachiyomi.domain.entries.anime.interactor.GetRelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.related.RelatedCachePolicy

@@ -20,8 +20,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
-import tachiyomi.data.home.HomeStore
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.home.HomeStore
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.related.RelatedCachePolicy
 import tachiyomi.domain.related.model.RelatedEntryType
