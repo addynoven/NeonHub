@@ -30,6 +30,7 @@ import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.auto.AutoTrackQueue
+import eu.kanade.domain.track.auto.AutoTrackStart
 import eu.kanade.domain.track.manga.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
@@ -344,6 +345,8 @@ class ReaderViewModel(
             .map { it.toDbChapter() }
             .map { ReaderChapter(it) }
     }
+
+    private val autoTrackStart = AutoTrackStart()
 
     var incognitoMode: Boolean = false
         private set
@@ -823,6 +826,14 @@ class ReaderViewModel(
         }
     }
 
+    /** Auto-tracking takes an entry up once it is really being read, not only when a chapter is finished. */
+    private fun queueAutoTrackOnStart(readerChapter: ReaderChapter, pageIndex: Int) {
+        val mangaId = manga?.id ?: return
+        val chapterId = readerChapter.chapter.id ?: return
+        val pageCount = readerChapter.pages?.size ?: return
+        if (autoTrackStart.page(mangaId, chapterId, pageIndex, pageCount)) autoTrackQueue.manga(mangaId)
+    }
+
     /**
      * Saves the chapter progress (last read page and whether it's read)
      * if incognito mode isn't on.
@@ -840,6 +851,8 @@ class ReaderViewModel(
         chapterPageIndex = pageIndex
 
         if (incognitoMode || page.status == Page.State.ERROR) return
+
+        queueAutoTrackOnStart(readerChapter, pageIndex)
 
         val read = readerChapter.chapter.read || readerChapter.pages?.lastIndex == pageIndex
         if (pendingProgressChapter != readerChapter) saveChapterProgress()

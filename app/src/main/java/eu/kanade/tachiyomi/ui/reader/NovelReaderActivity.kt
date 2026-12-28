@@ -121,6 +121,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.entries.manga.model.readerOrientation
+import eu.kanade.domain.track.auto.AutoTrackStart
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.util.formattedMessage
@@ -390,6 +391,7 @@ class NovelReaderActivity : BaseActivity() {
         var novelSource by remember { mutableStateOf<NovelSource?>(null) }
         var incognito by remember { mutableStateOf(false) }
         val trackedChapters = remember { mutableSetOf<Long>() }
+        val autoTrackStart = remember { AutoTrackStart() }
 
         var paragraphs by remember { mutableStateOf<List<String>>(emptyList()) }
         var isLoading by remember { mutableStateOf(true) }
@@ -567,7 +569,8 @@ class NovelReaderActivity : BaseActivity() {
                 )
             }
             if (completed) runCatching { deleteIfNeeded(chapter) }
-            if (completed) graph.autoTrackQueue.manga(chapter.mangaId)
+            val begun = autoTrackStart.paragraph(chapter.mangaId, paragraphIdx, totalParagraphs)
+            if (begun || completed) graph.autoTrackQueue.manga(chapter.mangaId)
             // The end of a chapter is reached many times while scrolling, but trackers only need it once
             if (completed && graph.trackPreferences.autoUpdateTrack.get() && trackedChapters.add(chapter.id)) {
                 lifecycleScope.launchNonCancellable {

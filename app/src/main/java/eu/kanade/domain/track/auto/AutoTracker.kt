@@ -24,8 +24,10 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.interactor.GetManga
@@ -157,7 +159,10 @@ class AutoTracker(
             it !is EnhancedTracker && it.handles(type) && it.id !in linked
         }
         // With nothing to ask, a tracker logged in later still gets its turn
-        if (trackers.isEmpty()) return store.removePending(entry)
+        if (trackers.isEmpty()) {
+            logcat(LogPriority.INFO) { "Auto-track removed ${entry.key}: no tracker to ask" }
+            return store.removePending(entry)
+        }
 
         var failure: Exception? = null
         for (tracker in trackers) {
