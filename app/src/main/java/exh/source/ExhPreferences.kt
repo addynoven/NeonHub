@@ -15,11 +15,11 @@ class ExhPreferences(
 
     fun enableExhentai(): Preference<Boolean> = preferenceStore.getBoolean("eh_enable_exhentai", false)
 
-    fun ipbMemberId(): Preference<String> = preferenceStore.getString("eh_ipb_member_id", "")
+    fun ipbMemberId(): Preference<String> = preferenceStore.getString(Preference.privateKey("eh_ipb_member_id"), "")
 
-    fun ipbPassHash(): Preference<String> = preferenceStore.getString("eh_ipb_pass_hash", "")
+    fun ipbPassHash(): Preference<String> = preferenceStore.getString(Preference.privateKey("eh_ipb_pass_hash"), "")
 
-    fun igneous(): Preference<String> = preferenceStore.getString("eh_igneous", "")
+    fun igneous(): Preference<String> = preferenceStore.getString(Preference.privateKey("eh_igneous"), "")
 
     fun imageQuality(): Preference<String> = preferenceStore.getString("eh_image_quality", "auto")
 
