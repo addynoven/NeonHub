@@ -108,12 +108,17 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.reader.novel.NovelBrightnessAndColor
+import eu.kanade.tachiyomi.ui.reader.novel.NovelColorFilterSettings
+import eu.kanade.tachiyomi.ui.reader.novel.novelPageColors
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -128,6 +133,8 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -346,6 +353,9 @@ class NovelReaderActivity : BaseActivity() {
         var showSettingsSheet by remember { mutableStateOf(false) }
         var settingsTabIndex by remember { mutableIntStateOf(1) }
 
+        val readerPreferences = remember { graph.readerPreferences }
+        var orientation by remember { mutableStateOf<ReaderOrientation?>(null) }
+
         var theme by remember { mutableStateOf(initialTheme) }
         var font by remember { mutableStateOf(initialFont) }
         var align by remember { mutableStateOf(initialAlign) }
@@ -386,6 +396,17 @@ class NovelReaderActivity : BaseActivity() {
             } else {
                 controller.show(WindowInsetsCompat.Type.systemBars())
             }
+        }
+
+        // The novel's own rotation, or the reader's default
+        LaunchedEffect(orientation) {
+            val chosen = orientation ?: return@LaunchedEffect
+            val applied = if (chosen == ReaderOrientation.DEFAULT) {
+                ReaderOrientation.fromPreference(readerPreferences.defaultOrientationType.get())
+            } else {
+                chosen
+            }
+            requestedOrientation = applied.flag
         }
 
         // Auto-scroll loop
@@ -625,6 +646,7 @@ class NovelReaderActivity : BaseActivity() {
                 return@LaunchedEffect
             }
             mangaTitle = manga.title
+            orientation = ReaderOrientation.fromPreference(manga.readerOrientation.toInt())
             novelSource = graph.mangaSourceManager.get(manga.source) as? NovelSource
             incognito = graph.getMangaIncognitoState.await(manga.source)
             val allChapters = MergedChapters.load(
@@ -663,6 +685,7 @@ class NovelReaderActivity : BaseActivity() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .novelPageColors(readerPreferences)
                 .background(theme.background)
                 .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
                 .onPreviewKeyEvent { keyEvent ->
@@ -794,6 +817,8 @@ class NovelReaderActivity : BaseActivity() {
                     }
                 }
             }
+
+            NovelBrightnessAndColor(readerPreferences, window)
 
             // Persistent subtle footer progress (when bars hidden)
             if (showProgress && !showBars && paragraphs.isNotEmpty() && !isLoading) {
@@ -1073,7 +1098,7 @@ class NovelReaderActivity : BaseActivity() {
                     onDismissRequest = { showSettingsSheet = false },
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 ) {
-                    val settingsTabs = listOf("General", "Reader", "TTS")
+                    val settingsTabs = listOf("General", "Reader", "TTS", stringResource(MR.strings.custom_filter))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1135,6 +1160,32 @@ class NovelReaderActivity : BaseActivity() {
                                             onSaveShowProgress(it)
                                         },
                                     )
+                                    Text(
+                                        stringResource(MR.strings.rotation_type),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        ReaderOrientation.entries.forEach { option ->
+                                            FilterChip(
+                                                selected = orientation == option,
+                                                onClick = {
+                                                    orientation = option
+                                                    scope.launch {
+                                                        graph.setMangaViewerFlags.awaitSetOrientation(
+                                                            mangaId,
+                                                            option.flagValue.toLong(),
+                                                        )
+                                                    }
+                                                },
+                                                label = { Text(stringResource(option.stringRes)) },
+                                            )
+                                        }
+                                    }
                                     HorizontalDivider()
                                     SettingSwitchRow(
                                         title = "Auto-scroll",
@@ -1302,6 +1353,8 @@ class NovelReaderActivity : BaseActivity() {
                                         valueRange = 8f..40f,
                                     )
                                 }
+
+                                3 -> NovelColorFilterSettings(readerPreferences)
 
                                 2 -> {
                                     // TTS Playback Controls
