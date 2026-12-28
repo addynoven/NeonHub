@@ -69,7 +69,6 @@ fun HistoryList(
     actions: HistoryActions,
     selection: HistorySelectionState,
     contentPadding: PaddingValues,
-    header: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val locale = LocalLocale.current
@@ -133,8 +132,6 @@ fun HistoryList(
                     )
                 }
             }
-
-            header?.let { item(key = "header", contentType = "filter") { it() } }
 
             content.days.forEachIndexed { index, day ->
                 stickyHeader(key = "day-${day.date}", contentType = "header") {

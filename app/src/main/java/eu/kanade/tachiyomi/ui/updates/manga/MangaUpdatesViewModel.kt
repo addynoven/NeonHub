@@ -15,8 +15,6 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.domain.items.chapter.interactor.SetReadStatus
-import eu.kanade.domain.ui.ModePreferences
-import eu.kanade.domain.ui.model.filterRead
 import eu.kanade.presentation.components.calendar.firstDayOfWeekOf
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
@@ -88,10 +86,7 @@ class MangaUpdatesViewModel(
     private val getChapter: GetChapter,
     private val libraryPreferences: LibraryPreferences,
     private val updatesPreferences: UpdatesPreferences,
-    modePreferences: ModePreferences,
 ) : ViewModel() {
-
-    private val readFilter = modePreferences.readFilterFlow()
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
 
@@ -183,18 +178,15 @@ class MangaUpdatesViewModel(
             },
         downloadCache.changes,
         downloadManager.queueState,
-        readFilter,
-    ) { updates, _, _, filter ->
-        updates.filterRead(filter) { it.sourceId }.toUpdateItems()
+    ) { updates, _, _ ->
+        updates.toUpdateItems()
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     // Counted apart from the list so the quick filter doesn't change the number of new chapters
-    private val newCount = combine(
-        getUpdates.subscribe(read = false, after = threeMonthsAgo().toEpochMilliseconds()),
-        readFilter,
-    ) { updates, filter -> updates.filterRead(filter) { it.sourceId }.size }
+    private val newCount = getUpdates.subscribe(read = false, after = threeMonthsAgo().toEpochMilliseconds())
+        .map { it.size }
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
 

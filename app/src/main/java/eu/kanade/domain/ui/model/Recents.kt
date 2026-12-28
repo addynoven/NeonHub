@@ -6,34 +6,44 @@ enum class RecentsSection { UPDATES, HISTORY }
 
 enum class RecentsMedium { WATCH, READ }
 
-/** The four tabs of the combined Recents screen, in the order they are drawn. */
-enum class RecentsPage(val section: RecentsSection, val medium: RecentsMedium) {
-    UPDATES_WATCH(RecentsSection.UPDATES, RecentsMedium.WATCH),
-    UPDATES_READ(RecentsSection.UPDATES, RecentsMedium.READ),
-    HISTORY_WATCH(RecentsSection.HISTORY, RecentsMedium.WATCH),
-    HISTORY_READ(RecentsSection.HISTORY, RecentsMedium.READ),
+/** What an entry in Recents is. Novels are manga entries of a plugin source. */
+enum class RecentsKind { ANIME, MANGA, NOVEL }
+
+/** The choice above the Recents list; [kind] is null for all of them. */
+enum class RecentsChip(val kind: RecentsKind?) {
+    ALL(null),
+    ANIME(RecentsKind.ANIME),
+    MANGA(RecentsKind.MANGA),
+    NOVELS(RecentsKind.NOVEL),
 }
 
-/** A shortcut or notification asking for a page. A null [medium] keeps the one the user last looked at. */
+/** A shortcut or notification asking for a side of Recents. A null [medium] leaves the chips alone. */
 data class RecentsRequest(val section: RecentsSection, val medium: RecentsMedium? = null)
 
-/** The tabs of the content types switched on. With none of them on (only Live TV), all four stay. */
-fun recentsPages(visibility: ContentVisibility): List<RecentsPage> = RecentsPage.entries
-    .filter {
-        when (it.medium) {
-            RecentsMedium.WATCH -> visibility.anime
-            RecentsMedium.READ -> visibility.showReadLibraryTab
-        }
-    }
-    .ifEmpty { RecentsPage.entries }
+/** The kinds the user has switched on. With none of them on (only Live TV), all of them stay. */
+fun recentsKinds(visibility: ContentVisibility): List<RecentsKind> = listOfNotNull(
+    RecentsKind.ANIME.takeIf { visibility.anime },
+    RecentsKind.MANGA.takeIf { visibility.manga },
+    RecentsKind.NOVEL.takeIf { visibility.novels },
+).ifEmpty { RecentsKind.entries }
 
-/** The page [request] points at among [pages], or the closest one still shown. */
-fun recentsPage(pages: List<RecentsPage>, last: RecentsPage, request: RecentsRequest? = null): RecentsPage {
-    val section = request?.section ?: last.section
-    val medium = request?.medium ?: last.medium
-    return pages.firstOrNull { it.section == section && it.medium == medium }
-        ?: pages.firstOrNull { it.section == section }
-        ?: pages.first()
+/** The chips to offer; none while only one kind is on. */
+fun recentsChips(kinds: List<RecentsKind>): List<RecentsChip> =
+    if (kinds.size < 2) emptyList() else RecentsChip.entries.filter { it.kind == null || it.kind in kinds }
+
+/** The kinds listed under [chip]. A chip for a kind since switched off shows everything that is on. */
+fun recentsShown(kinds: List<RecentsKind>, chip: RecentsChip): Set<RecentsKind> =
+    kinds.filter { chip.kind == null || it == chip.kind }.ifEmpty { kinds }.toSet()
+
+/** The chip to open [medium] with: [current], unless it would hide what was asked for. */
+fun recentsChipFor(current: RecentsChip, medium: RecentsMedium?): RecentsChip {
+    val kind = current.kind ?: return current
+    val asked = when (medium) {
+        RecentsMedium.WATCH -> kind == RecentsKind.ANIME
+        RecentsMedium.READ -> kind != RecentsKind.ANIME
+        null -> true
+    }
+    return if (asked) current else RecentsChip.ALL
 }
 
 /**

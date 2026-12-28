@@ -23,7 +23,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +63,6 @@ import tachiyomi.presentation.core.i18n.stringResource
  * @param scrollPageToTop sends a page back to its top when its already selected tab is tapped again in that mode;
  * switching to another tab keeps that page where it was.
  * @param pageScrollState the list a vertical drag on the tabs scrolls in that mode, since they sit above the pager.
- * @param overlayTabs replaces the [overlaySegments] tabs in that mode.
  */
 @Composable
 fun TabbedScreen(
@@ -91,7 +89,6 @@ fun TabbedScreen(
     overlayTabsDrop: () -> Float = { 0f },
     scrollPageToTop: suspend (page: Int) -> Unit = {},
     pageScrollState: (page: Int) -> ScrollableState? = { null },
-    overlayTabs: OverlayTabs? = null,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -198,9 +195,6 @@ fun TabbedScreen(
             }
         } else {
             val chromeScroll = remember { TabChromeScrollState() }
-            // Selecting changes the actions, so the toolbar holding them comes back
-            val actionCount = tabs[selectedTabIndex].actions.size
-            LaunchedEffect(actionCount) { chromeScroll.expand() }
             TabChromeOverlay(
                 opacity = topBarOpacity,
                 scroll = chromeScroll,
@@ -212,30 +206,24 @@ fun TabbedScreen(
                 toolbar = { toolbar(it) },
                 background = overlayBackground,
                 tabs = { chromeColors ->
-                    val onSelect: (Int) -> Unit = { page ->
-                        scope.launch {
-                            launch { chromeScroll.expand() }
-                            if (page == state.currentPage) {
-                                scrollPageToTop(page)
-                            } else {
-                                state.animateScrollToPage(page)
+                    OverlaySegmentTabs(
+                        modifier = Modifier.chromeDragScroll(pageScrollState(state.currentPage), chromeScroll),
+                        segments = overlaySegments,
+                        selectedIndex = selectedTabIndex,
+                        opacity = topBarOpacity,
+                        colors = chromeColors,
+                        minHeight = overlayTabsMinHeight,
+                        onSelect = { page ->
+                            scope.launch {
+                                launch { chromeScroll.expand() }
+                                if (page == state.currentPage) {
+                                    scrollPageToTop(page)
+                                } else {
+                                    state.animateScrollToPage(page)
+                                }
                             }
-                        }
-                    }
-                    val dragModifier = Modifier.chromeDragScroll(pageScrollState(state.currentPage), chromeScroll)
-                    if (overlayTabs != null) {
-                        overlayTabs(dragModifier, selectedTabIndex, chromeColors, onSelect)
-                    } else {
-                        OverlaySegmentTabs(
-                            modifier = dragModifier,
-                            segments = overlaySegments,
-                            selectedIndex = selectedTabIndex,
-                            opacity = topBarOpacity,
-                            colors = chromeColors,
-                            minHeight = overlayTabsMinHeight,
-                            onSelect = onSelect,
-                        )
-                    }
+                        },
+                    )
                 },
             ) { chromeHeight ->
                 pager(PaddingValues(top = chromeHeight, bottom = bottomPadding))
@@ -243,14 +231,6 @@ fun TabbedScreen(
         }
     }
 }
-
-/** Tabs drawn by the caller over the pages: the modifier to apply, the selected page, the colors and the tap. */
-typealias OverlayTabs = @Composable (
-    modifier: Modifier,
-    selectedIndex: Int,
-    colors: TabChromeColors,
-    onSelect: (Int) -> Unit,
-) -> Unit
 
 data class TabContent(
     val titleRes: StringResource,

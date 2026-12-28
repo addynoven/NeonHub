@@ -2,14 +2,15 @@ package eu.kanade.domain.ui
 
 import eu.kanade.domain.ui.model.ContentVisibility
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.domain.ui.model.RecentsChip
+import eu.kanade.domain.ui.model.RecentsKind
 import eu.kanade.domain.ui.model.RecentsMedium
-import eu.kanade.domain.ui.model.RecentsPage
-import eu.kanade.domain.ui.model.RecentsRequest
-import eu.kanade.domain.ui.model.RecentsSection
 import eu.kanade.domain.ui.model.barTabs
 import eu.kanade.domain.ui.model.movedToMore
-import eu.kanade.domain.ui.model.recentsPage
-import eu.kanade.domain.ui.model.recentsPages
+import eu.kanade.domain.ui.model.recentsChipFor
+import eu.kanade.domain.ui.model.recentsChips
+import eu.kanade.domain.ui.model.recentsKinds
+import eu.kanade.domain.ui.model.recentsShown
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,52 +38,43 @@ class RecentsTest {
     }
 
     @Test
-    fun `every content type gives four tabs`() {
-        assertEquals(RecentsPage.entries, recentsPages(ContentVisibility()))
+    fun `every content type gets a chip, after All`() {
+        assertEquals(RecentsChip.entries, recentsChips(recentsKinds(ContentVisibility())))
     }
 
     @Test
-    fun `a hidden content type removes its tabs`() {
-        assertEquals(
-            listOf(RecentsPage.UPDATES_READ, RecentsPage.HISTORY_READ),
-            recentsPages(ContentVisibility(anime = false)),
-        )
-        assertEquals(
-            listOf(RecentsPage.UPDATES_WATCH, RecentsPage.HISTORY_WATCH),
-            recentsPages(ContentVisibility(manga = false, novels = false)),
-        )
+    fun `a hidden content type loses its chip and its entries`() {
+        val kinds = recentsKinds(ContentVisibility(novels = false))
+        assertEquals(listOf(RecentsChip.ALL, RecentsChip.ANIME, RecentsChip.MANGA), recentsChips(kinds))
+        assertEquals(setOf(RecentsKind.ANIME, RecentsKind.MANGA), recentsShown(kinds, RecentsChip.ALL))
     }
 
     @Test
-    fun `manga or novels alone keep the read tabs`() {
-        assertEquals(RecentsPage.entries, recentsPages(ContentVisibility(manga = false)))
-        assertEquals(RecentsPage.entries, recentsPages(ContentVisibility(novels = false)))
+    fun `one content type has no chips`() {
+        val kinds = recentsKinds(ContentVisibility(manga = false, novels = false))
+        assertEquals(emptyList<RecentsChip>(), recentsChips(kinds))
+        assertEquals(setOf(RecentsKind.ANIME), recentsShown(kinds, RecentsChip.ALL))
     }
 
     @Test
-    fun `live TV alone keeps all four`() {
+    fun `a stored chip of a hidden kind shows what is left`() {
+        val kinds = recentsKinds(ContentVisibility(anime = false))
+        assertEquals(setOf(RecentsKind.MANGA, RecentsKind.NOVEL), recentsShown(kinds, RecentsChip.ANIME))
+    }
+
+    @Test
+    fun `live TV alone keeps every kind`() {
         val visibility = ContentVisibility(manga = false, novels = false, anime = false, live = true)
-        assertEquals(RecentsPage.entries, recentsPages(visibility))
+        assertEquals(RecentsKind.entries, recentsKinds(visibility))
     }
 
     @Test
-    fun `a request picks its section and otherwise keeps the last medium`() {
-        val pages = RecentsPage.entries
-        assertEquals(
-            RecentsPage.HISTORY_READ,
-            recentsPage(pages, RecentsPage.UPDATES_READ, RecentsRequest(RecentsSection.HISTORY)),
-        )
-        assertEquals(
-            RecentsPage.UPDATES_WATCH,
-            recentsPage(pages, RecentsPage.HISTORY_READ, RecentsRequest(RecentsSection.UPDATES, RecentsMedium.WATCH)),
-        )
-        assertEquals(RecentsPage.HISTORY_WATCH, recentsPage(pages, RecentsPage.HISTORY_WATCH))
-    }
-
-    @Test
-    fun `a page whose content type is hidden falls back within its section`() {
-        val watchOnly = recentsPages(ContentVisibility(manga = false, novels = false))
-        assertEquals(RecentsPage.HISTORY_WATCH, recentsPage(watchOnly, RecentsPage.HISTORY_READ))
+    fun `a chip that would hide what was asked for gives way to All`() {
+        assertEquals(RecentsChip.ALL, recentsChipFor(RecentsChip.MANGA, RecentsMedium.WATCH))
+        assertEquals(RecentsChip.ALL, recentsChipFor(RecentsChip.ANIME, RecentsMedium.READ))
+        assertEquals(RecentsChip.NOVELS, recentsChipFor(RecentsChip.NOVELS, RecentsMedium.READ))
+        assertEquals(RecentsChip.ANIME, recentsChipFor(RecentsChip.ANIME, RecentsMedium.WATCH))
+        assertEquals(RecentsChip.MANGA, recentsChipFor(RecentsChip.MANGA, null))
     }
 
     @Test

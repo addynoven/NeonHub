@@ -69,7 +69,6 @@ import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.history.HistoriesTab
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
@@ -83,8 +82,9 @@ import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
 import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
+import eu.kanade.tachiyomi.ui.recents.SplitHistoryTab
+import eu.kanade.tachiyomi.ui.recents.SplitUpdatesTab
 import eu.kanade.tachiyomi.ui.updates.RecentsTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import eu.kanade.tachiyomi.ui.updates.recentsRequests
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -197,7 +197,11 @@ sealed interface TopLevelRoute : NavKey {
             val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_updates_enter)
             return TabOptions(
                 title = stringResource(
-                    if (combinedRecents) tachiyomi.i18n.tail.TLMR.strings.label_recents else MR.strings.label_recent_updates,
+                    if (combinedRecents) {
+                        tachiyomi.i18n.tail.TLMR.strings.label_recents
+                    } else {
+                        MR.strings.label_recent_updates
+                    },
                 ),
                 icon = rememberAnimatedVectorPainter(image, isSelected),
             )
@@ -282,8 +286,10 @@ fun HomeScreen() {
         fun usable(tab: TopLevelRoute): TopLevelRoute = when {
             tab == TopLevelRoute.AnimeLibrary && !startVisibility.showWatchLibraryTab ->
                 if (startVisibility.showReadLibraryTab) TopLevelRoute.MangaLibrary else TopLevelRoute.Browse
+
             tab == TopLevelRoute.MangaLibrary && !startVisibility.showReadLibraryTab ->
                 if (startVisibility.showWatchLibraryTab) TopLevelRoute.AnimeLibrary else TopLevelRoute.Browse
+
             else -> tab
         }
         // Combined, History is a page of the Updates tab
@@ -313,7 +319,7 @@ fun HomeScreen() {
             StartScreen.HISTORY -> RecentsSection.HISTORY
             else -> return@LaunchedEffect
         }
-        if (combinedRecents) recentsRequests.trySend(RecentsRequest(section))
+        recentsRequests.trySend(RecentsRequest(section))
     }
     LaunchedEffect(combinedRecents, tabNavigator.current) {
         if (combinedRecents && tabNavigator.current == TopLevelRoute.History) {
@@ -409,11 +415,11 @@ fun HomeScreen() {
                             if (combinedRecents) {
                                 RecentsTab()
                             } else {
-                                UpdatesTab()
+                                SplitUpdatesTab()
                             }
                         }
                         entry<TopLevelRoute.History> {
-                            HistoriesTab()
+                            SplitHistoryTab()
                         }
                         entry<TopLevelRoute.Browse> {
                             BrowseTab()
@@ -447,7 +453,7 @@ fun HomeScreen() {
             }
 
             is TabEvent.Updates -> {
-                if (combinedRecents) recentsRequests.trySend(RecentsRequest(RecentsSection.UPDATES, it.medium))
+                recentsRequests.trySend(RecentsRequest(RecentsSection.UPDATES, it.medium))
                 TopLevelRoute.Updates
             }
 

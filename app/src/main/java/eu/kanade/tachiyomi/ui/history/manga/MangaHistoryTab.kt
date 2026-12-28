@@ -11,15 +11,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.history.HistoryMedia
-import eu.kanade.domain.ui.model.ReadSubTab
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.ReadFilterRow
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.entries.manga.DuplicateMangaDialog
 import eu.kanade.presentation.history.HistoryActions
@@ -49,7 +46,6 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 val resumeLastChapterReadEvent = Channel<Unit>()
@@ -108,7 +104,6 @@ fun mangaHistoryTab(
                     onMarkSeen = { _, chapterIds -> viewModel.markChaptersRead(chapterIds) },
                 ),
                 contentPadding = contentPadding,
-                header = { ReadFilterRow(containerColor = Color.Transparent) },
             )
 
             val onDismissRequest = { viewModel.setDialog(null) }
@@ -117,11 +112,6 @@ fun mangaHistoryTab(
                     HistoryDeleteAllDialog(
                         onDismissRequest = onDismissRequest,
                         onDelete = viewModel::removeAllHistory,
-                        message = when (state.readFilter) {
-                            ReadSubTab.ALL -> MR.strings.clear_history_confirmation
-                            ReadSubTab.MANGA -> TLMR.strings.history_clear_manga_confirmation
-                            ReadSubTab.NOVELS -> TLMR.strings.history_clear_novels_confirmation
-                        },
                     )
                 }
 

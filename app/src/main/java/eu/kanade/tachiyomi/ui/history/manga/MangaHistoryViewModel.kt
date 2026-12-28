@@ -15,9 +15,7 @@ import eu.kanade.domain.history.HistoryEntry
 import eu.kanade.domain.history.toHistoryEntry
 import eu.kanade.domain.items.chapter.interactor.SetReadStatus
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
-import eu.kanade.domain.ui.ModePreferences
-import eu.kanade.domain.ui.model.ReadSubTab
-import eu.kanade.domain.ui.model.filterRead
+import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
 import eu.kanade.tachiyomi.ui.history.PendingHistoryRemoval
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -76,11 +74,7 @@ class MangaHistoryViewModel(
     private val setReadStatus: SetReadStatus,
     private val updateManga: UpdateManga,
     private val sourceManager: MangaSourceManager,
-    modePreferences: ModePreferences,
 ) : ViewModel() {
-
-    private val readFilter = modePreferences.readFilterFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, modePreferences.currentReadFilter())
 
     val snackbarHostState: SnackbarHostState = SnackbarHostState()
 
@@ -105,7 +99,6 @@ class MangaHistoryViewModel(
         .flatMapLatest { (query, unfinishedTitle, unfinishedItem, notInLibrary) ->
             getHistory.subscribeEntries(query ?: "", unfinishedTitle, unfinishedItem, notInLibrary)
                 .distinctUntilChanged()
-                .combine(readFilter) { entries, filter -> entries.filterRead(filter) { it.coverData.sourceId } }
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
                     _events.send(Event.InternalError)
@@ -122,14 +115,8 @@ class MangaHistoryViewModel(
         history,
         pendingRemoval.hiddenIds,
         dialog,
-        readFilter,
-    ) { searchQuery, history, hiddenIds, dialog, filter ->
-        State(
-            searchQuery = searchQuery,
-            list = history?.toContent(hiddenIds, searchQuery),
-            dialog = dialog,
-            readFilter = filter,
-        )
+    ) { searchQuery, history, hiddenIds, dialog ->
+        State(searchQuery = searchQuery, list = history?.toContent(hiddenIds, searchQuery), dialog = dialog)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
@@ -184,21 +171,22 @@ class MangaHistoryViewModel(
         }
     }
 
-    /** Clears what the Manga or Novels choice shows, and leaves the other kind alone. */
     fun removeAllHistory() {
         viewModelScope.launchIO {
-            val filter = readFilter.value
-            if (filter != ReadSubTab.ALL) {
-                getHistory.subscribeEntries("").first()
-                    .filterRead(filter) { it.coverData.sourceId }
-                    .map { it.id }
-                    .chunked(REMOVE_BATCH)
-                    .forEach { removeHistory.awaitEntries(it) }
-                _events.send(Event.HistoryCleared)
-                return@launchIO
-            }
             val result = removeHistory.awaitAll()
             if (!result) return@launchIO
+            _events.send(Event.HistoryCleared)
+        }
+    }
+
+    /** Clears the manga or the novels only, for Recents with one of them filtered out. */
+    fun removeAllHistory(novels: Boolean) {
+        viewModelScope.launchIO {
+            getHistory.subscribeEntries("").first()
+                .filter { LnReaderNovelSource.isLnReaderId(it.coverData.sourceId) == novels }
+                .map { it.id }
+                .chunked(500)
+                .forEach { removeHistory.awaitEntries(it) }
             _events.send(Event.HistoryCleared)
         }
     }
@@ -313,7 +301,6 @@ class MangaHistoryViewModel(
         val searchQuery: String? = null,
         val list: HistoryContent? = null,
         val dialog: Dialog? = null,
-        val readFilter: ReadSubTab = ReadSubTab.ALL,
     )
 
     sealed interface Dialog {
@@ -342,5 +329,3 @@ private data class HistoryQuery(
     val notInLibrary: TriState,
 )
 // KMK <--
-
-private const val REMOVE_BATCH = 500
