@@ -90,3 +90,9 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   local source, smaller tap zones, tap scrolling by page, separate border cropping for long strip with gaps,
   reader decoding and archive options, panorama covers, source icon badge and merged entry duplicate modes.
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, tracking, sync and settings ports
+  Syncing progress from all trackers, picking a tracker entry from MangaDex's links, the sync choices for custom entry
+  info, read entries, extension stores and saved searches, custom entry info in backups, the QR code for the sync key,
+  the restoring and syncing banner switches, the custom theme color palettes, the WebView "Close tab" action and the
+  media files permission in onboarding (TachiyomiSY code they derive from keeps its authors' credit).
