@@ -421,3 +421,9 @@ Actions:
 ### Test plan
 ### Risks / notes
 ```
+
+## Komikku gap batch 1 (2026-12-28): check on a real device
+
+- [ ] Restore and sync of saved searches, Feed, repos, merged entries, custom buttons (unit tested; backup creation checked on the emulator)
+- [ ] Split tall images on a real download (T-27)
+- [ ] Download clean-up deleting real files (T-29)

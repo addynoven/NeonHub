@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
 import dev.icerock.moko.resources.StringResource
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 
@@ -12,6 +13,7 @@ data class RestoreOptions(
     val customButtons: Boolean = true,
     val sourceSettings: Boolean = true,
     val extensions: Boolean = false,
+    val savedSearchesFeeds: Boolean = true,
 ) {
 
     fun asBooleanArray() = booleanArrayOf(
@@ -22,6 +24,7 @@ data class RestoreOptions(
         customButtons,
         sourceSettings,
         extensions,
+        savedSearchesFeeds,
     )
 
     fun canRestore() = libraryEntries ||
@@ -30,7 +33,8 @@ data class RestoreOptions(
         extensionStores ||
         customButtons ||
         sourceSettings ||
-        extensions
+        extensions ||
+        savedSearchesFeeds
 
     companion object {
         val options = listOf(
@@ -60,6 +64,11 @@ data class RestoreOptions(
                 setter = { options, enabled -> options.copy(customButtons = enabled) },
             ),
             Entry(
+                label = TLMR.strings.saved_searches_feeds,
+                getter = RestoreOptions::savedSearchesFeeds,
+                setter = { options, enabled -> options.copy(savedSearchesFeeds = enabled) },
+            ),
+            Entry(
                 label = MR.strings.source_settings,
                 getter = RestoreOptions::sourceSettings,
                 setter = { options, enabled -> options.copy(sourceSettings = enabled) },
@@ -79,6 +88,7 @@ data class RestoreOptions(
             customButtons = array[4],
             sourceSettings = array[5],
             extensions = array[6],
+            savedSearchesFeeds = array.getOrElse(7) { true },
         )
     }
 

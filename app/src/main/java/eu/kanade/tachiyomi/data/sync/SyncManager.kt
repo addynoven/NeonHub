@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.data.sync
 
+import eu.kanade.tachiyomi.data.backup.MergeBackup
+import eu.kanade.tachiyomi.data.sync.service.hasExtrasMissingFrom
 import android.content.Context
 import android.net.Uri
 import dataanime.Episodes
@@ -64,6 +66,7 @@ class SyncManager(
     private val animeRestorer: AnimeRestorer,
     private val json: Json,
     private val protoBuf: ProtoBuf,
+    private val mergeBackup: MergeBackup,
 ) {
     private val backupCreator: BackupCreator = backupCreatorFactory.create(isAutoBackup = false)
 
@@ -94,8 +97,8 @@ class SyncManager(
         }
 
         val syncOptions = syncPreferences.getSyncSettings()
-        val databaseManga = getAllMangaThatNeedsSync()
-        val databaseAnime = getAllAnimeThatNeedsSync()
+        val databaseManga = (getAllMangaThatNeedsSync() + mergeBackup.mergedManga()).distinctBy { it.id }
+        val databaseAnime = (getAllAnimeThatNeedsSync() + mergeBackup.mergedAnime()).distinctBy { it.id }
 
         val backupOptions = BackupOptions(
             libraryEntries = syncOptions.libraryEntries,
@@ -111,7 +114,7 @@ class SyncManager(
         logcat(LogPriority.DEBUG) { "Begin create backup" }
         val backupManga = backupCreator.backupMangas(databaseManga, backupOptions).toList()
         val backupAnime = backupCreator.backupAnimes(databaseAnime, backupOptions).toList()
-        val backup = Backup(
+        val entriesBackup = Backup(
             backupManga = backupManga,
             backupCategories = backupCreator.backupMangaCategories(backupOptions),
             backupAnime = backupAnime,
@@ -121,6 +124,7 @@ class SyncManager(
             backupPreferences = backupCreator.backupAppPreferences(backupOptions),
             backupSourcePreferences = backupCreator.backupSourcePreferences(backupOptions),
         )
+        val backup = backupCreator.addSyncExtras(entriesBackup, backupOptions)
         logcat(LogPriority.DEBUG) { "End create backup" }
 
         // Create the SyncData object
@@ -186,10 +190,22 @@ class SyncManager(
             return
         }
 
-        val (mangaFilteredFavorites, mangaNonFavorites) = mangaFilterFavoritesAndNonFavorites(remoteBackup)
-        val (animeFilteredFavorites, animeNonFavorites) = aniFilterFavoritesAndNonFavorites(remoteBackup)
-        mangaUpdateNonFavorites(mangaNonFavorites)
+        val (mangaFiltered, mangaNonFavorites) = mangaFilterFavoritesAndNonFavorites(remoteBackup)
+        val (animeFiltered, animeNonFavorites) = aniFilterFavoritesAndNonFavorites(remoteBackup)
+        // An entry kept only as part of a merge is not in the library; that must not remove it from this one
+        val mergedKeys = remoteBackup.backupMergedEntries.map { Triple(it.isManga, it.source, it.url) }.toSet()
+        mangaUpdateNonFavorites(mangaNonFavorites.filterNot { Triple(true, it.source, it.url) in mergedKeys })
         animeUpdateNonFavorites(animeNonFavorites)
+
+        val localMangaKeys = getAllMangaFromDB().map { it.source to it.url }.toSet()
+        val localAnimeKeys = getAllAnimeFromDB().map { it.source to it.url }.toSet()
+        val mangaFilteredFavorites = mangaFiltered + mangaNonFavorites.filter {
+            Triple(true, it.source, it.url) in mergedKeys && (it.source to it.url) !in localMangaKeys
+        }
+        val animeFilteredFavorites = animeFiltered + animeNonFavorites.filter {
+            Triple(false, it.source, it.url) in mergedKeys && (it.source to it.url) !in localAnimeKeys
+        }
+        val hasNewExtras = remoteBackup.hasExtrasMissingFrom(backup)
 
         val newSyncData = backup.copy(
             backupManga = mangaFilteredFavorites,
@@ -200,10 +216,18 @@ class SyncManager(
             backupAnimeSources = remoteBackup.backupAnimeSources,
             backupPreferences = remoteBackup.backupPreferences,
             backupSourcePreferences = remoteBackup.backupSourcePreferences,
+            backupMangaExtensionStore = remoteBackup.backupMangaExtensionStore
+                .filterNot { store -> backup.backupMangaExtensionStore.any { it.indexUrl == store.indexUrl } },
+            backupAnimeExtensionStore = remoteBackup.backupAnimeExtensionStore
+                .filterNot { store -> backup.backupAnimeExtensionStore.any { it.indexUrl == store.indexUrl } },
+            backupCustomButton = remoteBackup.backupCustomButton,
+            backupMergedEntries = remoteBackup.backupMergedEntries,
+            backupSavedSearches = remoteBackup.backupSavedSearches,
+            backupFeeds = remoteBackup.backupFeeds,
         )
 
         // It's local sync no need to restore data. (just update remote data)
-        if (mangaFilteredFavorites.isEmpty() && animeFilteredFavorites.isEmpty()) {
+        if (mangaFilteredFavorites.isEmpty() && animeFilteredFavorites.isEmpty() && !hasNewExtras) {
             // update the sync timestamp
 
             syncPreferences.lastSyncTimestamp().set(Date().time)

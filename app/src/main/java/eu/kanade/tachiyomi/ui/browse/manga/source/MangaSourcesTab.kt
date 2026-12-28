@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
+import eu.kanade.presentation.browse.searchSources
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined._18UpRating
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +41,7 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<MangaSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     val filteredState = remember(state, novelsOnly) {
         val kept = mutableListOf<MangaSourceUiModel>()
         var pendingHeader: MangaSourceUiModel.Header? = null
@@ -60,9 +65,19 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
         }
         state.copy(items = kept)
     }
+    val shownState = filteredState.copy(
+        items = filteredState.items.searchSources(
+            query = searchQuery,
+            isHeader = { it is MangaSourceUiModel.Header },
+            sourceName = { (it as? MangaSourceUiModel.Item)?.source?.name },
+        ),
+    )
 
     return TabContent(
         titleRes = if (novelsOnly) TLMR.strings.label_novel_sources else AYMR.strings.label_manga_sources,
+        searchEnabled = true,
+        searchQuery = searchQuery,
+        onChangeSearchQuery = { searchQuery = it },
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
@@ -85,7 +100,7 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
         ),
         content = { contentPadding, snackbarHostState ->
             MangaSourcesScreen(
-                state = filteredState,
+                state = shownState,
                 contentPadding = contentPadding,
                 onClickItem = { source, listing ->
                     navigator.push(BrowseMangaSourceRoute(source.id, listing.query))

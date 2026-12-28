@@ -102,13 +102,13 @@ fun TabbedScreen(
             val tab = tabs[currentPage]
             val searchEnabled = tab.searchEnabled
 
-            val actualQuery = when (currentPage) {
+            val actualQuery = if (tab.onChangeSearchQuery != null) tab.searchQuery else when (currentPage) {
                 mangaExtensionsTabIndex -> mangaSearchQuery
                 animeExtensionsTabIndex -> animeSearchQuery
                 else -> null
             }
 
-            val actualOnChange = when (currentPage) {
+            val actualOnChange = tab.onChangeSearchQuery ?: when (currentPage) {
                 mangaExtensionsTabIndex -> onChangeMangaSearchQuery
                 animeExtensionsTabIndex -> onChangeAnimeSearchQuery
                 else -> ({})
@@ -243,6 +243,9 @@ data class TabContent(
     val navigateUp: (() -> Unit)? = null,
     val icon: ImageVector? = null,
     val subtitle: String? = null,
+    // A tab that keeps its own search query
+    val searchQuery: String? = null,
+    val onChangeSearchQuery: ((String?) -> Unit)? = null,
 )
 
 @Composable

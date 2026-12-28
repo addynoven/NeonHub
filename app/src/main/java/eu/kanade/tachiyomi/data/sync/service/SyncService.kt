@@ -86,7 +86,7 @@ abstract class SyncService(
             backupAnimeSources = mergedAnimeSourcesList,
             backupPreferences = mergedPreferencesList,
             backupSourcePreferences = mergedSourcePreferencesList,
-        )
+        ).withMergedExtras(localSyncData.backup, remoteSyncData.backup)
 
         // Create the merged SData object
         return SyncData(

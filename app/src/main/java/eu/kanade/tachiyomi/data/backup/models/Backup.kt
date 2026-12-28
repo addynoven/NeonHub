@@ -58,4 +58,6 @@ data class Backup(
 
     // Neon Hub specific values
     @ProtoNumber(600) val backupMergedEntries: List<BackupMergedEntry> = emptyList(),
+    @ProtoNumber(601) val backupSavedSearches: List<BackupSavedSearch> = emptyList(),
+    @ProtoNumber(602) val backupFeeds: List<BackupFeed> = emptyList(),
 )

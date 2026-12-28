@@ -205,3 +205,14 @@ Left out: "show empty categories in search". Here the library keeps empty catego
 |----|------|---------|-------|
 | T-25 Filler tags | Anime episode list shows "Filler" from MyAnimeList's episode pages, adapted from Shushi (GPL-3.0). No key. MAL id from the MAL or AniList tracker, else a strict AniList title match. Display only: the database, filters and filler download setting are untouched. Matches by episode number, so a source that numbers a later season continuing from the first gets wrong or no tags. Code: `data/filler/FillerTags.kt`. | Settings > Power-user toggle, off | Anime entry screen only (not the player's episode list) |
 
+
+## Komikku gap batch 1 (2026-12-28)
+
+| ID | What | Default | Scope |
+|----|------|---------|-------|
+| T-26 Backup and sync of more data | Saved searches and the Feed (with its order) are in backups and restore only adds what is missing. Sync now also carries them, extension repos, merged entries and custom player buttons, as a union of both sides: **removing one on a device does not remove it elsewhere**, and a later sync brings it back. Older backups read as before. | On (backup and restore have a "Saved Searches & Feeds" checkbox) | Manga, anime, novels |
+| T-27 Split tall images | Settings > Downloads. Pages more than 4 times taller than wide are cut into parts while downloading (from Komikku/Mihon). Existing downloads are not changed. | Off | Manga downloads |
+| T-28 Source name search | Search icon on Browse > Sources and Migrate. | Always there | Manga, anime, novels (novels migrate with manga) |
+| T-29 Download clean-up | Settings > Downloads > Clean up downloads: folders matching no entry or chapter, optionally read/watched ones and entries not in the library. Shows the count and asks before deleting; never automatic. Only installed sources are looked at; bookmarks and excluded categories are respected for read ones. | Manual | Manga, novels, anime |
+
+Auto webtoon mode (also on Komikku's side of the comparison) was already here: Settings > Reader, webtoon detection.
