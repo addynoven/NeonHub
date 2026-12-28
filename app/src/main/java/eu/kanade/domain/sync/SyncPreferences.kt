@@ -19,6 +19,11 @@ class SyncPreferences(
 ) {
     fun clientHost() = preferenceStore.getString("sync_client_host", "https://sync.tachiyomi.org")
     fun clientAPIKey() = preferenceStore.getString("sync_client_api_key", "")
+
+    fun webDavUrl() = preferenceStore.getString("webdav_url", "")
+    fun webDavUsername() = preferenceStore.getString("webdav_username", "")
+    fun webDavPassword() = preferenceStore.getString(Preference.privateKey("webdav_password"), "")
+    fun webDavFolder() = preferenceStore.getString("webdav_folder", "neonhub")
     fun lastSyncTimestamp() = preferenceStore.getLong(Preference.appStateKey("last_sync_timestamp"), 0L)
 
     fun lastSyncEtag() = preferenceStore.getString("sync_etag", "")
