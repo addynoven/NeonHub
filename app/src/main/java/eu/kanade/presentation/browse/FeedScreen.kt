@@ -257,6 +257,7 @@ fun FeedAddDialog(
     sources: ImmutableList<FeedSource>,
     onDismiss: () -> Unit,
     onClickAdd: (FeedSource?) -> Unit,
+    title: String? = null,
 ) {
     // KMK -->
     var query by remember { mutableStateOf("") }
@@ -297,7 +298,7 @@ fun FeedAddDialog(
     var selected by remember { mutableStateOf<Int?>(null) }
     AlertDialog(
         title = {
-            Text(text = stringResource(TLMR.strings.feed))
+            Text(text = title ?: stringResource(TLMR.strings.feed))
         },
         text = {
             if (sources.isEmpty()) {

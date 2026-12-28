@@ -1,0 +1,15 @@
+-- Extension suggestions are kept across restarts, for the Home page. Additive only: one new table.
+CREATE TABLE manga_source_suggestions(
+    manga_id INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL,
+    tier TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    cover_url TEXT,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, sort_order),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);

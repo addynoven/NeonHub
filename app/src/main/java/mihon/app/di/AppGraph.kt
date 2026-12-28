@@ -363,6 +363,9 @@ interface AppGraph : ViewModelGraph {
     val javaScriptEngine: JavaScriptEngine
     val coroutineScope: CoroutineScope
 
+    val homeStore: tachiyomi.data.home.HomeStore
+    val homeSources: eu.kanade.tachiyomi.ui.home.rows.HomeSources
+
     val getManga: GetManga
     val getAnime: GetAnime
     val getMangaFavorites: GetMangaFavorites

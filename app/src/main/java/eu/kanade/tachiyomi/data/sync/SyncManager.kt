@@ -238,6 +238,7 @@ class SyncManager(
             backupMergedEntries = remoteBackup.backupMergedEntries,
             backupSavedSearches = remoteBackup.backupSavedSearches,
             backupFeeds = remoteBackup.backupFeeds,
+            backupHomeRows = remoteBackup.backupHomeRows,
         )
 
         // It's local sync no need to restore data. (just update remote data)

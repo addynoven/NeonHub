@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.tachiyomi.ui.home.rows.rememberAddToHome
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -108,6 +110,8 @@ fun FeedActionsDialog(
 ) {
     val minHeight = LocalPreferenceMinHeight.current
 
+    val addToHome = rememberAddToHome()
+
     AdaptiveSheet(
         modifier = modifier,
         onDismissRequest = onDismissRequest,
@@ -148,6 +152,19 @@ fun FeedActionsDialog(
                     onPreferenceClick = {
                         onDismissRequest()
                         onMoveDown(feed)
+                    },
+                )
+
+                HorizontalDivider()
+            }
+
+            if (addToHome != null) {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.home_add_to_home),
+                    icon = Icons.Outlined.Home,
+                    onPreferenceClick = {
+                        onDismissRequest()
+                        addToHome(feed.source, feed.savedSearch)
                     },
                 )
 

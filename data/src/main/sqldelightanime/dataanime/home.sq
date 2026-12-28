@@ -1,0 +1,113 @@
+-- The rows of the Home page the user added, moved or hid. Rows the app makes itself are only here once touched.
+CREATE TABLE home_row(
+    row_key TEXT NOT NULL PRIMARY KEY,
+    type TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    saved_search INTEGER,
+    person TEXT,
+    position INTEGER,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY(saved_search) REFERENCES saved_search (_id)
+    ON DELETE CASCADE
+);
+
+-- The last covers an extension row showed. Manga and anime sources alike, like the saved searches.
+CREATE TABLE home_row_item(
+    row_key TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    cover_url TEXT,
+    PRIMARY KEY(row_key, sort_order)
+);
+
+-- When a row was last asked for, also when it found nothing
+CREATE TABLE home_row_fetch(
+    row_key TEXT NOT NULL PRIMARY KEY,
+    fetched_at INTEGER NOT NULL
+);
+
+CREATE TABLE anime_source_suggestions(
+    anime_id INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL,
+    tier TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    cover_url TEXT,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY(anime_id, sort_order),
+    FOREIGN KEY(anime_id) REFERENCES animes (_id)
+    ON DELETE CASCADE
+);
+
+selectRows:
+SELECT * FROM home_row;
+
+upsertRow:
+INSERT OR REPLACE INTO home_row(row_key, type, source, saved_search, person, position, hidden)
+VALUES (:key, :type, :source, :savedSearch, :person, :position, :hidden);
+
+deleteRow:
+DELETE FROM home_row WHERE row_key = :key;
+
+selectItems:
+SELECT * FROM home_row_item ORDER BY row_key, sort_order;
+
+insertItem:
+INSERT OR REPLACE INTO home_row_item(row_key, sort_order, url, title, cover_url)
+VALUES (:key, :sortOrder, :url, :title, :coverUrl);
+
+deleteItems:
+DELETE FROM home_row_item WHERE row_key = :key;
+
+selectFetches:
+SELECT * FROM home_row_fetch;
+
+putFetch:
+INSERT OR REPLACE INTO home_row_fetch(row_key, fetched_at)
+VALUES (:key, :fetchedAt);
+
+deleteFetch:
+DELETE FROM home_row_fetch WHERE row_key = :key;
+
+getSuggestions:
+SELECT tier, keyword, source, url, title, cover_url, expires_at
+FROM anime_source_suggestions
+WHERE anime_id = :animeId
+ORDER BY sort_order ASC;
+
+insertSuggestion:
+INSERT OR REPLACE INTO anime_source_suggestions(
+    anime_id, sort_order, tier, keyword, source, url, title, cover_url, expires_at
+)
+VALUES (:animeId, :sortOrder, :tier, :keyword, :source, :url, :title, :coverUrl, :expiresAt);
+
+deleteSuggestions:
+DELETE FROM anime_source_suggestions
+WHERE anime_id = :animeId;
+
+-- Every stored anime with what the Home page needs to know about it
+titles:
+SELECT
+    A._id, A.source, A.url, A.title, A.author, A.artist, A.genre, A.thumbnail_url,
+    CASE WHEN A.favorite THEN 1 ELSE 0 END AS isFavorite,
+    CASE WHEN A._id IN (
+        SELECT AC.anime_id FROM animes_categories AC
+        JOIN categories C ON C._id = AC.category_id
+        WHERE C.secret = 1
+    ) OR A.parent_id IN (
+        SELECT AC.anime_id FROM animes_categories AC
+        JOIN categories C ON C._id = AC.category_id
+        WHERE C.secret = 1
+    ) THEN 1 ELSE 0 END AS secret,
+    CAST(coalesce((
+        SELECT max(H.last_seen) FROM animehistory H
+        JOIN episodes E ON E._id = H.episode_id
+        WHERE E.anime_id = A._id
+    ), 0) AS INTEGER) AS lastRead,
+    CASE WHEN EXISTS (SELECT 1 FROM episodes E1 WHERE E1.anime_id = A._id)
+        AND NOT EXISTS (SELECT 1 FROM episodes E2 WHERE E2.anime_id = A._id AND E2.seen = 0)
+        THEN 1 ELSE 0 END AS completed
+FROM animes A;

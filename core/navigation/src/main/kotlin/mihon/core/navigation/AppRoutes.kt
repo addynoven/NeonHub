@@ -341,3 +341,14 @@ data object PlayerSettingsEditorRoute : NavKey
 
 @Serializable
 data class CodeEditRoute(val filePath: String) : NavKey
+
+/** The full grid behind a "because you read" or "More by" row of Home. */
+@Serializable
+data class HomeRowGridRoute(val rowKey: String) : NavKey
+
+@Serializable
+data object EditHomeRoute : NavKey
+
+/** Updates and History opened from Home, when Home has taken their tab. */
+@Serializable
+data object HomeRecentsRoute : NavKey

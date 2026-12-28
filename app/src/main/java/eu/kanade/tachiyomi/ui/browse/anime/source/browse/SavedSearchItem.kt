@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import eu.kanade.tachiyomi.ui.home.rows.rememberAddToHome
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.SuggestionChip
 import eu.kanade.presentation.components.SuggestionChipDefaults
@@ -46,6 +47,7 @@ fun SavedSearchItem(
         onSavedSearchPressDesc = onSavedSearchPressDesc,
         onUpdateSearch = onUpdateSearch,
         onAddToFeed = onAddToFeed,
+        idOf = { it.id },
     )
 }
 
@@ -58,8 +60,10 @@ fun <T> SavedSearchChipRow(
     onSavedSearchPressDesc: String,
     onUpdateSearch: ((T) -> Unit)? = null,
     onAddToFeed: ((T) -> Unit)? = null,
+    idOf: ((T) -> Long)? = null,
 ) {
     if (items.isEmpty()) return
+    val addToHome = rememberAddToHome()
     var menuSearch by remember { mutableStateOf<T?>(null) }
     Column(
         Modifier
@@ -111,6 +115,15 @@ fun <T> SavedSearchChipRow(
                                 onClick = {
                                     menuSearch = null
                                     onUpdateSearch(search)
+                                },
+                            )
+                        }
+                        if (addToHome != null && idOf != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(TLMR.strings.home_add_to_home)) },
+                                onClick = {
+                                    menuSearch = null
+                                    addToHome(null, idOf(search))
                                 },
                             )
                         }

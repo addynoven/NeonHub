@@ -1,8 +1,5 @@
 package eu.kanade.tachiyomi.data.backup.create
 
-import eu.kanade.tachiyomi.data.backup.models.BackupFeed
-import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
-import eu.kanade.tachiyomi.data.backup.create.creators.SavedSearchFeedBackupCreator
 import android.content.Context
 import android.net.Uri
 import com.hippo.unifile.UniFile
@@ -19,11 +16,13 @@ import eu.kanade.tachiyomi.data.backup.create.creators.AnimeExtensionStoresBacku
 import eu.kanade.tachiyomi.data.backup.create.creators.AnimeSourcesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.CustomButtonBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.ExtensionsBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.HomeRowBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.MangaBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.MangaCategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.MangaExtensionStoresBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.MangaSourcesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
+import eu.kanade.tachiyomi.data.backup.create.creators.SavedSearchFeedBackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupAnime
 import eu.kanade.tachiyomi.data.backup.models.BackupAnimeSource
@@ -31,8 +30,11 @@ import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupCustomButtons
 import eu.kanade.tachiyomi.data.backup.models.BackupExtension
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
+import eu.kanade.tachiyomi.data.backup.models.BackupFeed
+import eu.kanade.tachiyomi.data.backup.models.BackupHomeRow
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
+import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import kotlinx.coroutines.flow.Flow
@@ -81,6 +83,7 @@ class BackupCreator(
     private val extensionsBackupCreator: ExtensionsBackupCreator,
     private val mergeBackup: MergeBackup,
     private val savedSearchFeedBackupCreator: SavedSearchFeedBackupCreator,
+    private val homeRowBackupCreator: HomeRowBackupCreator,
     private val backupFileValidator: BackupFileValidator,
 ) {
     @AssistedFactory
@@ -165,6 +168,7 @@ class BackupCreator(
                             backupMergedEntries = if (options.libraryEntries) mergeBackup.create() else emptyList(),
                             backupSavedSearches = backupSavedSearches(options),
                             backupFeeds = backupFeeds(options),
+                            backupHomeRows = backupHomeRows(options),
                         ),
                     )
                     if (writer.isEmpty) {
@@ -200,6 +204,12 @@ class BackupCreator(
         return savedSearchFeedBackupCreator.feeds()
     }
 
+    private suspend fun backupHomeRows(options: BackupOptions): List<BackupHomeRow> {
+        if (!options.savedSearchesFeeds) return emptyList()
+
+        return homeRowBackupCreator()
+    }
+
     /** The parts of a sync upload that are not tied to a single entry or preference. */
     suspend fun addSyncExtras(backup: Backup, options: BackupOptions): Backup = backup.copy(
         backupMangaExtensionStore = backupMangaExtensionStores(options),
@@ -208,6 +218,7 @@ class BackupCreator(
         backupMergedEntries = if (options.libraryEntries) mergeBackup.create() else emptyList(),
         backupSavedSearches = backupSavedSearches(options),
         backupFeeds = backupFeeds(options),
+        backupHomeRows = backupHomeRows(options),
     )
 
     suspend fun backupAnimeCategories(options: BackupOptions): List<BackupCategory> {

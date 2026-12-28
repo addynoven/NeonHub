@@ -2,8 +2,11 @@ package eu.kanade.tachiyomi.data.sync.service
 
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupFeed
+import eu.kanade.tachiyomi.data.backup.models.BackupHomeRow
 
 private fun BackupFeed.key() = Triple(source, global, savedSearch)
+
+private fun BackupHomeRow.key() = listOf(type, source, savedSearch, person)
 
 /**
  * Sync merge of the lists that are not tied to a single entry: a union, so that nothing on either side is lost.
@@ -20,6 +23,7 @@ fun Backup.withMergedExtras(local: Backup?, remote: Backup?): Backup {
         backupMergedEntries = union(Backup::backupMergedEntries) { it },
         backupSavedSearches = union(Backup::backupSavedSearches) { it },
         backupFeeds = union(Backup::backupFeeds) { it.key() },
+        backupHomeRows = union(Backup::backupHomeRows) { it.key() },
     )
 }
 
@@ -35,5 +39,6 @@ fun Backup.hasExtrasMissingFrom(other: Backup): Boolean {
         missing(Backup::backupCustomButton) { it.name } ||
         missing(Backup::backupMergedEntries) { it } ||
         missing(Backup::backupSavedSearches) { it } ||
-        missing(Backup::backupFeeds) { it.key() }
+        missing(Backup::backupFeeds) { it.key() } ||
+        missing(Backup::backupHomeRows) { it.key() }
 }

@@ -1,0 +1,201 @@
+package tachiyomi.data.home
+
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
+import tachiyomi.data.handlers.manga.MangaDatabaseHandler
+import tachiyomi.domain.home.HomeRowKeys
+import tachiyomi.domain.home.HomeRowOrder
+import tachiyomi.domain.home.HomeRowSpec
+import tachiyomi.domain.home.HomeRowType
+import tachiyomi.domain.home.HomeTitle
+import tachiyomi.domain.source.anime.model.FeedSavedSearch
+import tachiyomi.domain.source.anime.model.SavedSearch
+
+/** A cover an extension row showed last. */
+data class HomeRowItem(val url: String, val title: String, val coverUrl: String?)
+
+/** One title an extension suggested for an entry. [tier] says which search found it. */
+data class HomeSourceSuggestion(
+    val tier: String,
+    val keyword: String,
+    val source: Long,
+    val url: String,
+    val title: String,
+    val coverUrl: String?,
+    val expiresAt: Long,
+)
+
+/**
+ * Everything the Home page keeps. The rows, their covers and the saved searches are in the anime database, which
+ * holds the saved searches and feeds of manga, anime and novel sources alike.
+ */
+@Inject
+class HomeStore(
+    private val mangaHandler: MangaDatabaseHandler,
+    private val animeHandler: AnimeDatabaseHandler,
+) {
+
+    fun subscribeRows(): Flow<List<HomeRowSpec>> = animeHandler.subscribeToList { homeQueries.selectRows(::mapRow) }
+
+    suspend fun rows(): List<HomeRowSpec> = animeHandler.awaitList { homeQueries.selectRows(::mapRow) }
+
+    suspend fun save(rows: List<HomeRowSpec>) {
+        animeHandler.await(inTransaction = true) {
+            rows.forEach {
+                homeQueries.upsertRow(
+                    it.key,
+                    it.type.name,
+                    it.source,
+                    it.savedSearch,
+                    it.person,
+                    it.position,
+                    if (it.hidden) 1L else 0L,
+                )
+            }
+        }
+    }
+
+    /** Adds a row below the others. Adding one that was hidden brings it back. */
+    suspend fun add(type: HomeRowType, source: Long = 0, savedSearch: Long? = null, person: String? = null) {
+        val stored = rows()
+        val spec = HomeRowKeys.spec(type, source, savedSearch, person)
+        if (stored.any { it.key == spec.key && !it.hidden && it.type == type }) return
+        save(listOf(spec.copy(position = HomeRowOrder.nextPosition(stored))))
+    }
+
+    /** Takes a row off Home: an added one is deleted, one the app makes is remembered as hidden. */
+    suspend fun remove(row: HomeRowSpec) {
+        if (row.type.isAutomatic || row.type == HomeRowType.PINNED_AUTHOR || row.type == HomeRowType.TAG) {
+            // A pinned author row would come back as an automatic one if it were only deleted
+            save(listOf(row.copy(hidden = true)))
+        } else {
+            animeHandler.await { homeQueries.deleteRow(row.key) }
+        }
+    }
+
+    fun subscribeItems(): Flow<List<Pair<String, HomeRowItem>>> = animeHandler.subscribeToList {
+        homeQueries.selectItems { key, _, url, title, coverUrl -> key to HomeRowItem(url, title, coverUrl) }
+    }
+
+    fun subscribeFetches(): Flow<List<Pair<String, Long>>> = animeHandler.subscribeToList {
+        homeQueries.selectFetches { key, fetchedAt -> key to fetchedAt }
+    }
+
+    suspend fun saveItems(key: String, items: List<HomeRowItem>, fetchedAt: Long) {
+        animeHandler.await(inTransaction = true) {
+            homeQueries.deleteItems(key)
+            items.forEachIndexed { index, item ->
+                homeQueries.insertItem(key, index.toLong(), item.url, item.title, item.coverUrl)
+            }
+            homeQueries.putFetch(key, fetchedAt)
+        }
+    }
+
+    /** Every stored manga, anime and novel. */
+    suspend fun titles(): List<HomeTitle> {
+        val manga = mangaHandler.awaitList {
+            homeQueries.titles {
+                    id, source, url, title, author, artist, genre, cover, favorite, secret, lastRead, completed,
+                ->
+                HomeTitle(
+                    false, id, source, url, title, author, artist, genre.orEmpty(), cover,
+                    favorite == 1L, secret == 1L, lastRead, completed == 1L,
+                )
+            }
+        }
+        val anime = animeHandler.awaitList {
+            homeQueries.titles {
+                    id, source, url, title, author, artist, genre, cover, favorite, secret, lastRead, completed,
+                ->
+                HomeTitle(
+                    true, id, source, url, title, author, artist, genre.orEmpty(), cover,
+                    favorite == 1L, secret == 1L, lastRead, completed == 1L,
+                )
+            }
+        }
+        return manga + anime
+    }
+
+    suspend fun suggestions(isAnime: Boolean, entryId: Long): List<HomeSourceSuggestion> = if (isAnime) {
+        animeHandler.awaitList { homeQueries.getSuggestions(entryId, ::HomeSourceSuggestion) }
+    } else {
+        mangaHandler.awaitList { homeQueries.getSuggestions(entryId, ::HomeSourceSuggestion) }
+    }
+
+    suspend fun saveSuggestions(isAnime: Boolean, entryId: Long, suggestions: List<HomeSourceSuggestion>) {
+        if (isAnime) {
+            animeHandler.await(inTransaction = true) {
+                homeQueries.deleteSuggestions(entryId)
+                suggestions.forEachIndexed { index, it ->
+                    homeQueries.insertSuggestion(
+                        entryId, index.toLong(), it.tier, it.keyword, it.source, it.url, it.title, it.coverUrl,
+                        it.expiresAt,
+                    )
+                }
+            }
+        } else {
+            mangaHandler.await(inTransaction = true) {
+                homeQueries.deleteSuggestions(entryId)
+                suggestions.forEachIndexed { index, it ->
+                    homeQueries.insertSuggestion(
+                        entryId, index.toLong(), it.tier, it.keyword, it.source, it.url, it.title, it.coverUrl,
+                        it.expiresAt,
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun savedSearches(): List<SavedSearch> = animeHandler.awaitList {
+        saved_searchQueries.selectAll { id, source, name, query, filtersJson ->
+            SavedSearch(id, source, name, query, filtersJson)
+        }
+    }
+
+    fun subscribeSavedSearches(): Flow<List<SavedSearch>> = animeHandler.subscribeToList {
+        saved_searchQueries.selectAll { id, source, name, query, filtersJson ->
+            SavedSearch(id, source, name, query, filtersJson)
+        }
+    }
+
+    /** The id of this saved search, saving it first when there is none like it. */
+    suspend fun savedSearchId(source: Long, name: String, query: String?, filtersJson: String?): Long {
+        return animeHandler.await(inTransaction = true) {
+            saved_searchQueries.selectAll().awaitAsList()
+                .firstOrNull {
+                    it.source == source && it.name == name && it.query == query && it.filters_json == filtersJson
+                }
+                ?._id
+                ?: saved_searchQueries.insert(source, name, query, filtersJson).awaitAsOne()
+        }
+    }
+
+    /** The rows of the Feed, to add from. */
+    suspend fun feeds(): List<FeedSavedSearch> = animeHandler.awaitList {
+        feed_saved_searchQueries.selectAll { id, source, savedSearch, global, feedOrder ->
+            FeedSavedSearch(id, source, savedSearch, global, feedOrder)
+        }
+    }
+
+    private fun mapRow(
+        key: String,
+        type: String,
+        source: Long,
+        savedSearch: Long?,
+        person: String?,
+        position: Long?,
+        hidden: Long,
+    ) = HomeRowSpec(
+        key = key,
+        // A type from a newer version is kept out of sight rather than crashing
+        type = HomeRowType.entries.firstOrNull { it.name == type } ?: HomeRowType.TAG,
+        source = source,
+        savedSearch = savedSearch,
+        person = person,
+        position = position,
+        hidden = hidden != 0L,
+    )
+}

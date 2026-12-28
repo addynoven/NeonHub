@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupCustomButtons
 import eu.kanade.tachiyomi.data.backup.models.BackupExtension
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupFeed
+import eu.kanade.tachiyomi.data.backup.models.BackupHomeRow
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
@@ -25,6 +26,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.AnimeRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CustomButtonRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionStoreRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionsRestorer
+import eu.kanade.tachiyomi.data.backup.restore.restorers.HomeRowRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaCategoriesRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceRestorer
@@ -79,6 +81,7 @@ class BackupRestorer(
     private val backupDecoder: BackupDecoder,
     private val mergeBackup: MergeBackup,
     private val savedSearchFeedRestorer: SavedSearchFeedRestorer,
+    private val homeRowRestorer: HomeRowRestorer,
 ) {
 
     @AssistedFactory
@@ -194,7 +197,7 @@ class BackupRestorer(
                 restoreExtensionStores(backup.backupAnimeExtensionStore, backup.backupMangaExtensionStore)
             }
             if (options.savedSearchesFeeds) {
-                restoreSavedSearchesFeeds(backup.backupSavedSearches, backup.backupFeeds)
+                restoreSavedSearchesFeeds(backup.backupSavedSearches, backup.backupFeeds, backup.backupHomeRows)
             }
             if (options.customButtons) {
                 restoreCustomButtons(backup.backupCustomButton)
@@ -423,9 +426,12 @@ class BackupRestorer(
     private fun CoroutineScope.restoreSavedSearchesFeeds(
         savedSearches: List<BackupSavedSearch>,
         feeds: List<BackupFeed>,
+        homeRows: List<BackupHomeRow>,
     ) = launch {
         ensureActive()
         savedSearchFeedRestorer(savedSearches, feeds)
+        // After the saved searches, which rows point to
+        homeRowRestorer(homeRows)
 
         val progress = restoreProgress.incrementAndGet()
         notifier.showRestoreProgress(
