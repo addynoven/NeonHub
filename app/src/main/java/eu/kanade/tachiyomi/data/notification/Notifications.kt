@@ -38,6 +38,14 @@ object Notifications {
     const val ID_LIBRARY_ERROR = -102
 
     /**
+     * Notification channel and ids used by the E-Hentai gallery update checker. The channel is made by
+     * [exh.eh.EhUpdateNotifier], only once the checker runs.
+     */
+    const val CHANNEL_EHENTAI = "library_ehentai_channel"
+    const val ID_EHENTAI_PROGRESS = -1901
+    const val ID_EHENTAI_KEPT = -1902
+
+    /**
      * Notification channel and ids used by the downloader.
      */
     private const val GROUP_DOWNLOADER = "group_downloader"

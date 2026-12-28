@@ -319,6 +319,9 @@ data object LockTimesRoute : NavKey
 data object EhImportRoute : NavKey
 
 @Serializable
+data object EhSyncRoute : NavKey
+
+@Serializable
 data class EhGalleryRoute(val mangaId: Long) : NavKey
 
 @Serializable

@@ -44,6 +44,7 @@ class PreferenceRestorer(
 
         AnimeLibraryUpdateJob.setupTask(context)
         MangaLibraryUpdateJob.setupTask(context)
+        exh.eh.EhUpdateWorker.setupTask(context)
         BackupCreateJob.setupTask(context)
     }
 

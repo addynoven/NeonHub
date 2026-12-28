@@ -91,17 +91,12 @@ class EhImportViewModel(
         run(links.size) { links.forEach { add(it) } }
     }
 
-    /** Walks every page of the account's favourites. One way: the account is not changed. */
+    /** Reads every page of the account's favourites. One way: the account is not changed. */
     fun importFavorites() = run(total = 0) {
         val exhentai = exhPreferences.enableExhentai().get()
         val source = ehSource(exhentai) ?: error("E-Hentai source is off")
-        var page = source.getFavoritesPage()
-        while (true) {
-            page.first.forEach { add(BatchLink.Gallery(exhentai, it.url, it.url)) }
-            val next = page.second ?: break
-            delay(THROTTLE_MS)
-            page = source.getFavoritesPage(next)
-        }
+        val favorites = source.favoritesApi().fetchAll { delay(THROTTLE_MS) }
+        favorites.entries.forEach { add(BatchLink.Gallery(exhentai, it.id.url, it.id.url)) }
     }
 
     fun cancel() {

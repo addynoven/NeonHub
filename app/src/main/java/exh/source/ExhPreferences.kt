@@ -39,6 +39,33 @@ class ExhPreferences(
     /** Rows of page previews on a gallery's entry page, shown only with the gallery tools on. */
     fun previewRows(): Preference<Int> = preferenceStore.getInt("pref_previews_row_count", 4)
 
+    fun favoritesSync(): Preference<Boolean> = preferenceStore.getBoolean("eh_favorites_sync", false)
+
+    /**
+     * Whether the sync writes to the account. Read-only until confirmed on this device: as app state it is in
+     * no backup, so restoring one never turns uploads on.
+     */
+    fun favoritesUpload(): Preference<Boolean> =
+        preferenceStore.getBoolean(Preference.appStateKey("eh_favorites_upload"), false)
+
+    /** Goes on past a gallery that fails, instead of stopping the sync. */
+    fun favoritesLenientSync(): Preference<Boolean> = preferenceStore.getBoolean("eh_favorites_lenient", false)
+
+    /** The account the sync's saved state belongs to. */
+    fun favoritesSnapshotOwner(): Preference<String> =
+        preferenceStore.getString(Preference.appStateKey("eh_favorites_owner"), "")
+
+    /** Hours between runs of the gallery update checker, 0 for never. */
+    fun updateFrequency(): Preference<Int> = preferenceStore.getInt("eh_update_frequency", 0)
+
+    fun updateRestrictions(): Preference<Set<String>> = preferenceStore.getStringSet("eh_update_restrictions")
+
+    /** `time:checked:due` of the checker's last run. */
+    fun updateStats(): Preference<String> = preferenceStore.getString(Preference.appStateKey("eh_update_stats"), "")
+
+    /** The sync and the update checker need a built-in source on and a login. */
+    fun toolsAvailable(): Boolean = (enableEHentai().get() || enableExhentai().get()) && isLoggedIn()
+
     fun isLoggedIn(): Boolean =
         ipbMemberId().get().isNotBlank() && ipbPassHash().get().isNotBlank()
 

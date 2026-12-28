@@ -28,6 +28,7 @@ class MangaBackupCreator(
     // SY -->
     private val getCustomMangaInfo: GetCustomMangaInfo,
     // SY <--
+    private val ehFavoritesStore: exh.favorites.EhFavoritesStore,
 ) {
 
     /**
@@ -61,8 +62,15 @@ class MangaBackupCreator(
         }
         val historyByMangaId = if (options.history) historyRepository.getHistoryByMangaIds(mangaIds) else emptyMap()
 
+        val galleryChecks = ehFavoritesStore.galleryChecks()
+
         return mangas.map { manga ->
             val mangaObject = manga.toBackupManga()
+
+            galleryChecks[manga.id]?.let {
+                mangaObject.ehGalleryAged = it.aged
+                mangaObject.ehLastUpdateCheck = it.lastUpdateCheck
+            }
 
             // SY -->
             if (options.customInfo) {

@@ -410,6 +410,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<LockTimesRoute> {
         LockTimesScreen()
     }
+    entry<EhSyncRoute> {
+        exh.ui.sync.EhSyncScreen()
+    }
     entry<EhImportRoute> {
         exh.gallery.EhImportScreen()
     }

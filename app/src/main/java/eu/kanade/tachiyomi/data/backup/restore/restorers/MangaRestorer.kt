@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import exh.favorites.EhFavoritesStore
+import exh.favorites.GalleryCheck
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.domain.backup.model.RestoredHistory
@@ -24,6 +26,7 @@ class MangaRestorer(
     private val mangaRepository: MangaRepository,
     // SY -->
     private val setCustomMangaInfo: SetCustomMangaInfo,
+    private val ehFavoritesStore: EhFavoritesStore,
     // SY <--
 ) {
     private val timeZone = TimeZone.currentSystemDefault()
@@ -60,6 +63,19 @@ class MangaRestorer(
 
         restoreRepository.restoreManga(entries) {
             fetchInterval.withFetchInterval(it, now, timeZone, currentFetchWindow)
+        }
+
+        // The update checker's state, where this device has none of its own
+        val checked = ehFavoritesStore.galleryChecks().keys
+        backupMangas.filter { it.ehLastUpdateCheck > 0 || it.ehGalleryAged }.forEach { backupManga ->
+            val manga = mangaRepository.getMangaByUrlAndSourceId(backupManga.url, backupManga.source)
+                ?: return@forEach
+            if (manga.id !in checked) {
+                ehFavoritesStore.setGalleryCheck(
+                    manga.id,
+                    GalleryCheck(backupManga.ehLastUpdateCheck, backupManga.ehGalleryAged),
+                )
+            }
         }
 
         // SY: a backup without edits leaves the ones made here alone

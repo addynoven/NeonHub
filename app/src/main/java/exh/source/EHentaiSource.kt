@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.asJsoup
+import exh.favorites.EhFavoritesApi
 import okhttp3.Headers
 import okhttp3.Request
 import okhttp3.Response
@@ -297,12 +298,8 @@ class EHentaiSource(
     suspend fun getDocument(url: String): Document =
         client.newCall(GET(url, headers)).awaitSuccess().asJsoup()
 
-    /** One page of the account's favourites, and the url of the next page if there is one. */
-    suspend fun getFavoritesPage(url: String = "$baseUrl/favorites.php"): Pair<List<SManga>, String?> {
-        val document = getDocument(url)
-        val next = document.selectFirst("a#dnext")?.absUrl("href")?.ifBlank { null }
-        return parseGalleryList(document).mangas to next
-    }
+    /** The account's favourites on this site, with the login as it is now rather than when the app started. */
+    fun favoritesApi() = EhFavoritesApi(client, baseUrl, headersBuilder().build())
 
     override fun getFilterList(): FilterList = FilterList(
         Filter.Header("Note: Toplists ignore other parameters!"),

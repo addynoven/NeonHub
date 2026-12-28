@@ -79,6 +79,7 @@ class BackupRestorer(
     private val backupDecoder: BackupDecoder,
     private val mergeBackup: MergeBackup,
     private val savedSearchFeedRestorer: SavedSearchFeedRestorer,
+    private val ehFavoritesStore: exh.favorites.EhFavoritesStore,
 ) {
 
     @AssistedFactory
@@ -157,6 +158,12 @@ class BackupRestorer(
         }
         if (options.extensions) {
             restoreAmount += 1
+        }
+
+        // A restored library can lack galleries the last favourites sync saw. Forgetting that state first means
+        // the next sync cannot read them as removed and delete them from the account.
+        if (options.libraryEntries || options.categories) {
+            ehFavoritesStore.reset()
         }
 
         coroutineScope {

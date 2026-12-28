@@ -1,0 +1,31 @@
+-- E-Hentai favourites sync and gallery update checker. Additive only: four new tables.
+CREATE TABLE eh_favorites(
+    gid TEXT NOT NULL,
+    token TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category INTEGER NOT NULL,
+    PRIMARY KEY(gid, token)
+);
+
+CREATE TABLE eh_favorites_alternatives(
+    gid TEXT NOT NULL,
+    token TEXT NOT NULL,
+    other_gid TEXT NOT NULL,
+    other_token TEXT NOT NULL,
+    PRIMARY KEY(gid, token)
+);
+
+CREATE TABLE eh_favorites_folders(
+    folder INTEGER NOT NULL PRIMARY KEY,
+    category_id INTEGER NOT NULL UNIQUE,
+    FOREIGN KEY(category_id) REFERENCES category(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE eh_gallery(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    last_update_check INTEGER NOT NULL,
+    aged INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga(id)
+    ON DELETE CASCADE
+);

@@ -138,3 +138,9 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, details
   (exh/gallery/BatchLinkParser.kt and EhImportScreen.kt) its exh/ui/batchadd and GalleryAdder.kt.
   The watched list default, source blacklist, preview rows and page preview cache follow its ExhPreferences,
   BlacklistedSources.kt and exh/pagepreview.
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, E-Hentai favourites sync and update checker
+  The two way favourites sync (exh/favorites/) is adapted from its exh/favorites/FavoritesSyncHelper.kt and
+  LocalFavoritesStorage.kt with their tables and settings, and the gallery update checker (exh/eh/) from
+  exh/eh/EHentaiUpdateWorker.kt, EHentaiUpdateHelper.kt and EHentaiUpdateNotifier.kt, with exh/util/ThrottleManager.kt.
+  All are TachiyomiSY code (original authors of the TachiyomiSY code they derive from), rewritten for this app.

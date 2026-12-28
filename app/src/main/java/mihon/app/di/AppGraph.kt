@@ -258,6 +258,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(playerActivity: PlayerActivity)
     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
     fun inject(libraryUpdateJob: MangaLibraryUpdateJob)
+    fun inject(ehUpdateWorker: exh.eh.EhUpdateWorker)
     fun inject(animeLibraryUpdateJob: AnimeLibraryUpdateJob)
     fun inject(metadataUpdateJob: MangaMetadataUpdateJob)
     fun inject(animeMetadataUpdateJob: AnimeMetadataUpdateJob)
@@ -288,6 +289,7 @@ interface AppGraph : ViewModelGraph {
     val extensionHealthPreferences: eu.kanade.tachiyomi.extension.health.ExtensionHealthPreferences
     val defaultSourcesManager: eu.kanade.tachiyomi.data.defaultsources.DefaultSourcesManager
     val exhPreferences: exh.source.ExhPreferences
+    val ehFavoritesStore: exh.favorites.EhFavoritesStore
     val liveSourceStore: eu.kanade.tachiyomi.live.LiveSourceStore
     val liveRepository: eu.kanade.tachiyomi.live.LiveRepository
     val lnReaderPluginStore: eu.kanade.tachiyomi.source.novel.LnReaderPluginStore

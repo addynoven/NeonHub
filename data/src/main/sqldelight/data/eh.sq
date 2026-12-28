@@ -1,0 +1,177 @@
+CREATE TABLE eh_favorites(
+    gid TEXT NOT NULL,
+    token TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category INTEGER NOT NULL,
+    PRIMARY KEY(gid, token)
+);
+
+CREATE TABLE eh_favorites_alternatives(
+    gid TEXT NOT NULL,
+    token TEXT NOT NULL,
+    other_gid TEXT NOT NULL,
+    other_token TEXT NOT NULL,
+    PRIMARY KEY(gid, token)
+);
+
+CREATE TABLE eh_favorites_folders(
+    folder INTEGER NOT NULL PRIMARY KEY,
+    category_id INTEGER NOT NULL UNIQUE,
+    FOREIGN KEY(category_id) REFERENCES category(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE eh_gallery(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    last_update_check INTEGER NOT NULL,
+    aged INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES manga(id)
+    ON DELETE CASCADE
+);
+
+-- Favourites sync: the state both sides agreed on after the last sync --
+
+getSnapshot:
+SELECT gid, token, title, category
+FROM eh_favorites;
+
+insertSnapshot:
+INSERT OR REPLACE INTO eh_favorites(gid, token, title, category)
+VALUES (:gid, :token, :title, :category);
+
+clearSnapshot:
+DELETE FROM eh_favorites;
+
+-- A gallery replaced by a newer version: (gid, token) is the old one --
+
+getAlternatives:
+SELECT gid, token, other_gid, other_token
+FROM eh_favorites_alternatives;
+
+addAlternative:
+INSERT OR REPLACE INTO eh_favorites_alternatives(gid, token, other_gid, other_token)
+VALUES (:gid, :token, :otherGid, :otherToken);
+
+-- Which category stands for which favourites folder --
+
+getFolders:
+SELECT folder, category_id
+FROM eh_favorites_folders;
+
+setFolder:
+INSERT OR REPLACE INTO eh_favorites_folders(folder, category_id)
+VALUES (:folder, :categoryId);
+
+clearFolders:
+DELETE FROM eh_favorites_folders;
+
+getLibraryGalleries:
+SELECT id, source_id, remote_url, remote_title
+FROM manga
+WHERE user_favorite_at IS NOT NULL
+AND source_id IN :sourceIds;
+
+getLibraryGalleryCategories:
+SELECT MC.manga_id, MC.category_id
+FROM manga_category AS MC
+JOIN manga AS M
+ON M.id = MC.manga_id
+WHERE M.user_favorite_at IS NOT NULL
+AND M.source_id IN :sourceIds;
+
+addGalleryCategory:
+INSERT OR IGNORE INTO manga_category(manga_id, category_id)
+VALUES (:mangaId, :categoryId);
+
+removeGalleryCategory:
+DELETE FROM manga_category
+WHERE manga_id = :mangaId
+AND category_id = :categoryId;
+
+setLibraryState:
+UPDATE manga
+SET user_favorite_at = :favoriteAt
+WHERE id = :id;
+
+-- Gallery update checker --
+
+getGalleryChecks:
+SELECT manga_id, last_update_check, aged
+FROM eh_gallery;
+
+setGalleryCheck:
+INSERT OR REPLACE INTO eh_gallery(manga_id, last_update_check, aged)
+VALUES (:mangaId, :lastUpdateCheck, :aged);
+
+-- Moving an entry to a newer version of its gallery. Run all of these in one transaction. --
+
+getFavoriteAt:
+SELECT user_favorite_at
+FROM manga
+WHERE id = :id;
+
+getChapterState:
+SELECT id, user_read, user_bookmark, user_last_page_read
+FROM chapter
+WHERE manga_id = :mangaId;
+
+moveHistory:
+INSERT INTO history(manga_id, chapter_id, read_at, read_duration)
+SELECT C.manga_id, C.id, max(H.read_at), sum(H.read_duration)
+FROM history AS H
+JOIN chapter AS C
+ON C.id = :newChapterId
+WHERE H.manga_id = :oldMangaId
+GROUP BY C.manga_id, C.id
+ON CONFLICT(chapter_id) DO UPDATE SET
+    read_at = max(coalesce(read_at, 0), coalesce(excluded.read_at, 0)),
+    read_duration = read_duration + excluded.read_duration;
+
+deleteHistoryByMangaId:
+DELETE FROM history
+WHERE manga_id = :mangaId;
+
+copyCategories:
+INSERT OR IGNORE INTO manga_category(manga_id, category_id)
+SELECT M.id, MC.category_id
+FROM manga_category AS MC
+JOIN manga AS M
+ON M.id = :newMangaId
+WHERE MC.manga_id = :oldMangaId;
+
+deleteCategories:
+DELETE FROM manga_category
+WHERE manga_id = :mangaId;
+
+copyTracks:
+INSERT OR IGNORE INTO manga_track(
+    manga_id, tracker_id, remote_id, remote_url, library_id, title, last_chapter_read,
+    total_chapters, status, score, start_date, finish_date, private
+)
+SELECT
+    M.id, T.tracker_id, T.remote_id, T.remote_url, T.library_id, T.title, T.last_chapter_read,
+    T.total_chapters, T.status, T.score, T.start_date, T.finish_date, T.private
+FROM manga_track AS T
+JOIN manga AS M
+ON M.id = :newMangaId
+WHERE T.manga_id = :oldMangaId;
+
+deleteTracks:
+DELETE FROM manga_track
+WHERE manga_id = :mangaId;
+
+-- The right hand sides see the row as it was, so an entry already in the library keeps its own settings
+adoptLibraryState:
+UPDATE manga
+SET
+    user_favorite_at = coalesce(user_favorite_at, :favoriteAt),
+    user_reader_flags = CASE WHEN user_favorite_at IS NULL
+        THEN (SELECT O.user_reader_flags FROM manga AS O WHERE O.id = :oldMangaId)
+        ELSE user_reader_flags END,
+    user_chapter_flags = CASE WHEN user_favorite_at IS NULL
+        THEN (SELECT O.user_chapter_flags FROM manga AS O WHERE O.id = :oldMangaId)
+        ELSE user_chapter_flags END,
+    user_notes = CASE WHEN user_notes = ''
+        THEN (SELECT O.user_notes FROM manga AS O WHERE O.id = :oldMangaId)
+        ELSE user_notes END
+WHERE id = :newMangaId;
