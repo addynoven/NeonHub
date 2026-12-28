@@ -71,7 +71,9 @@ fun ListImportDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     if (state.stage != ImportState.Stage.SETUP) {
-                        TextButton(onClick = ListImportSession::reset) { Text(stringResource(TLMR.strings.list_import_start_over)) }
+                        TextButton(onClick = ListImportSession::reset) {
+                            Text(stringResource(TLMR.strings.list_import_start_over))
+                        }
                     }
                     TextButton(onClick = close) { Text(stringResource(MR.strings.action_close)) }
                 }
@@ -109,7 +111,11 @@ private fun Setup() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
         item {
             Chips(trackers, { it == tracker }, { it.name }) { tracker = it }
-            Chips(listOf(false, true), { it == anime }, { stringResource(if (it) TLMR.strings.list_import_anime else TLMR.strings.list_import_manga) }) { anime = it }
+            Chips(
+                listOf(false, true),
+                { it == anime },
+                { stringResource(if (it) TLMR.strings.list_import_anime else TLMR.strings.list_import_manga) },
+            ) { anime = it }
             Chips(ListStatus.entries, { it in statuses }, { it.label(anime) }) {
                 statuses = if (it in statuses) statuses - it else statuses + it
             }
@@ -160,10 +166,14 @@ private fun Review(state: ImportState) {
             TextButton(onClick = ListImportSession::stop) { Text(stringResource(TLMR.strings.list_import_stop)) }
         }
         if (state.stage == ImportState.Stage.REVIEW) {
-            Button(enabled = ticked > 0, onClick = ListImportSession::add) { Text(stringResource(TLMR.strings.list_import_add, ticked)) }
+            Button(enabled = ticked > 0, onClick = ListImportSession::add) {
+                Text(stringResource(TLMR.strings.list_import_add, ticked))
+            }
         }
     }
-    if (state.stage == ImportState.Stage.REVIEW && state.rows.isEmpty()) Text(stringResource(TLMR.strings.list_import_nothing_new))
+    if (state.stage == ImportState.Stage.REVIEW && state.rows.isEmpty()) {
+        Text(stringResource(TLMR.strings.list_import_nothing_new))
+    }
 
     // Found pairs first, so what needs checking is at the top and misses are together at the end
     val rows = state.rows.sortedBy { if (it.chosen != null) 0 else if (it.searched) 2 else 1 }

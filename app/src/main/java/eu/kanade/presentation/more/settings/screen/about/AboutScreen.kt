@@ -3,6 +3,7 @@ package eu.kanade.presentation.more.settings.screen.about
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
@@ -27,6 +29,7 @@ import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
@@ -92,8 +95,15 @@ fun AboutScreen() {
         ) {
             item {
                 LogoHeader(
-                    iconPadding = PaddingValues(vertical = 56.dp),
+                    iconPadding = PaddingValues(top = 56.dp, bottom = 16.dp),
                     onClickIcon = onClickLogo,
+                    belowIcon = {
+                        Image(
+                            painter = painterResource(R.drawable.ic_neonhub_lettering),
+                            contentDescription = stringResource(MR.strings.app_name),
+                            modifier = Modifier.padding(bottom = 40.dp),
+                        )
+                    },
                 )
             }
 

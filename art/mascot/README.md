@@ -19,7 +19,7 @@ Needs `rsvg-convert`; the sheet also needs Pillow.
 | File | What it is |
 |---|---|
 | `mascot.svg` | The master. Named groups, one per movable part. |
-| `lettering.svg` | "NEON HUB" as paths. |
+| `lettering.svg` | "NEON HUB" as paths; also exported to `ic_neonhub_lettering.xml` for the About screen. |
 | `export.py` | Poses, colours, lockups and every output. |
 | `out/` | Exported SVGs: one per pose, the round badge and the horizontal logo, dark and light. |
 

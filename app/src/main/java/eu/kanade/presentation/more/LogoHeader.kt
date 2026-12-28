@@ -20,6 +20,7 @@ fun LogoHeader(
     iconPadding: PaddingValues = PaddingValues(),
     onClickIcon: (() -> Unit)? = null,
     mascot: MascotState = rememberMascotState(),
+    belowIcon: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -39,6 +40,8 @@ fun LogoHeader(
                     },
                 ),
         )
+
+        belowIcon()
 
         HorizontalDivider()
     }
