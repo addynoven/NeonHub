@@ -257,3 +257,10 @@ Not ported:
   Komikku signs in with TachiyomiSY's MangaDex client and `tachiyomisy://` redirect. Using another app's
   registration needs the owner's decision.
 - Favourites sync is import only; nothing is pushed to or deleted from the E-Hentai account.
+
+## Mascot master (2026-12-28)
+
+One vector mascot in `art/mascot` (rules in its README) now draws every icon, logo and in-app
+appearance; `neonmanga.feature.mascot.Mascot` is the component for anything new in the app. The logos
+say Neon Hub. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
+pinned shortcuts survive the update.
