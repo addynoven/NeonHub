@@ -60,6 +60,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
     var doubleTapZoom = true
 
+    // KMK -->
+    var pinchToZoom = true
+    // KMK <--
+
     var tapListener: ((MotionEvent) -> Unit)? = null
     var longTapListener: ((MotionEvent) -> Boolean)? = null
 
@@ -206,6 +210,9 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     }
 
     fun onScale(scaleFactor: Float) {
+        // KMK -->
+        if (!detector.isQuickScaling && !pinchToZoom) return
+        // KMK <--
         currentScale *= scaleFactor
         currentScale = currentScale.coerceIn(
             minRate,
@@ -232,6 +239,31 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
         requestLayout()
     }
+
+    // KMK --> smart scale on wide screens
+    fun scaleTo(scale: Float) {
+        currentScale = scale.coerceIn(minRate, MAX_SCALE_RATE)
+
+        setScaleRate(currentScale)
+
+        layoutParams.height = if (currentScale < 1) {
+            (originalHeight / currentScale).toInt()
+        } else {
+            originalHeight
+        }
+        halfHeight = layoutParams.height / 2
+
+        if (currentScale != DEFAULT_RATE) {
+            x = getPositionX(x)
+            y = getPositionY(y)
+        } else {
+            x = 0f
+            y = 0f
+        }
+
+        requestLayout()
+    }
+    // KMK <--
 
     fun onScaleBegin() {
         if (detector.isDoubleTapping) {

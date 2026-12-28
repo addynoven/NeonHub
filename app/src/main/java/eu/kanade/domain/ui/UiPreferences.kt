@@ -6,6 +6,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.history.HistoryLayout
+import eu.kanade.domain.ui.model.AppIcon
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -29,6 +30,8 @@ import java.util.Locale
 class UiPreferences(
     preferenceStore: PreferenceStore,
 ) {
+
+    val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 

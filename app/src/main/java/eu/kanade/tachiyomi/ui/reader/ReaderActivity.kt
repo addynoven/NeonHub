@@ -59,6 +59,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -615,9 +616,14 @@ class ReaderActivity : BaseActivity() {
         val showAutoScrollBar by readerPreferences.showAutoScrollBar.collectAsState()
         // SY <--
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
+        // KMK -->
+        val verticalNavigatorInLandscape by readerPreferences.verticalNavigatorInLandscape.collectAsState()
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        // KMK <--
         val verticalNavigator = verticalNavigatorModes.contains(
             ReadingMode.fromPreference(viewModel.getMangaReadingMode()),
-        )
+        ) &&
+            (verticalNavigatorInLandscape || !isLandscape)
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
         val verticalNavigatorHeight by readerPreferences.verticalNavigatorHeight.collectAsState()
 

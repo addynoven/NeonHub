@@ -63,3 +63,9 @@ Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
   presentation/library/BatchRecommendationsScreen.kt) are adapted from exh/recs/batch/RecommendationSearchHelper
   (counting how often a title is recommended, slowing down as it goes), run on this app's AniList, Jikan, Kitsu and
   MangaUpdates providers instead of Anikku's recommendation sources.
+
+App icon choice and reader zoom/seekbar options
+  The launcher icon switching (activity aliases, eu/kanade/domain/ui/model/AppIcon.kt and the setting) is taken
+  from Anikku. Anikku's icon artwork is not used: the choices are Neon Hub's own icon on other colours.
+  Paged double tap zoom and "disable zoom in", webtoon pinch to zoom and smart scale, the double zoom mode for
+  wide images and the landscape seekbar switch are taken from Komikku (Apache License 2.0).

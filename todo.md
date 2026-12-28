@@ -34,6 +34,8 @@
 | T-20 | Sort the library by your own list of tags (manga, novels, anime) | Library · Sort | Anikku (SY) | Off (shown once a tag is added) | 🚧 Built 2026-12-28; needs device test |
 | T-21 | Phone fonts in the subtitle font list | Player · Subtitles | Anikku | Off (Settings toggle) | 🚧 Built 2026-12-28; needs device test |
 | T-22 | Recommendations for many selected library titles at once | Library · Discovery | Anikku | Off (Power-user toggle) | 🚧 Built 2026-12-28; needs device test |
+| T-23 | App icon choice | Settings · Appearance | Anikku | Current icon | 🚧 Built 2026-12-28; emulator check in PR |
+| T-24 | Reader zoom and seekbar options | Reader | Komikku | As before | 🚧 Built 2026-12-28; emulator check in PR |
 
 ### Fork Audit Notes (G1–G21)
 - **Already in Animetail (no work needed):** `G4` Smart background (`ReaderTheme.AUTOMATIC`), `G8-A` Source-scraped Related strip (`RelatedMangasRow` / `RelatedAnimesScreen`), `G9` Docked Read/Resume FAB (`SmallExtendedFloatingActionButton`).

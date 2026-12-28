@@ -123,6 +123,27 @@ private fun ColumnScope.PagerViewerSettings(viewModel: ReaderSettingsViewModel) 
         pref = viewModel.preferences.landscapeZoom,
     )
 
+    // KMK -->
+    val landscapeZoomType by viewModel.preferences.landscapeZoomType.collectAsState()
+    SettingsChipRow(TLMR.strings.pref_landscape_zoom_type) {
+        ReaderPreferences.LandscapeZoomScaleType.entries.forEach {
+            FilterChip(
+                selected = landscapeZoomType == it,
+                onClick = { viewModel.preferences.landscapeZoomType.set(it) },
+                label = { Text(stringResource(it.titleRes)) },
+            )
+        }
+    }
+    CheckboxItem(
+        label = stringResource(TLMR.strings.pref_paged_disable_zoom_in),
+        pref = viewModel.preferences.pagedDisableZoomIn,
+    )
+    CheckboxItem(
+        label = stringResource(MR.strings.pref_double_tap_zoom),
+        pref = viewModel.preferences.pagedDoubleTapZoomEnabled,
+    )
+    // KMK <--
+
     CheckboxItem(
         label = stringResource(MR.strings.pref_navigate_pan),
         pref = viewModel.preferences.navigateToPan,
@@ -244,6 +265,26 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
         pref = viewModel.preferences.webtoonDisableZoomOut,
     )
+    // KMK -->
+    CheckboxItem(
+        label = stringResource(TLMR.strings.pref_pinch_to_zoom),
+        pref = viewModel.preferences.webtoonPinchToZoomEnabled,
+    )
+    val webtoonScaleType by viewModel.preferences.webtoonScaleType.collectAsState()
+    SettingsChipRow(TLMR.strings.pref_webtoon_scale_type) {
+        ReaderPreferences.WebtoonScaleType.entries.forEach {
+            FilterChip(
+                selected = webtoonScaleType == it,
+                onClick = { viewModel.preferences.webtoonScaleType.set(it) },
+                label = { Text(stringResource(it.titleRes)) },
+            )
+        }
+    }
+    CheckboxItem(
+        label = stringResource(TLMR.strings.pref_smart_scale_long_strip_gap),
+        pref = viewModel.preferences.longStripGapSmartScale,
+    )
+    // KMK <--
 }
 
 @Composable

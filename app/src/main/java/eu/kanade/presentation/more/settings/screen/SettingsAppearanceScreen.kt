@@ -12,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppIcon
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.domain.ui.model.StartScreen
@@ -19,6 +20,7 @@ import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
+import eu.kanade.domain.ui.model.setAppIcon
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
@@ -32,6 +34,7 @@ import mihon.app.di.appGraph
 import mihon.core.navigation.AppCustomThemeColorPickerRoute
 import mihon.core.navigation.AppLanguageRoute
 import mihon.core.navigation.LocalNavigator
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -214,9 +217,35 @@ data object SettingsAppearanceScreen : SearchableSettings {
             UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
         }
 
+        // KMK --> app icon choice, from Anikku
+        val appIconContext = LocalContext.current
+        val appIcons = mapOf(
+            AppIcon.DEFAULT to stringResource(MR.strings.label_default),
+            AppIcon.WHITE to stringResource(TLMR.strings.app_icon_white),
+            AppIcon.BLACK to stringResource(TLMR.strings.app_icon_black),
+            AppIcon.RED to stringResource(TLMR.strings.app_icon_red),
+            AppIcon.BLUE to stringResource(TLMR.strings.app_icon_blue),
+            AppIcon.PURPLE to stringResource(TLMR.strings.app_icon_purple),
+        )
+        // KMK <--
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
             preferenceItems = listOf(
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appIcon,
+                    entries = appIcons,
+                    title = stringResource(TLMR.strings.pref_app_icon),
+                    onValueChanged = { newIcon ->
+                        setAppIcon(appIconContext, newIcon)
+                        appIconContext.toast(
+                            appIconContext.stringResource(TLMR.strings.pref_app_icon_toast, appIcons[newIcon]!!),
+                        )
+                        true
+                    },
+                ),
+                // KMK <--
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_app_language),
                     onClick = { navigator.push(AppLanguageRoute) },

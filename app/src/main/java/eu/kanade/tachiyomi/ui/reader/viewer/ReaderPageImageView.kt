@@ -37,6 +37,7 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_IN_OUT
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_OUT_QUAD
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE
 import com.github.chrisbanes.photoview.PhotoView
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.LandscapeZoomScaleType
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.cropBorders
 import eu.kanade.tachiyomi.data.coil.webtoonStrips
@@ -164,7 +165,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     ZoomStartPosition.CENTER -> center ?: return@postDelayed
                 }
 
-                val targetScale = height.toFloat() / sHeight.toFloat()
+                val targetScale = /* KMK --> */ if (zoomConfig.landscapeZoomScaleType == LandscapeZoomScaleType.DOUBLE) {
+                    scale * 2
+                } else {
+                    height.toFloat() / sHeight.toFloat()
+                } /* KMK <-- */
                 val animation = animateScaleAndCenter(targetScale, point) ?: return@postDelayed
                 animation.withDuration(500)
                     .withEasing(EASE_IN_OUT_QUAD)
@@ -294,7 +299,15 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private fun SubsamplingScaleImageView.setupZoom(config: Config?) {
         // 5x zoom
         maxScale = scale * MAX_ZOOM_SCALE
-        setDoubleTapZoomScale(scale * 2)
+        // KMK -->
+        if (config?.disableZoomIn == true) {
+            isZoomEnabled = false
+        } else if (config?.doubleTapZoom == false) {
+            setDoubleTapZoomScale(scale)
+        } else {
+            setDoubleTapZoomScale(scale * 2)
+        }
+        // KMK <--
 
         when (config?.zoomStartPosition) {
             ZoomStartPosition.LEFT -> setScaleAndCenter(scale, PointF(0F, 0F))
@@ -469,6 +482,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val cropBorders: Boolean = false,
         val zoomStartPosition: ZoomStartPosition = ZoomStartPosition.CENTER,
         val landscapeZoom: Boolean = false,
+        // KMK -->
+        val disableZoomIn: Boolean = false,
+        val doubleTapZoom: Boolean = true,
+        val landscapeZoomScaleType: LandscapeZoomScaleType = LandscapeZoomScaleType.FIT,
+        // KMK <--
     )
 
     enum class ZoomStartPosition {

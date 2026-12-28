@@ -19,5 +19,11 @@ data class PagedSettings(
         val zoomStart: ReaderPreferences.ZoomStartType,
         val cropBorders: Boolean,
         val landscapeZoom: Boolean,
+        // KMK -->
+        val disableZoomIn: Boolean = false,
+        val doubleTapZoom: Boolean = true,
+        val landscapeZoomType: ReaderPreferences.LandscapeZoomScaleType =
+            ReaderPreferences.LandscapeZoomScaleType.FIT,
+        // KMK <--
     )
 }

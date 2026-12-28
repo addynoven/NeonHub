@@ -192,3 +192,10 @@ Copied from Anikku (TachiyomiSY lineage), credited in `NOTICE`. All off or invis
 
 Left out: "show empty categories in search". Here the library keeps empty categories visible while searching or filtering, which is what that toggle turns on in Anikku, so there is nothing to add.
 
+## App icon choice and reader zoom/seekbar options (2026-12-28)
+
+| Feature | What it does | Default |
+|---|---|---|
+| T-23 App icon choice | Settings > Appearance > Display > App icon: Neon Hub's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias, so an icon pinned to the home screen before this update may disappear and need adding again. | Current icon |
+| T-24 Reader zoom and seekbar options | From Komikku: paged "disable zoom in" and double tap zoom, webtoon pinch to zoom, smart scale on wide screens (also for long strip with gaps), double zoom for wide images, and hiding the vertical seekbar in landscape. The high quality (WebGPU) renderer does not read the zoom ones. | Reader behaves as before |
+
