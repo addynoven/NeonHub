@@ -1399,4 +1399,5 @@
     <string name="action_see_suggestions">See suggestions</string>
     <string name="pref_source_source_filtering">Filter sources in categories</string>
     <string name="pref_source_source_filtering_summary">Do not list a source under its language if it is in a category</string>
+    <string name="pref_category_all_sources">All sources</string>
 </resources>
