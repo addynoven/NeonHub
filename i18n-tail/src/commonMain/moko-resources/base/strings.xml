@@ -1592,4 +1592,10 @@
     <string name="batch_add_invalid">Not a link</string>
     <string name="batch_add_unsupported">No enabled source opens this link</string>
     <string name="batch_add_failed">Failed</string>
+    <string name="pref_eh_watched_default">Watched list on by default</string>
+    <string name="pref_eh_watched_default_summary">Search filters of E-Hentai start with Watched List checked</string>
+    <string name="pref_eh_preview_rows">Page preview rows on the entry page</string>
+    <string name="pref_eh_source_blacklist">Source blacklist</string>
+    <string name="pref_eh_source_blacklist_summary">Hide the E-Hentai extension sources while a built-in one is on. Entries saved from the extension can\'t be opened while hidden.</string>
+    <string name="eh_clear_preview_cache">Clear page preview cache</string>
 </resources>

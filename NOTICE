@@ -136,3 +136,5 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, details
   The language flag and 18+ label of source rows follow its BaseSourceItem.kt, the Updates filter action its
   UpdatesScreen.kt, the always shown library update errors row its MoreScreen.kt, and Batch Add
   (exh/gallery/BatchLinkParser.kt and EhImportScreen.kt) its exh/ui/batchadd and GalleryAdder.kt.
+  The watched list default, source blacklist, preview rows and page preview cache follow its ExhPreferences,
+  BlacklistedSources.kt and exh/pagepreview.

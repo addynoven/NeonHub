@@ -557,6 +557,7 @@ private fun MangaScreenSmallImpl(
                         contentType = EntryScreenItem.INFO_BUTTONS,
                     ) {
                         EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                        exh.gallery.EhPreviewRows(state.manga.id, state.manga.source)
                     }
                     // SY <--
 
@@ -848,6 +849,7 @@ fun MangaScreenLargeImpl(
                         // KMK <--
                         // SY -->
                         EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                        exh.gallery.EhPreviewRows(state.manga.id, state.manga.source)
                         // SY <--
                     }
                 },
