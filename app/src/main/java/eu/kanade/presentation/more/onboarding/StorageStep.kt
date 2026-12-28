@@ -1,7 +1,6 @@
 package eu.kanade.presentation.more.onboarding
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,16 +114,4 @@ internal class StorageStep : OnboardingStep {
                 .collectLatest { _isComplete = storagePref.isSet() }
         }
     }
-}
-
-/**
- * Makes sure a storage folder is set, creating the default one when nothing was chosen. The Storage step
- * does this as it is shown; the Simple wizard has no such step, so it calls this when it finishes.
- */
-internal fun ensureDefaultStorageFolder(context: Context) {
-    val storagePref = context.appGraph.storagePreferences.baseStorageDirectory
-    if (storagePref.isSet()) return
-    val folderProvider = AndroidStorageFolderProvider(context)
-    folderProvider.directory().mkdirs()
-    storagePref.set(folderProvider.path())
 }

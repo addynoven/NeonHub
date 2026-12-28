@@ -65,19 +65,4 @@ data class ContentVisibility(
         if (!visible && !canHide(kind)) return this
         return with(kind, visible)
     }
-
-    /**
-     * What is actually shown in [mode]. Live TV is not offered in Simple, so it is masked there; the stored
-     * choice is kept and comes back in Advanced.
-     */
-    fun forMode(mode: AppMode): ContentVisibility = if (mode == AppMode.SIMPLE) copy(live = false) else this
-
-    companion object {
-        /** Content types that can be picked in [mode]. Live TV is Advanced only. */
-        fun offeredIn(mode: AppMode?): List<ContentKind> = if (mode == AppMode.SIMPLE) {
-            listOf(ContentKind.MANGA, ContentKind.NOVELS, ContentKind.ANIME)
-        } else {
-            ContentKind.entries
-        }
-    }
 }

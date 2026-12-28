@@ -2,6 +2,7 @@ package eu.kanade.presentation.more.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
@@ -10,26 +11,26 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import eu.kanade.domain.ui.model.AppMode
 import eu.kanade.domain.ui.model.ContentKind
 import eu.kanade.domain.ui.model.ContentVisibility
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/** Which content types to show (Live TV only in Advanced). At least one has to stay ticked. */
+/** Which content types to show. At least one has to stay ticked. Also offers restoring a backup straight away. */
 internal class ContentTypesStep(
-    private val mode: () -> AppMode?,
     private val visibility: () -> ContentVisibility,
     private val onChange: (ContentVisibility) -> Unit,
+    private val onRestoreBackup: () -> Unit,
 ) : OnboardingStep {
 
-    // Live TV is not offered in Simple, so it doesn't count there
     override val isComplete: Boolean
-        get() = mode()?.let { visibility().forMode(it).anyVisible } ?: visibility().anyVisible
+        get() = visibility().anyVisible
 
     @Composable
     override fun Content() {
@@ -47,11 +48,16 @@ internal class ContentTypesStep(
                 text = stringResource(TLMR.strings.onboarding_content_description),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            val offered = ContentVisibility.offeredIn(mode())
-            if (ContentKind.MANGA in offered) ContentCard(ContentKind.MANGA, Icons.Outlined.MenuBook, current)
-            if (ContentKind.NOVELS in offered) ContentCard(ContentKind.NOVELS, Icons.Outlined.AutoStories, current)
-            if (ContentKind.ANIME in offered) ContentCard(ContentKind.ANIME, Icons.Outlined.Movie, current)
-            if (ContentKind.LIVE in offered) ContentCard(ContentKind.LIVE, Icons.Outlined.LiveTv, current)
+            ContentCard(ContentKind.MANGA, Icons.Outlined.MenuBook, current)
+            ContentCard(ContentKind.NOVELS, Icons.Outlined.AutoStories, current)
+            ContentCard(ContentKind.ANIME, Icons.Outlined.Movie, current)
+            ContentCard(ContentKind.LIVE, Icons.Outlined.LiveTv, current)
+            TextButton(
+                onClick = onRestoreBackup,
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(TLMR.strings.onboarding_restore_backup))
+            }
         }
     }
 

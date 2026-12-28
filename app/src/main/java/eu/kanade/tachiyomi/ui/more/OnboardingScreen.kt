@@ -26,7 +26,7 @@ fun OnboardingScreen() {
 
     val modePreferences = remember { context.appGraph.modePreferences }
 
-    // Restoring (or leaving the wizard any other way) keeps the defaults: Advanced, everything visible
+    // Restoring (or leaving the wizard any other way) keeps the defaults: everything visible, nothing installed
     val finishOnboarding: () -> Unit = {
         basePreferences.shownOnboardingFlow.set(true)
         navigator.pop()
@@ -42,13 +42,9 @@ fun OnboardingScreen() {
     )
 
     OnboardingScreen(
-        onComplete = { mode, visibility ->
-            // Both modes pick content types (Advanced starts with everything on); Live TV is only offered
-            // in Advanced, so in Simple its stored choice is passed through untouched
+        onComplete = { visibility, installSources ->
             modePreferences.setVisibility(visibility)
-            modePreferences.setMode(mode)
-            // Install the managed default sources right away (Simple only; no-op in Advanced)
-            context.appGraph.defaultSourcesManager.ensureAsync()
+            context.appGraph.defaultSourcesManager.finishOnboarding(installSources)
             finishOnboarding()
         },
         onRestoreBackup = {

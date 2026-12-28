@@ -1,28 +1,55 @@
 package eu.kanade.domain.ui.defaults
 
-/** What to keep and what to install for one content type. */
-data class SourcePlan(
-    val active: List<ManagedEntry>,
-    val toInstall: List<ManagedEntry>,
-    /** True when every entry is dead or blocked, so Simple has to tell the user plainly. */
-    val exhausted: Boolean,
-)
+import eu.kanade.domain.ui.model.ContentVisibility
 
-object DefaultSourcesPlanner {
-    /**
-     * Takes the first [activeCount] entries that are not dead, in config order. Dead entries are skipped,
-     * so the next fallback moves up. Anything already installed (also by hand) counts as active.
-     */
-    fun plan(
-        entries: List<ManagedEntry>,
-        activeCount: Int,
-        dead: Set<String>,
-        isInstalled: (ManagedEntry) -> Boolean,
-    ): SourcePlan {
-        val wanted = entries.filter { it.id !in dead }.take(activeCount.coerceAtLeast(1))
-        val (active, missing) = wanted.partition(isInstalled)
-        return SourcePlan(active, missing, exhausted = entries.isNotEmpty() && wanted.isEmpty())
+/** One group of suggested sources, as the setup step shows them. */
+data class SuggestedSources(val key: String, val entries: List<ManagedEntry>)
+
+/**
+ * What the first-run setup would install for the ticked content types, grouped. Movies ride on the anime
+ * tick. Groups without entries are left out, so an empty result means there is nothing to suggest.
+ */
+fun DefaultSourcesConfig.suggested(visibility: ContentVisibility): List<SuggestedSources> {
+    val keys = buildList {
+        if (visibility.manga) add(DefaultSourcesConfig.KEY_MANGA)
+        if (visibility.anime) {
+            add(DefaultSourcesConfig.KEY_ANIME)
+            add(DefaultSourcesConfig.KEY_MOVIES)
+        }
+        if (visibility.novels) add(DefaultSourcesConfig.KEY_NOVELS)
     }
+    return keys
+        .map { SuggestedSources(it, entries(it).take(activeCount(it))) }
+        .filter { it.entries.isNotEmpty() }
+}
+
+/** What is left of a pending setup. */
+data class SetupPlan(
+    val toInstall: List<ManagedEntry>,
+    /** Entries that failed too often and are no longer tried. */
+    val givenUp: List<ManagedEntry>,
+) {
+    val finished: Boolean get() = toInstall.isEmpty()
+}
+
+/**
+ * Null when no setup is pending: nothing may be installed then, whatever the config says. [isInstalled]
+ * must also be true for what this setup already installed once, so a removed extension does not come back.
+ */
+fun planSetup(
+    pending: Boolean,
+    config: DefaultSourcesConfig,
+    visibility: ContentVisibility,
+    dead: Set<String>,
+    isInstalled: (ManagedEntry) -> Boolean,
+): SetupPlan? {
+    if (!pending) return null
+    val (givenUp, wanted) = config.suggested(visibility)
+        .flatMap { it.entries }
+        .filterNot(isInstalled)
+        .distinctBy { it.id }
+        .partition { it.id in dead }
+    return SetupPlan(toInstall = wanted, givenUp = givenUp)
 }
 
 /**
