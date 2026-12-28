@@ -236,7 +236,8 @@ fun BrowseTab() {
         // KMK -->
         feedScreenModel = feedScreenModel,
         // KMK <--
-        scrollable = false,
+        // Equal widths cut "Extensions" short beside its update badge
+        scrollable = true,
     )
 
     ResultEffect<BrowseShowExtensionsEvent> { event ->
