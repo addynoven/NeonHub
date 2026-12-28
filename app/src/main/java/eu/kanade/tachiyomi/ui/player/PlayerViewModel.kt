@@ -106,6 +106,7 @@ import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.loader.HosterStateWriter
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideo
 import eu.kanade.tachiyomi.ui.player.loader.LastPlayedVideoStore
+import eu.kanade.tachiyomi.ui.player.loader.MobileQualityCap
 import eu.kanade.tachiyomi.ui.player.loader.NextEpisodePreloader
 import eu.kanade.tachiyomi.ui.player.loader.PendingHosters
 import eu.kanade.tachiyomi.ui.player.loader.RememberedTracks
@@ -2033,6 +2034,9 @@ class PlayerViewModel(
         val lastPlayed = LastPlayedVideoStore.shared(context).get(source.id, episodeUrl) ?: return null
         val hosterIdx = hosterList.indexOfFirst { it.hosterName == lastPlayed.hosterName && !it.lazy }
         if (hosterIdx == -1) return null
+        // The mobile data cap goes before the remembered quality
+        val height = MobileQualityCap.heightOf(lastPlayed.videoTitle)
+        if (MobileQualityCap.exceeds(height, MobileQualityCap.active(context))) return null
         rememberedVideoTitle = lastPlayed.videoTitle
         return hosterIdx to REMEMBERED_VIDEO
     }

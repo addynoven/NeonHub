@@ -614,9 +614,21 @@ data object SettingsAdvancedScreen : SearchableSettings {
         val context = LocalContext.current
         val sourcePreferences = remember { context.appGraph.sourcePreferences }
         val dataSaver by sourcePreferences.dataSaver.collectAsState()
+        val playerPreferences = remember { context.appGraph.playerPreferences }
         return Preference.PreferenceGroup(
             title = stringResource(AYMR.strings.data_saver),
             preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = playerPreferences.mobileQualityCap(),
+                    entries = mapOf(
+                        0 to stringResource(MR.strings.disabled),
+                        1080 to "1080p",
+                        720 to "720p",
+                        480 to "480p",
+                        360 to "360p",
+                    ),
+                    title = stringResource(TLMR.strings.pref_mobile_quality_cap),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = sourcePreferences.dataSaver,
                     entries = mapOf(

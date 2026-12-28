@@ -89,6 +89,7 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.controls.PlayerControls
 import eu.kanade.tachiyomi.ui.player.loader.HosterLoader
+import eu.kanade.tachiyomi.ui.player.loader.MobileQualityCap
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.util.system.LauncherShortcutHelper
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
@@ -1490,7 +1491,7 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        val videoOptions = (video.mpvArgs + extensionServerOptions(video)).joinToString(",") { (option, value) ->
+        val videoOptions = (video.mpvArgs + extensionServerOptions(video) + mobileCapOptions()).joinToString(",") { (option, value) ->
             "$option=\"$value\""
         }
 
@@ -1553,6 +1554,12 @@ class PlayerActivity : BaseActivity() {
     // first bytes can take longer than the player's usual 10 seconds.
     private fun extensionServerOptions(video: Video): List<Pair<String, String>> =
         if (video.usesHttpServer()) listOf("network-timeout" to "30") else emptyList()
+
+    // Adaptive streams pick their own quality inside mpv, so the mobile data cap is given to it too
+    private fun mobileCapOptions(): List<Pair<String, String>> {
+        val cap = MobileQualityCap.active(this)
+        return if (cap > 0) listOf("hls-bitrate" to MobileQualityCap.hlsBitrate(cap).toString()) else emptyList()
+    }
 
     /**
      * Called from the presenter if the initial load couldn't load the videos of the episode. In
