@@ -32,6 +32,8 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   Clear entry, Open folder and the per source switches of merged entries follow its MangaScreenModel.kt,
   MangaDialogs.kt and merge settings (eu/kanade/tachiyomi/data/library/EntryTools.kt, MergedSourceRefresher.kt
   and MergedSourceSettings.kt, rewritten on this app's data).
+  The list of possible duplicates with covers follows its DuplicateMangaDialog
+  (eu/kanade/presentation/entries/components/PossibleDuplicates.kt, rewritten).
   The Komikku name, logo, icons and translation strings are not used.
   The cover color pipeline is adapted from Komikku's MangaCoverMetadata and
   Palette.getBestColor() (original authors Jays2Kings and cuong-tran):

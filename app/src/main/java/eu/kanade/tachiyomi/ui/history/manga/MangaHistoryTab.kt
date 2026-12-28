@@ -117,6 +117,10 @@ fun mangaHistoryTab(
 
                 is MangaHistoryViewModel.Dialog.DuplicateManga -> {
                     DuplicateMangaDialog(
+                        // KMK -->
+                        manga = dialog.manga,
+                        onOpenDuplicate = { navigator.push(MangaRoute(it)) },
+                        // KMK <--
                         onDismissRequest = onDismissRequest,
                         onConfirm = {
                             viewModel.addFavorite(dialog.manga)

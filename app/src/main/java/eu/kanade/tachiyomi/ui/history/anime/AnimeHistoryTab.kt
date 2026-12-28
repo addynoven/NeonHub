@@ -163,6 +163,10 @@ fun animeHistoryTab(
 
                 is AnimeHistoryViewModel.Dialog.DuplicateAnime -> {
                     DuplicateAnimeDialog(
+                        // KMK -->
+                        anime = dialog.anime,
+                        onOpenDuplicate = { navigator.push(AnimeRoute(it)) },
+                        // KMK <--
                         onDismissRequest = onDismissRequest,
                         onConfirm = {
                             viewModel.addFavorite(dialog.anime)

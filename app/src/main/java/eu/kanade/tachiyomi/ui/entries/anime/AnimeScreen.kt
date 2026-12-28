@@ -444,6 +444,10 @@ private fun AnimeDetailContent(
 
         is AnimeViewModel.Dialog.DuplicateAnime -> {
             DuplicateAnimeDialog(
+                // KMK -->
+                anime = dialog.anime,
+                onOpenDuplicate = { navigator.push(AnimeRoute(it)) },
+                // KMK <--
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.toggleFavorite(onRemoved = {}, checkDuplicate = false) },
                 onOpenAnime = { navigator.push(AnimeRoute(dialog.duplicate.id)) },
