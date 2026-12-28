@@ -273,3 +273,16 @@ stored: it follows from the source, so existing feeds needed no migration. The l
 feeds of one kind. Manga and novel sources also got the per-source feed page anime had (Latest, Popular
 and saved searches as rows, from Komikku), behind the same "Replace latest button" setting, on by default.
 The local manga source opens its browse screen instead, as its id is the local anime source's.
+
+## Home page of rows (optional)
+
+Settings > Appearance > Show Home tab, off by default. Home takes the Recents slot; Recents opens from the
+clock in Home's top bar, which carries the tab's new-chapter badge. It shows a resume banner, up to five
+"Because you read/watched" rows (one per series, a title once per page), rows the user adds (an extension's
+Popular, Latest or saved search) and up to two "More by" rows. Home only reads what is stored; it calls no
+tracker or metadata service. Code: `ui/home/rows`, `tachiyomi.domain.home`, `data/home`.
+
+## Auto-track starts earlier
+
+Auto-track also takes an entry up once it is really being read or watched: three pages of a manga chapter, a
+tenth of a novel chapter, or two minutes of an episode. Never in incognito.
