@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -45,10 +46,11 @@ class LnReaderWebViewRunner(
         val body: String,
     )
 
-    suspend fun popularNovels(script: String, page: Int): List<LnNovelItem> {
+    suspend fun popularNovels(script: String, page: Int, chosen: JsonObject = JsonObject(emptyMap())): List<LnNovelItem> {
+        val filters = chosen.toString().replace("</", "<\\/")
         val raw = runPluginCall(
             script = script,
-            callExpr = "plugin.popularNovels($page, { showLatestNovels: false, filters: plugin.filters || {} })",
+            callExpr = "plugin.popularNovels($page, { showLatestNovels: false, filters: Object.assign({}, plugin.filters, $filters) })",
         )
         return json.decodeFromString(raw)
     }

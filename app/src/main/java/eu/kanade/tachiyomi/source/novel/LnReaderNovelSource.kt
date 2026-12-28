@@ -7,9 +7,12 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.serialization.json.JsonObject
+import logcat.LogPriority
 import okhttp3.Request
 import okhttp3.Response
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 
 class LnReaderNovelSource(
     val plugin: InstalledLnReaderPlugin,
@@ -28,6 +31,14 @@ class LnReaderNovelSource(
 
     private val runner by lazy { LnReaderWebViewRunner(context, client) }
 
+    private val declaredFilters by lazy {
+        runCatching { LnReaderQuickJsRunner(client).filters(plugin.script) }
+            .onFailure { logcat(LogPriority.WARN, it) { "No filters for ${plugin.name}" } }
+            .getOrDefault(JsonObject(emptyMap()))
+    }
+
+    override fun getFilterList(): FilterList = LnReaderFilters.toFilterList(declaredFilters)
+
     override suspend fun getPopularManga(page: Int): MangasPage = withIOContext {
         val items = runner.popularNovels(plugin.script, page)
         MangasPage(items.map(::toSManga), hasNextPage = items.isNotEmpty())
@@ -39,8 +50,9 @@ class LnReaderNovelSource(
     }
 
     override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage = withIOContext {
+        // Plugins only take filters without a search word, as in LNReader
         val items = if (query.isBlank()) {
-            runner.popularNovels(plugin.script, page)
+            runner.popularNovels(plugin.script, page, LnReaderFilters.toPluginValues(filters))
         } else {
             runner.searchNovels(plugin.script, query, page)
         }
