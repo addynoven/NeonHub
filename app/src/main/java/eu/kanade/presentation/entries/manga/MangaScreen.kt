@@ -153,8 +153,6 @@ fun MangaScreen(
     onInvertSelection: () -> Unit,
 
     downloadProgressProvider: (Long) -> Int = { 0 },
-    // Simple mode (manga): replaces the info box, action row and description with the Neko-style header
-    nekoHeader: (@Composable (topPadding: androidx.compose.ui.unit.Dp) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val onCopyTagToClipboard: (tag: String) -> Unit = {
@@ -217,7 +215,6 @@ fun MangaScreen(
             onAllChapterSelected = onAllChapterSelected,
             onInvertSelection = onInvertSelection,
             onSettingsClicked = onSettingsClicked,
-            nekoHeader = nekoHeader,
         )
     } else {
         MangaScreenLargeImpl(
@@ -338,7 +335,6 @@ private fun MangaScreenSmallImpl(
     onInvertSelection: () -> Unit,
 
     downloadProgressProvider: (Long) -> Int = { 0 },
-    nekoHeader: (@Composable (topPadding: androidx.compose.ui.unit.Dp) -> Unit)? = null,
 ) {
     val chapterListState = rememberLazyListState()
 
@@ -476,62 +472,52 @@ private fun MangaScreenSmallImpl(
                         bottom = contentPadding.calculateBottomPadding(),
                     ),
                 ) {
-                    if (nekoHeader != null) {
-                        item(
-                            key = EntryScreenItem.INFO_BOX,
-                            contentType = EntryScreenItem.INFO_BOX,
-                        ) {
-                            nekoHeader(topPadding)
-                        }
-                    } else {
-                        item(
-                            key = EntryScreenItem.INFO_BOX,
-                            contentType = EntryScreenItem.INFO_BOX,
-                        ) {
-                            MangaInfoBox(
-                                isTabletUi = false,
-                                appBarPadding = topPadding,
-                                manga = state.manga,
-                                source = remember { state.source },
-                                isStubSource = remember { state.source is StubMangaSource },
-                                onCoverClick = onCoverClicked,
-                                doSearch = onSearch,
-                            )
-                        }
+                    item(
+                        key = EntryScreenItem.INFO_BOX,
+                        contentType = EntryScreenItem.INFO_BOX,
+                    ) {
+                        MangaInfoBox(
+                            isTabletUi = false,
+                            appBarPadding = topPadding,
+                            manga = state.manga,
+                            source = remember { state.source },
+                            isStubSource = remember { state.source is StubMangaSource },
+                            onCoverClick = onCoverClicked,
+                            doSearch = onSearch,
+                        )
+                    }
 
-                        item(
-                            key = EntryScreenItem.ACTION_ROW,
-                            contentType = EntryScreenItem.ACTION_ROW,
-                        ) {
-                            MangaActionRow(
-                                favorite = state.manga.favorite,
-                                trackingCount = state.trackingCount,
-                                nextUpdate = nextUpdate,
-                                isUserIntervalMode = state.manga.fetchInterval < 0,
-                                onAddToLibraryClicked = onAddToLibraryClicked,
-                                onWebViewClicked = onWebViewClicked,
-                                onWebViewLongClicked = onWebViewLongClicked,
-                                onTrackingClicked = onTrackingClicked,
-                                onEditIntervalClicked = onEditIntervalClicked,
-                                onEditCategory = onEditCategoryClicked,
-                            )
-                        }
+                    item(
+                        key = EntryScreenItem.ACTION_ROW,
+                        contentType = EntryScreenItem.ACTION_ROW,
+                    ) {
+                        MangaActionRow(
+                            favorite = state.manga.favorite,
+                            trackingCount = state.trackingCount,
+                            nextUpdate = nextUpdate,
+                            isUserIntervalMode = state.manga.fetchInterval < 0,
+                            onAddToLibraryClicked = onAddToLibraryClicked,
+                            onWebViewClicked = onWebViewClicked,
+                            onWebViewLongClicked = onWebViewLongClicked,
+                            onTrackingClicked = onTrackingClicked,
+                            onEditIntervalClicked = onEditIntervalClicked,
+                            onEditCategory = onEditCategoryClicked,
+                        )
+                    }
 
-                        item(
-                            key = EntryScreenItem.DESCRIPTION_WITH_TAG,
-                            contentType = EntryScreenItem.DESCRIPTION_WITH_TAG,
-                        ) {
-                            ExpandableMangaDescription(
-                                defaultExpandState = false,
-                                description = state.manga.description,
-                                tagsProvider = { state.manga.genre },
-                                notes = state.manga.notes,
-                                onTagSearch = onTagSearch,
-                                onCopyTagToClipboard = onCopyTagToClipboard,
-                                onEditNotes = onEditNotesClicked,
-                            )
-                        }
-
+                    item(
+                        key = EntryScreenItem.DESCRIPTION_WITH_TAG,
+                        contentType = EntryScreenItem.DESCRIPTION_WITH_TAG,
+                    ) {
+                        ExpandableMangaDescription(
+                            defaultExpandState = false,
+                            description = state.manga.description,
+                            tagsProvider = { state.manga.genre },
+                            notes = state.manga.notes,
+                            onTagSearch = onTagSearch,
+                            onCopyTagToClipboard = onCopyTagToClipboard,
+                            onEditNotes = onEditNotesClicked,
+                        )
                     }
 
                     // KMK -->

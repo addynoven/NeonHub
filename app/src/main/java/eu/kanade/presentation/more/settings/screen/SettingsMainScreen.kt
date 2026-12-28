@@ -18,12 +18,8 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import eu.kanade.domain.ui.model.AppMode
-import mihon.app.di.appGraph
-import tachiyomi.presentation.core.util.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -88,16 +84,6 @@ data object SettingsMainScreen : NavKey {
         val twoPane = isTabletUi()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
         val topBarState = rememberTopAppBarState()
-
-        // Simple has no extension, repo, source or power-user settings
-        val context = LocalContext.current
-        val appMode by remember { context.appGraph.modePreferences.appMode }.collectAsState()
-        val simple = appMode == AppMode.SIMPLE
-        val items = if (simple) {
-            this.items.filterNot { it.screen in simpleHiddenScreens }
-        } else {
-            this.items
-        }
 
         Scaffold(
             topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarState),
@@ -194,13 +180,6 @@ data object SettingsMainScreen : NavKey {
         push(screen)
     }
 
-    private val simpleHiddenScreens: Set<NavKey> = setOf(
-        SettingsBrowseScreen,
-        SettingsPowerUserScreen,
-        SettingsEhScreen,
-        SettingsAdvancedScreen,
-    )
-
     private data class Item(
         val titleRes: StringResource,
         val subtitleRes: StringResource? = null,
@@ -211,8 +190,8 @@ data object SettingsMainScreen : NavKey {
 
     private val items = listOf(
         Item(
-            titleRes = TLMR.strings.pref_category_content_and_mode,
-            subtitleRes = TLMR.strings.pref_content_and_mode_summary,
+            titleRes = TLMR.strings.pref_category_content,
+            subtitleRes = TLMR.strings.pref_content_summary,
             icon = Icons.Outlined.Tune,
             screen = SettingsContentModeScreen,
         ),

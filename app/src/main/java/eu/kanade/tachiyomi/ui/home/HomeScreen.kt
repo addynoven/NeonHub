@@ -22,9 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -76,17 +73,9 @@ import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
-import eu.kanade.domain.ui.model.AppMode
 import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
-import eu.kanade.tachiyomi.ui.simple.SimpleBarItem
-import eu.kanade.tachiyomi.ui.simple.SimpleBottomBar
-import eu.kanade.tachiyomi.ui.simple.SimpleHomeTab
-import eu.kanade.tachiyomi.ui.simple.SimpleLibraryTab
-import eu.kanade.tachiyomi.ui.simple.neko.NekoBrowseTab
-import eu.kanade.tachiyomi.ui.simple.neko.NekoFeedTab
-import eu.kanade.tachiyomi.ui.simple.neko.NekoLibraryTab
 import eu.kanade.tachiyomi.ui.updates.RecentsTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import kotlinx.coroutines.flow.collectLatest
@@ -105,7 +94,6 @@ import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -138,42 +126,6 @@ sealed interface TopLevelRoute : NavKey {
             return TabOptions(
                 title = stringResource(MR.strings.label_home),
                 icon = rememberVectorPainter(Icons.Outlined.Home),
-            )
-        }
-    }
-
-    /** Simple mode's single Library tab: Watch, Read and Recent (updates and history) in one place. */
-    @Serializable
-    data object SimpleLibrary : TopLevelRoute {
-        @Composable
-        override fun options(isSelected: Boolean): TabOptions {
-            return TabOptions(
-                title = stringResource(MR.strings.label_library),
-                icon = rememberVectorPainter(Icons.Outlined.CollectionsBookmark),
-            )
-        }
-    }
-
-    /** Simple mode, manga ticked: the Neko-style Feed tab (recent updates and history). */
-    @Serializable
-    data object SimpleFeed : TopLevelRoute {
-        @Composable
-        override fun options(isSelected: Boolean): TabOptions {
-            return TabOptions(
-                title = stringResource(TLMR.strings.simple_tab_feed),
-                icon = rememberVectorPainter(Icons.Outlined.History),
-            )
-        }
-    }
-
-    /** Simple mode, manga ticked: the Neko-style Browse tab (MangaDex home rows and search). */
-    @Serializable
-    data object SimpleBrowse : TopLevelRoute {
-        @Composable
-        override fun options(isSelected: Boolean): TabOptions {
-            return TabOptions(
-                title = stringResource(MR.strings.browse),
-                icon = rememberVectorPainter(Icons.Outlined.Explore),
             )
         }
     }
@@ -295,7 +247,6 @@ fun HomeScreen() {
     val appGraph = remember(context) { context.appGraph }
     val uiPreferences = appGraph.uiPreferences
     val navStyle by uiPreferences.navStyle.collectAsState()
-    val appMode by appGraph.modePreferences.appMode.collectAsState()
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val alwaysShowLabel by uiPreferences.bottomBarLabels.collectAsState()
@@ -315,7 +266,6 @@ fun HomeScreen() {
 
     // Only the first value matters (the start tab is read once), later changes must not move the user
     val startVisibility = remember { appGraph.modePreferences.visibility() }
-    val startMode = remember { appGraph.modePreferences.appMode.get() }
     val effectiveStartTab = remember(showHomeTab, startScreenPref, navStyle) {
         // The library tab of a content type the user hid can't be the start tab
         fun usable(tab: TopLevelRoute): TopLevelRoute = when {
@@ -326,13 +276,6 @@ fun HomeScreen() {
             else -> tab
         }
         val configuredTab = startScreenPref.tab
-        if (startMode == AppMode.SIMPLE) {
-            return@remember if (startVisibility.showReadLibraryTab && appGraph.modePreferences.showManga.get()) {
-                TopLevelRoute.SimpleLibrary
-            } else {
-                TopLevelRoute.Home
-            }
-        }
         val resolved = if (configuredTab == TopLevelRoute.Home && !showHomeTab) {
             usable(TopLevelRoute.AnimeLibrary)
         } else {
@@ -352,23 +295,7 @@ fun HomeScreen() {
         bottomNavVisible = it.visible
     }
 
-    val simple = appMode == AppMode.SIMPLE
-    val showManga by appGraph.modePreferences.showManga.collectAsState()
-    // Simple with manga ticked: the Neko-style Library, Feed and Browse (MangaDex). Anime and novels, when
-    // ticked too, are mixed into that Library and Browse. Without manga: the old Simple shell.
-    val nekoManga = simple && showManga
-    val barTabs = if (nekoManga) {
-        buildList {
-            add(TopLevelRoute.SimpleLibrary)
-            add(TopLevelRoute.SimpleFeed)
-            add(TopLevelRoute.SimpleBrowse)
-        }
-    } else if (simple) {
-        // Simple has no Browse, Updates or History tabs: Home, Library (updates and history inside) and More
-        listOf(TopLevelRoute.Home, TopLevelRoute.SimpleLibrary, TopLevelRoute.More)
-    } else {
-        navStyle.tabs.fastFilter { it.isEnabled() }
-    }
+    val barTabs = navStyle.tabs.fastFilter { it.isEnabled() }
 
     val tabletUi = isTabletUi()
     Row(modifier = Modifier.fillMaxSize()) {
@@ -404,39 +331,15 @@ fun HomeScreen() {
                         }
 
                         AnimatedVisibility(
-                            visible = bottomNavVisible && (simple || tabNavigator.current != navStyle.moreTab),
+                            visible = bottomNavVisible && tabNavigator.current != navStyle.moreTab,
                             enter = expandVertically(),
                             exit = shrinkVertically(),
                         ) {
-                            if (simple) {
-                                SimpleBottomBar(
-                                    barTabs.map { tab ->
-                                        val selected = tabNavigator.current == tab
-                                        val options = tab.options(selected)
-                                        SimpleBarItem(
-                                            title = options.title,
-                                            selected = selected,
-                                            icon = { NavigationIconItem(tab, options) },
-                                            onClick = {
-                                                if (!selected) {
-                                                    tabNavigator.replaceAll(tab)
-                                                } else {
-                                                    resultEventBus.sendResult(
-                                                        resultKey = tab.reselectEventKey,
-                                                        result = Unit,
-                                                    )
-                                                }
-                                            },
-                                        )
-                                    },
-                                )
-                            } else {
-                                NavigationBar {
-                                    barTabs
-                                        .fastForEach {
-                                            NavigationBarItem(it, tabNavigator, alwaysShowLabel)
-                                        }
-                                }
+                            NavigationBar {
+                                barTabs
+                                    .fastForEach {
+                                        NavigationBarItem(it, tabNavigator, alwaysShowLabel)
+                                    }
                             }
                         }
                     }
@@ -464,16 +367,7 @@ fun HomeScreen() {
                     predictivePopTransitionSpec = { spec },
                     entryProvider = entryProvider {
                         entry<TopLevelRoute.Home> {
-                            if (simple) SimpleHomeTab() else HomeTab()
-                        }
-                        entry<TopLevelRoute.SimpleLibrary> {
-                            if (nekoManga) NekoLibraryTab() else SimpleLibraryTab()
-                        }
-                        entry<TopLevelRoute.SimpleFeed> {
-                            NekoFeedTab()
-                        }
-                        entry<TopLevelRoute.SimpleBrowse> {
-                            NekoBrowseTab()
+                            HomeTab()
                         }
                         entry<TopLevelRoute.AnimeLibrary> {
                             AnimeLibraryTab()
@@ -535,8 +429,7 @@ fun HomeScreen() {
 
             is TabEvent.More -> TopLevelRoute.More
         }
-        // Simple has no Browse, Updates or History tabs: their events land on Home or the Library
-        tabNavigator.replaceAll(if (nekoManga) route.forNeko() else if (simple) route.forSimple() else route)
+        tabNavigator.replaceAll(route)
 
         if (it is TabEvent.AnimeLibrary && it.animeIdToOpen != null) {
             navigator.push(AnimeRoute(it.animeIdToOpen))
@@ -715,18 +608,6 @@ private fun NavigationIconItem(
             tint = LocalContentColor.current,
         )
     }
-}
-
-private fun TopLevelRoute.forSimple(): TopLevelRoute = when (this) {
-    TopLevelRoute.Home, TopLevelRoute.Browse -> TopLevelRoute.Home
-    TopLevelRoute.More -> TopLevelRoute.More
-    else -> TopLevelRoute.SimpleLibrary
-}
-
-private fun TopLevelRoute.forNeko(): TopLevelRoute = when (this) {
-    TopLevelRoute.Updates, TopLevelRoute.History -> TopLevelRoute.SimpleFeed
-    TopLevelRoute.Browse -> TopLevelRoute.SimpleBrowse
-    else -> TopLevelRoute.SimpleLibrary
 }
 
 sealed interface TabEvent {

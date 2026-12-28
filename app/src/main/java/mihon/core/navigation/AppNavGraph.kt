@@ -95,7 +95,6 @@ import eu.kanade.tachiyomi.ui.live.LiveSourcesScreen
 import eu.kanade.tachiyomi.ui.more.NetworkStreamScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
-import eu.kanade.tachiyomi.ui.simple.SimpleSearchScreen
 import eu.kanade.tachiyomi.ui.stats.StatsTab
 import eu.kanade.tachiyomi.ui.storage.StorageTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
@@ -158,9 +157,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
             sourceId = route.sourceId,
             onDismissRequest = { navigator.pop() },
         )
-    }
-    entry<SimpleSearchRoute> { route ->
-        SimpleSearchScreen(route.searchQuery)
     }
     entry<GlobalMangaSearchRoute> { route ->
         GlobalMangaSearchScreen(route.searchQuery, route.extensionFilter)

@@ -63,7 +63,6 @@ import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
-import mihon.core.navigation.SimpleSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import tachiyomi.domain.entries.anime.model.Anime
@@ -81,8 +80,6 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 fun HomeFeedScreen(
     screenModel: HomeFeedScreenModel = metroViewModel(),
     modifier: Modifier = Modifier,
-    // Simple mode: no top bar (the search box is the header) and titles open Simple's search, not per-source search
-    simple: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -106,8 +103,6 @@ fun HomeFeedScreen(
             } else {
                 navigator.push(MangaRoute(item.id))
             }
-        } else if (simple) {
-            navigator.push(SimpleSearchRoute(item.title))
         } else {
             if (item.isAnime) {
                 navigator.push(GlobalAnimeSearchRoute(item.title))
@@ -147,7 +142,7 @@ fun HomeFeedScreen(
 
     Scaffold(
         topBar = {
-            if (!simple) TopAppBar(
+            TopAppBar(
                 title = {
                     Text(
                         text = stringResource(MR.strings.label_home),
