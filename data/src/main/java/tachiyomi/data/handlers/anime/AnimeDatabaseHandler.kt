@@ -8,6 +8,9 @@ import tachiyomi.mi.data.AnimeDatabase
 
 interface AnimeDatabaseHandler {
 
+    /** Makes the library queries read again, for after a bulk write whose own notification they can miss. */
+    fun notifyLibraryChanged()
+
     suspend fun <T> await(inTransaction: Boolean = false, block: suspend AnimeDatabase.() -> T): T
 
     suspend fun <T : Any> awaitList(

@@ -26,6 +26,10 @@ class AndroidAnimeDatabaseHandler(
 
     val suspendingTransactionId = ThreadLocal<Int>()
 
+    override fun notifyLibraryChanged() {
+        driver.notifyListeners(*LIBRARY_TABLES)
+    }
+
     override suspend fun <T> await(inTransaction: Boolean, block: suspend AnimeDatabase.() -> T): T {
         return dispatch(inTransaction, block)
     }
@@ -113,5 +117,10 @@ class AndroidAnimeDatabaseHandler(
         // Get the current database context and run the calling block.
         val context = getCurrentAnimeDatabaseContext()
         return withContext(context) { block(db) }
+    }
+
+    private companion object {
+        /** The tables behind the library view. */
+        val LIBRARY_TABLES = arrayOf("animes", "episodes", "animehistory", "animes_categories", "categories")
     }
 }
