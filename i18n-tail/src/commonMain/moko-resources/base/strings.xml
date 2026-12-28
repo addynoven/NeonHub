@@ -1577,4 +1577,8 @@
     <string name="list_import_dropped">Dropped</string>
     <string name="list_import_rewatching">Rewatching</string>
     <string name="list_import_rereading">Rereading</string>
+    <string name="home_feed_movie">Movie</string>
+    <string name="home_feed_series">Series</string>
+    <string name="home_feed_series_episode">Series • Ep. %1$s</string>
+    <string name="home_feed_chapter_short">Ch. %1$s</string>
 </resources>
