@@ -115,6 +115,7 @@ class MoreViewModel(
     val showNavUpdates by uiPreferences.showNavUpdates.asState(viewModelScope)
     val showNavHistory by uiPreferences.showNavHistory.asState(viewModelScope)
     // SY <--
+
     val combinedRecents by uiPreferences.combinedRecentsTab.asState(viewModelScope)
 
     private var _downloadQueueState: MutableStateFlow<DownloadQueueState> = MutableStateFlow(

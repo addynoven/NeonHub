@@ -35,10 +35,10 @@ class MangaDownloadQueueViewModel(
 ) : ViewModel() {
 
     // With one kind switched off there is no switch to bring its downloads back, so everything shows
-    private val readFilter = combine(modePreferences.visibilityFlow(), modePreferences.readFilter.changes()) {
-            visibility, stored ->
-        if (visibility.readSubTabs.size > 1) stored else ReadSubTab.ALL
-    }
+    private val readFilter = combine(
+        modePreferences.visibilityFlow(),
+        modePreferences.readFilter.changes(),
+    ) { visibility, stored -> if (visibility.readSubTabs.size > 1) stored else ReadSubTab.ALL }
         .stateIn(
             viewModelScope,
             SharingStarted.Eagerly,

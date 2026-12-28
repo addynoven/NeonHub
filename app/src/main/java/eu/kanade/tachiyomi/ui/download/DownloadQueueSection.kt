@@ -46,7 +46,11 @@ internal fun <Item, Key> reconcileQueueOrder(
  * [current] with the items that [isShown] taking the order of [requested], a reordering of just those; the hidden ones
  * stay where they were.
  */
-internal fun <Item> mergeShownOrder(requested: List<Item>, current: List<Item>, isShown: (Item) -> Boolean): List<Item> {
+internal fun <Item> mergeShownOrder(
+    requested: List<Item>,
+    current: List<Item>,
+    isShown: (Item) -> Boolean,
+): List<Item> {
     val next = requested.iterator()
     return current.map { if (isShown(it) && next.hasNext()) next.next() else it }
 }

@@ -128,11 +128,14 @@ private fun RecentsPager(pages: List<RecentsPage>) {
     val tabs = pages.map { page ->
         when (page) {
             RecentsPage.UPDATES_WATCH -> animeUpdatesTab(context, fromMore = false).belowChrome()
+
             RecentsPage.UPDATES_READ -> mangaUpdatesTab(context, fromMore = false).belowChrome()
+
             RecentsPage.HISTORY_WATCH -> animeHistoryTab(context, fromMore = false).copy(
                 searchQuery = animeHistoryState.searchQuery,
                 onChangeSearchQuery = animeHistoryViewModel::search,
             )
+
             RecentsPage.HISTORY_READ -> mangaHistoryTab(context, fromMore = false).copy(
                 searchQuery = mangaHistoryState.searchQuery,
                 onChangeSearchQuery = mangaHistoryViewModel::updateSearchQuery,
