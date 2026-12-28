@@ -115,6 +115,9 @@ class AnimeUpdatesViewModel(
     private val downloadProgress = mutableStateMapOf<Long, EpisodeDownloadProgress>()
 
     init {
+        // KMK -->
+        updatesPreferences.adoptStoredQuickFilters()
+        // KMK <--
         viewModelScope.launchIO {
             downloadManager.statusFlow()
                 .catch { logcat(LogPriority.ERROR, it) }
@@ -166,44 +169,26 @@ class AnimeUpdatesViewModel(
 
     private val updateItems = combine(
         combine(
-            updatesPreferences.animeQuickFilter.changes(),
             updatesPreferences.animeFilterBookmarked.changes(),
             updatesPreferences.animeFilterFillermarked.changes(),
             stateFilters,
-            ::QueryFilters,
+            ::Triple,
         )
             .distinctUntilChanged()
-            .flatMapLatest { (quickFilter, bookmarkFilter, fillermarkFilter, filters) ->
+            .flatMapLatest { (bookmarkFilter, fillermarkFilter, filters) ->
                 getUpdates.subscribe(
                     Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()),
-                    seen = if (quickFilter == UpdatesQuickFilter.UNSEEN) {
-                        false
-                    } else {
-                        filters.unread.toBooleanOrNull()?.not()
-                    },
+                    seen = filters.unread.toBooleanOrNull()?.not(),
                     // The anime query only knows how to ask for started episodes
-                    started = if (
-                        quickFilter == UpdatesQuickFilter.STARTED || filters.started == TriState.ENABLED_IS
-                    ) {
-                        true
-                    } else {
-                        null
-                    },
+                    started = if (filters.started == TriState.ENABLED_IS) true else null,
                     bookmarked = bookmarkFilter.toBooleanOrNull(),
                     fillermarked = fillermarkFilter.toBooleanOrNull(),
                 ).distinctUntilChanged()
-                    .map { updates -> filters to updates }
             },
         downloadCache.changes,
         downloadManager.queueState,
-    ) { (filters, updates), _, _ ->
-        updates.toUpdateItems().filter {
-            filters.matches(
-                seen = it.update.seen,
-                hasProgress = it.update.lastSecondSeen > 0L,
-                isDownloaded = it.downloadStateProvider() == AnimeDownload.State.DOWNLOADED,
-            )
-        }
+    ) { updates, _, _ ->
+        updates.toUpdateItems()
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
@@ -214,21 +199,18 @@ class AnimeUpdatesViewModel(
         downloadStates,
         dialog,
         combine(
-            updatesPreferences.animeQuickFilter.changes(),
+            stateFilters,
             updatesPreferences.animeFilterBookmarked.changes(),
             updatesPreferences.animeFilterFillermarked.changes(),
             newCount,
-            stateFilters,
             ::MarkFilters,
         ),
-    ) { items, selectedIds, downloads, dialog, markFilters ->
-        val (quickFilter, bookmarkFilter, fillermarkFilter, newCount) = markFilters
+    ) { items, selectedIds, downloads, dialog, (filters, bookmarkFilter, fillermarkFilter, newCount) ->
         State(
             isLoading = items == null,
-            quickFilter = quickFilter,
+            stateFilters = filters,
             newCount = newCount,
-            activeFilterCount = listOf(bookmarkFilter, fillermarkFilter).count { it != TriState.DISABLED } +
-                markFilters.stateFilters.activeCount,
+            activeFilterCount = listOf(bookmarkFilter, fillermarkFilter).count { it != TriState.DISABLED },
             items = items.orEmpty().map { item ->
                 val downloadState = downloads[item.update.episodeId]
                 item.copy(
@@ -242,7 +224,7 @@ class AnimeUpdatesViewModel(
                     fileSize = if (downloadState != null) null else item.fileSize,
                 )
             }.filter {
-                it.matches(quickFilter) &&
+                it.matches(filters) &&
                     matchesMarkFilters(it.update.bookmark, it.update.fillermark, bookmarkFilter, fillermarkFilter)
             },
             dialog = dialog,
@@ -252,14 +234,14 @@ class AnimeUpdatesViewModel(
 
     // The query already narrows to unseen, started, bookmarked and filler marked; repeating them here keeps the
     // list right in the moment between picking a filter and the query answering. Downloaded is only known here.
-    private fun AnimeUpdatesItem.matches(filter: UpdatesQuickFilter): Boolean = filter.matches(
+    private fun AnimeUpdatesItem.matches(filters: UpdatesStateFilters): Boolean = filters.matches(
         seen = update.seen,
-        started = update.lastSecondSeen > 0L,
-        downloaded = downloadStateProvider() == AnimeDownload.State.DOWNLOADED,
+        hasProgress = update.lastSecondSeen > 0L,
+        isDownloaded = downloadStateProvider() == AnimeDownload.State.DOWNLOADED,
     )
 
     fun setQuickFilter(filter: UpdatesQuickFilter) {
-        updatesPreferences.animeQuickFilter.set(filter)
+        updatesPreferences.applyAnimeQuickFilter(filter)
     }
 
     private fun List<AnimeUpdatesWithRelations>.toUpdateItems(): List<AnimeUpdatesItem> {
@@ -551,26 +533,18 @@ class AnimeUpdatesViewModel(
         libraryPreferences.newAnimeUpdatesCount.set(0)
     }
 
-    private data class QueryFilters(
-        val quickFilter: UpdatesQuickFilter,
-        val bookmarked: TriState,
-        val fillermarked: TriState,
-        val stateFilters: UpdatesStateFilters,
-    )
-
     private data class MarkFilters(
-        val quickFilter: UpdatesQuickFilter,
+        val stateFilters: UpdatesStateFilters,
         val bookmarked: TriState,
         val fillermarked: TriState,
         val newCount: Int,
-        val stateFilters: UpdatesStateFilters,
     )
 
     @Immutable
     data class State(
         val isLoading: Boolean = true,
         val items: List<AnimeUpdatesItem> = listOf(),
-        val quickFilter: UpdatesQuickFilter = UpdatesQuickFilter.ALL,
+        val stateFilters: UpdatesStateFilters = UpdatesStateFilters(),
         val newCount: Int = 0,
         val activeFilterCount: Int = 0,
         val dialog: Dialog? = null,

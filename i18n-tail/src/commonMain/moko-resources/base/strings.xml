@@ -1402,4 +1402,5 @@
     <string name="label_to_be_updated">To be updated</string>
     <string name="ignore_non_library_entries">Ignore non-library entries</string>
     <string name="include_all_read_entries">Include all read entries</string>
+    <string name="updates_filter_excluding">Not %1$s</string>
 </resources>

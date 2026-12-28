@@ -27,6 +27,26 @@ class UpdatesStateFiltersTest {
     }
 
     @Test
+    fun `a chip shows the same filters as the sheet`() {
+        val filters = UpdatesStateFilters(downloaded = TriState.ENABLED_NOT, unread = TriState.ENABLED_IS)
+
+        assertEquals(TriState.DISABLED, filters.chipState(UpdatesQuickFilter.ALL))
+        assertEquals(TriState.ENABLED_IS, filters.chipState(UpdatesQuickFilter.UNSEEN))
+        assertEquals(TriState.DISABLED, filters.chipState(UpdatesQuickFilter.STARTED))
+        assertEquals(TriState.ENABLED_NOT, filters.chipState(UpdatesQuickFilter.DOWNLOADED))
+    }
+
+    @Test
+    fun `tapping a chip leaves only that filter on`() {
+        UpdatesQuickFilter.entries.forEach { chip ->
+            val filters = UpdatesStateFilters.of(chip)
+
+            assertEquals(TriState.ENABLED_IS, filters.chipState(chip))
+            assertEquals(if (chip == UpdatesQuickFilter.ALL) 0 else 1, filters.activeCount)
+        }
+    }
+
+    @Test
     fun `a finished item is neither started nor not started`() {
         val started = UpdatesStateFilters(started = TriState.ENABLED_IS)
         val notStarted = UpdatesStateFilters(started = TriState.ENABLED_NOT)

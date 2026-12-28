@@ -9,6 +9,7 @@ import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.preference.getLongArray
 import tachiyomi.domain.updates.model.UpdatesQuickFilter
+import tachiyomi.domain.updates.model.UpdatesStateFilters
 
 @Inject
 @SingleIn(AppScope::class)
@@ -84,4 +85,38 @@ class UpdatesPreferences(
 
     /** Columns of the updates grid in landscape; 0 fits as many 120 dp cells as the width allows. */
     val gridLandscapeColumns: Preference<Int> = preferenceStore.getInt("pref_updates_grid_landscape_columns", 0)
+
+    // KMK --> the chips above the list and the filter sheet share the three tri-state filters
+    fun applyMangaQuickFilter(chip: UpdatesQuickFilter) {
+        apply(UpdatesStateFilters.of(chip), filterDownloaded, filterUnread, filterStarted)
+    }
+
+    fun applyAnimeQuickFilter(chip: UpdatesQuickFilter) {
+        apply(UpdatesStateFilters.of(chip), animeFilterDownloaded, animeFilterUnread, animeFilterStarted)
+    }
+
+    /** Moves a chip stored on its own, by an older version or its backup, into the shared filters. */
+    fun adoptStoredQuickFilters() {
+        adopt(mangaQuickFilter, ::applyMangaQuickFilter)
+        adopt(animeQuickFilter, ::applyAnimeQuickFilter)
+    }
+
+    private fun adopt(stored: Preference<UpdatesQuickFilter>, apply: (UpdatesQuickFilter) -> Unit) {
+        val chip = stored.get()
+        if (chip == UpdatesQuickFilter.ALL) return
+        apply(chip)
+        stored.delete()
+    }
+
+    private fun apply(
+        filters: UpdatesStateFilters,
+        downloaded: Preference<TriState>,
+        unread: Preference<TriState>,
+        started: Preference<TriState>,
+    ) {
+        downloaded.set(filters.downloaded)
+        unread.set(filters.unread)
+        started.set(filters.started)
+    }
+    // KMK <--
 }

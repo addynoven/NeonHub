@@ -13,6 +13,14 @@ data class UpdatesStateFilters(
     val activeCount: Int
         get() = listOf(downloaded, unread, started).count { it != TriState.DISABLED }
 
+    /** What [chip] shows. "All" is on only while none of the three filters is. */
+    fun chipState(chip: UpdatesQuickFilter): TriState = when (chip) {
+        UpdatesQuickFilter.ALL -> if (activeCount == 0) TriState.ENABLED_IS else TriState.DISABLED
+        UpdatesQuickFilter.UNSEEN -> unread
+        UpdatesQuickFilter.STARTED -> started
+        UpdatesQuickFilter.DOWNLOADED -> downloaded
+    }
+
     /**
      * Whether an update passes every filter. As in Komikku, "started" means partly read or watched, so a finished
      * item is neither started nor not started.
@@ -32,6 +40,18 @@ data class UpdatesStateFilters(
         TriState.DISABLED -> true
         TriState.ENABLED_IS -> value
         TriState.ENABLED_NOT -> !value
+    }
+
+    companion object {
+        /** The filters a tap on [chip] leaves on: that one alone, or none for "All". */
+        fun of(chip: UpdatesQuickFilter) = UpdatesStateFilters(
+            downloaded = chip.stateFor(UpdatesQuickFilter.DOWNLOADED),
+            unread = chip.stateFor(UpdatesQuickFilter.UNSEEN),
+            started = chip.stateFor(UpdatesQuickFilter.STARTED),
+        )
+
+        private fun UpdatesQuickFilter.stateFor(filter: UpdatesQuickFilter): TriState =
+            if (this == filter) TriState.ENABLED_IS else TriState.DISABLED
     }
 }
 // KMK <--
