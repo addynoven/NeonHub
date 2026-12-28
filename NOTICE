@@ -52,6 +52,9 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   follow its MangaInfoButtons.kt, MangaInfoHeader.kt, GlobalSearchCardRow.kt and SettingsAppearanceScreen.kt
   (partly from TachiyomiSY), in eu/kanade/presentation/entries/components/EntryInfoButtons.kt and
   PanoramaCoverFlow.kt.
+  The Updates filters and panorama cover toggle (eu/kanade/presentation/updates/UpdatesFilterItems.kt), the
+  "To be updated" list of Upcoming (mihon/domain/upcoming/) and Statistics' "Include all read entries"
+  (eu/kanade/tachiyomi/ui/stats/) follow its UpdatesFilterDialog.kt, GetUpcomingManga.kt and StatsScreenModel.kt.
 
 Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
   WebDAV sync (eu/kanade/tachiyomi/data/sync/service/WebDavSyncService.kt) is adapted from its service of the
