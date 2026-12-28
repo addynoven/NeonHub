@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.track.components.TrackNotListed
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
@@ -98,6 +99,9 @@ fun AnimeTrackerSearch(
     onConfirmSelection: (private: Boolean) -> Unit,
     onDismissRequest: () -> Unit,
     supportsPrivateTracking: Boolean,
+    trackerName: String = "",
+    listedOn: List<Pair<Long, String>> = emptyList(),
+    onOpenTracker: (Long) -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
@@ -205,9 +209,11 @@ fun AnimeTrackerSearch(
             val availableTracks = queryResult.getOrNull()
             if (availableTracks != null) {
                 if (availableTracks.isEmpty()) {
-                    EmptyScreen(
+                    TrackNotListed(
+                        trackerName = trackerName,
+                        listedOn = listedOn,
+                        onOpenTracker = onOpenTracker,
                         modifier = Modifier.padding(innerPadding),
-                        stringRes = MR.strings.no_results_found,
                     )
                 } else {
                     ScrollbarLazyColumn(

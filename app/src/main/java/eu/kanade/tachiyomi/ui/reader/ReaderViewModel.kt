@@ -29,6 +29,7 @@ import eu.kanade.domain.items.chapter.model.toDbChapter
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.domain.track.manga.interactor.TrackChapter
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
@@ -136,6 +137,7 @@ class ReaderViewModel(
     private val downloadPreferences: DownloadPreferences,
     private val trackPreferences: TrackPreferences,
     private val trackChapter: TrackChapter,
+    private val autoTrackQueue: AutoTrackQueue,
     private val getManga: GetManga,
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val getNextChapters: GetNextChapters,
@@ -1537,9 +1539,9 @@ class ReaderViewModel(
      */
     private fun updateTrackChapterRead(readerChapter: ReaderChapter) {
         if (incognitoMode) return
-        if (!trackPreferences.autoUpdateTrack.get()) return
-
         val manga = manga ?: return
+        autoTrackQueue.manga(manga.id)
+        if (!trackPreferences.autoUpdateTrack.get()) return
 
         viewModelScope.launchNonCancellable {
             trackChapter.await(context, manga.id, readerChapter.chapter.chapter_number.toDouble())

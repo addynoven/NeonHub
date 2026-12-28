@@ -50,6 +50,9 @@ import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.domain.track.anime.interactor.RefreshAnimeTracks
 import eu.kanade.domain.track.anime.interactor.RefreshResult
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.AutoTracker
 import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
@@ -216,6 +219,7 @@ class AnimeViewModel(
     private val getCategories: GetAnimeCategories,
     private val getTracks: GetAnimeTracks,
     private val addTracks: AddAnimeTracks,
+    private val autoTracker: AutoTracker,
     private val setAnimeCategories: SetAnimeCategories,
     private val animeRepository: AnimeRepository,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
@@ -318,6 +322,10 @@ class AnimeViewModel(
     private var mergedOwners: Map<Long, Anime> = emptyMap()
 
     init {
+        viewModelScope.launchIO {
+            autoTracker.offerSuggestion(context, AutoTrackEntry(AutoTrackType.ANIME, animeId), snackbarHostState)
+        }
+
         viewModelScope.launchIO {
             combine(
                 getAnimeAndEpisodesAndSeasons.subscribe(animeId).distinctUntilChanged(),

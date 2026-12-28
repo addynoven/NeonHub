@@ -50,6 +50,11 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackStore
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.defaultTrackQuery
+import eu.kanade.domain.track.auto.dialogSearchNames
 import eu.kanade.domain.track.manga.interactor.MangaDexTrackerLinks
 import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.model.toDbTrack
@@ -64,6 +69,7 @@ import eu.kanade.presentation.track.manga.MangaTrackInfoDialogHome
 import eu.kanade.presentation.track.manga.MangaTrackerSearch
 import eu.kanade.tachiyomi.data.track.DeletableMangaTracker
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
+import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.MangaTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -77,6 +83,8 @@ import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -103,6 +111,7 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.manga.interactor.GetManga
 import tachiyomi.domain.source.manga.service.MangaSourceManager
+import tachiyomi.domain.track.TrackerTitleSearch
 import tachiyomi.domain.track.manga.interactor.DeleteMangaTrack
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.model.MangaTrack
@@ -201,7 +210,7 @@ private fun TrackInfoDialogHomeScreen(
                     navigator.push(
                         TrackerSearchRoute(
                             mangaId = mangaId,
-                            initialQuery = it.track?.title ?: mangaTitle,
+                            initialQuery = it.track?.title ?: defaultTrackQuery(mangaTitle),
                             currentUrl = it.track?.remoteUrl,
                             serviceId = it.tracker.id,
                         ),
@@ -869,6 +878,12 @@ private fun TrackerSearchScreen(
         },
         onDismissRequest = navigator::pop,
         supportsPrivateTracking = viewModel.supportsPrivateTracking,
+        trackerName = viewModel.trackerName,
+        listedOn = state.listedOn,
+        onOpenTracker = { otherId ->
+            navigator.pop()
+            navigator.push(TrackerSearchRoute(mangaId, initialQuery, currentUrl = null, serviceId = otherId))
+        },
     )
 }
 
@@ -878,7 +893,7 @@ class TrackerSearchViewModel(
     @Assisted private val currentUrl: String?,
     @Assisted initialQuery: String,
     @Assisted private val trackerId: Long,
-    trackerManager: TrackerManager,
+    private val trackerManager: TrackerManager,
     private val getManga: GetManga,
     private val sourceManager: MangaSourceManager,
 ) : ViewModel() {
@@ -898,7 +913,11 @@ class TrackerSearchViewModel(
         ): TrackerSearchViewModel
     }
 
+    private var searchJob: Job? = null
+
     private val tracker = trackerManager.get(trackerId)!!
+
+    val trackerName = tracker.name
 
     val supportsPrivateTracking = tracker.supportsPrivateTracking
 
@@ -910,18 +929,28 @@ class TrackerSearchViewModel(
     }
 
     fun trackingSearch(query: String) {
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             // To show loading state
-            state.update { it.copy(queryResult = null, selected = null) }
+            state.update { it.copy(queryResult = null, selected = null, listedOn = emptyList()) }
 
-            val result = withIOContext {
-                try {
-                    val isNovel = getManga.await(mangaId)?.let { sourceManager.get(it.source) } is NovelSource
-                    val results = with(tracker.mangaService) { if (isNovel) searchNovels(query) else searchManga(query) }
-                    Result.success(results)
-                } catch (e: Throwable) {
-                    Result.failure(e)
+            val entry = withIOContext { getManga.await(mangaId) }
+            val names = dialogSearchNames(query, entry?.title, entry?.ogTitle, entry?.description)
+            val isNovel = entry?.let { sourceManager.get(it.source) } is NovelSource
+
+            suspend fun search(searched: Tracker) = withIOContext {
+                val service = searched.mangaService
+                TrackerTitleSearch.search(names, MangaTrackSearch::title, MangaTrackSearch::remote_id) {
+                    if (isNovel) service.searchNovels(it) else service.searchManga(it)
                 }
+            }
+
+            val result = try {
+                Result.success(search(tracker))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
             }
             state.update { oldState ->
                 oldState.copy(
@@ -929,6 +958,21 @@ class TrackerSearchViewModel(
                     selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
                 )
             }
+
+            if (result.getOrNull()?.isEmpty() != true) return@launch
+            // This tracker does not list it: offer the ones that do
+            trackerManager.loggedInTrackers()
+                .filter { it.id != trackerId && it is MangaTracker && it !is EnhancedTracker }
+                .forEach { other ->
+                    val found = try {
+                        TrackerTitleSearch.suggestion(names, search(other), MangaTrackSearch::title) != null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        false
+                    }
+                    if (found) state.update { it.copy(listedOn = it.listedOn + (other.id to other.name)) }
+                }
         }
     }
 
@@ -942,6 +986,7 @@ class TrackerSearchViewModel(
 
     @Immutable
     data class State(
+        val listedOn: List<Pair<Long, String>> = emptyList(),
         val queryResult: Result<List<MangaTrackSearch>>? = null,
         val selected: MangaTrackSearch? = null,
     )
@@ -1032,6 +1077,7 @@ class TrackerRemoveViewModel(
     @Assisted private val trackerId: Long,
     private val deleteTrack: DeleteMangaTrack,
     trackerManager: TrackerManager,
+    private val autoTrackStore: AutoTrackStore,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -1062,6 +1108,7 @@ class TrackerRemoveViewModel(
     }
 
     fun unregisterTracking(serviceId: Long) {
+        autoTrackStore.block(AutoTrackEntry(AutoTrackType.MANGA, mangaId))
         viewModelScope.launchNonCancellable { deleteTrack.await(mangaId, serviceId) }
     }
 }

@@ -565,6 +565,7 @@ class NovelReaderActivity : BaseActivity() {
                 )
             }
             if (completed) runCatching { deleteIfNeeded(chapter) }
+            if (completed) graph.autoTrackQueue.manga(chapter.mangaId)
             // The end of a chapter is reached many times while scrolling, but trackers only need it once
             if (completed && graph.trackPreferences.autoUpdateTrack.get() && trackedChapters.add(chapter.id)) {
                 lifecycleScope.launchNonCancellable {

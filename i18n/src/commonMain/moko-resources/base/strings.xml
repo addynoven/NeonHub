@@ -1150,4 +1150,12 @@
     <string name="history_show_more">Show %1$d more</string>
     <string name="history_show_less">Show less</string>
     <string name="history_last_opened">last opened %1$s</string>
+    <string name="pref_auto_track">Auto-track</string>
+    <string name="pref_auto_track_summary">Link to your trackers when you add a title or start it. Asks first when the match is not certain.</string>
+    <string name="pref_auto_track_skip_adult">Leave adult sources out</string>
+    <string name="auto_track_suggestion">Is this it? “%1$s” on %2$s</string>
+    <string name="auto_track_suggestion_public">Is this it? “%1$s” on %2$s, on your public list</string>
+    <string name="auto_track_link">Yes, link</string>
+    <string name="track_not_listed">%1$s does not list this title</string>
+    <string name="track_listed_on">These trackers do:</string>
 </resources>

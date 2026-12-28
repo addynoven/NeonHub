@@ -75,6 +75,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsTrackingScreen : SearchableSettings {
@@ -173,6 +174,16 @@ data object SettingsTrackingScreen : SearchableSettings {
             Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.trackOnAddingToLibrary,
                 title = stringResource(AYMR.strings.pref_track_on_add_library),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoTrack,
+                title = stringResource(MR.strings.pref_auto_track),
+                subtitle = stringResource(MR.strings.pref_auto_track_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.autoTrackSkipAdult,
+                title = stringResource(MR.strings.pref_auto_track_skip_adult),
+                enabled = trackPreferences.autoTrack.collectAsState().value,
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = trackPreferences.useTrackerInfo,

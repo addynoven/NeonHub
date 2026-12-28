@@ -75,6 +75,10 @@ class TrackPreferences(
 
     val trackOnAddingToLibrary: Preference<Boolean> = preferenceStore.getBoolean("track_on_adding_to_library", true)
 
+    val autoTrack: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_track", false)
+
+    val autoTrackSkipAdult: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_track_skip_adult", false)
+
     val useTrackerInfo: Preference<Boolean> = preferenceStore.getBoolean("pref_use_tracker_info", false)
 
     val showNextEpisodeAiringTime: Preference<Boolean> = preferenceStore.getBoolean(

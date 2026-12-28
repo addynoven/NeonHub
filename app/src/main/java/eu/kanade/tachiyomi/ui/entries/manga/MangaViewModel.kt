@@ -39,6 +39,9 @@ import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.related.SyncMangaRelatedTitles
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.track.auto.AutoTrackEntry
+import eu.kanade.domain.track.auto.AutoTrackType
+import eu.kanade.domain.track.auto.AutoTracker
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
 import eu.kanade.domain.track.manga.interactor.RefreshMangaTracks
 import eu.kanade.domain.track.manga.interactor.TrackChapter
@@ -163,6 +166,7 @@ class MangaViewModel(
     private val getCategories: GetMangaCategories,
     private val getTracks: GetMangaTracks,
     private val addTracks: AddMangaTracks,
+    private val autoTracker: AutoTracker,
     private val setMangaCategories: SetMangaCategories,
     private val mangaRepository: MangaRepository,
     private val filterChaptersForDownload: FilterChaptersForDownload,
@@ -254,6 +258,10 @@ class MangaViewModel(
     private var mergedOwners: Map<Long, Manga> = emptyMap()
 
     init {
+        viewModelScope.launchIO {
+            autoTracker.offerSuggestion(context, AutoTrackEntry(AutoTrackType.MANGA, mangaId), snackbarHostState)
+        }
+
         viewModelScope.launchIO {
             combine(
                 getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),

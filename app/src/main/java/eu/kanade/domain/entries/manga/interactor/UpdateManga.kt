@@ -2,6 +2,7 @@ package eu.kanade.domain.entries.manga.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.manga.model.hasCustomCover
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.datetime.LocalDateTime
@@ -22,6 +23,7 @@ class UpdateManga(
     private val mangaFetchInterval: MangaFetchInterval,
     private val libraryPreferences: LibraryPreferences,
     private val coverCache: MangaCoverCache,
+    private val autoTrackQueue: AutoTrackQueue,
 ) {
 
     suspend fun await(mangaUpdate: MangaUpdate): Boolean {
@@ -134,6 +136,8 @@ class UpdateManga(
             true -> MangaUpdate(mangaId) { favoriteAt = Clock.System.now().toEpochMilliseconds() }
             false -> MangaUpdate(mangaId) { favoriteAt = null }
         }
-        return mangaRepository.updateManga(update)
+        val updated = mangaRepository.updateManga(update)
+        if (updated && favorite) autoTrackQueue.manga(mangaId)
+        return updated
     }
 }

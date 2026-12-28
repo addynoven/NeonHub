@@ -41,6 +41,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import eu.kanade.domain.track.auto.AutoTrackQueue
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import neonmanga.feature.mpvfiles.MpvConfig
@@ -234,6 +235,7 @@ class PlayerViewModel(
     private val downloadPreferences: DownloadPreferences,
     private val trackPreferences: TrackPreferences,
     private val trackEpisode: TrackEpisode,
+    private val autoTrackQueue: AutoTrackQueue,
     private val getAnime: GetAnime,
     private val getNextEpisodes: GetNextEpisodes,
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
@@ -3217,10 +3219,10 @@ class PlayerViewModel(
     }
 
     private fun updateTrackEpisodeSeen(episode: Episode) {
-        if (basePreferences.incognitoMode.get() || !hasTrackers) return
-        if (!trackPreferences.autoUpdateTrack.get()) return
-
+        if (basePreferences.incognitoMode.get()) return
         val anime = currentAnime.value ?: return
+        autoTrackQueue.anime(anime.id)
+        if (!hasTrackers || !trackPreferences.autoUpdateTrack.get()) return
 
         viewModelScope.launchNonCancellable {
             trackEpisode.await(context, anime.id, episode.episode_number.toDouble())
