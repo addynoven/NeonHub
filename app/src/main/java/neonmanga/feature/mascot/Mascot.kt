@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 private const val PUPIL_REACH_X = 11f
 private const val PUPIL_REACH_Y = 9f
 private const val LIDS_SHUT = 0.85f
+private const val LID_RIM = 8f
 
 private val Behind = setOf(MascotPart.Splashes, MascotPart.Rays, MascotPart.Sparkles)
 private val Pupils = setOf(MascotPart.PupilLeft, MascotPart.PupilRight)
@@ -146,7 +147,8 @@ private fun DrawScope.drawLids(pose: MascotPose, closed: Float, brush: MascotBru
                     size = Size(bounds.width + 4f, (bounds.height + 4f) * closed),
                 )
             }
-            if (closed >= 1f) drawPath(outline, brush.color(MascotColor.Ink), style = Stroke(width = 2f))
+            // The clip leaves a hairline of the white eye around its rim.
+            if (closed >= 1f) drawPath(outline, brush.color(MascotColor.Ink), style = Stroke(width = LID_RIM))
         }
     }
     if (closed > LIDS_SHUT) drawPart(MascotPart.Eyelids, pose, brush)
