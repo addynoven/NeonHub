@@ -165,7 +165,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     ZoomStartPosition.CENTER -> center ?: return@postDelayed
                 }
 
-                val targetScale = /* KMK --> */ if (config.landscapeZoomScaleType == LandscapeZoomScaleType.DOUBLE) {
+                val targetScale = /* KMK --> */ if (zoomConfig.landscapeZoomScaleType == LandscapeZoomScaleType.DOUBLE) {
                     scale * 2
                 } else {
                     height.toFloat() / sHeight.toFloat()
