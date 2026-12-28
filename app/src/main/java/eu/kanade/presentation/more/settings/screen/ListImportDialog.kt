@@ -61,7 +61,10 @@ fun ListImportDialog(onDismiss: () -> Unit) {
         if (state.stage == ImportState.Stage.FINISHED) ListImportSession.reset()
         onDismiss()
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.systemBarsPadding().padding(MaterialTheme.padding.medium)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
