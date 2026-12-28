@@ -82,6 +82,7 @@ import eu.kanade.presentation.reader.PageIndicatorText
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
+import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
@@ -130,6 +131,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -701,6 +703,9 @@ class ReaderActivity : BaseActivity() {
             },
             onClickSettings = viewModel::openSettingsDialog,
             // SY -->
+            onClickChapterList = viewModel::openChapterListDialog,
+            // SY <--
+            // SY -->
             showExhTools = showAutoScrollBar,
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
@@ -761,6 +766,37 @@ class ReaderActivity : BaseActivity() {
                     viewModel = settingsViewModel,
                 )
             }
+
+            // SY -->
+            is ReaderViewModel.Dialog.ChapterList -> {
+                var chapters by remember { mutableStateOf(viewModel.getChapters().toImmutableList()) }
+                ChapterListDialog(
+                    onDismissRequest = onDismissRequest,
+                    chapters = chapters,
+                    onClickChapter = {
+                        viewModel.loadNewChapterFromDialog(it)
+                        onDismissRequest()
+                    },
+                    onBookmark = { chapter ->
+                        val bookmarked = !chapter.bookmark
+                        viewModel.setChapterBookmark(chapter.id, bookmarked)
+                        chapters = chapters.map {
+                            if (it.chapter.id == chapter.id) {
+                                it.copy(chapter = it.chapter.copy(bookmark = bookmarked))
+                            } else {
+                                it
+                            }
+                        }.toImmutableList()
+                    },
+                    // KMK -->
+                    downloadQueue = viewModel.downloadQueue,
+                    downloadProgress = viewModel::downloadProgress,
+                    isDownloaded = viewModel::isChapterDownloaded,
+                    onDownloadAction = viewModel::handleDownloadAction,
+                    // KMK <--
+                )
+            }
+            // SY <--
 
             is ReaderViewModel.Dialog.ReadingModeSelect -> {
                 ReadingModeSelectDialog(

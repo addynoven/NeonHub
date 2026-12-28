@@ -47,6 +47,8 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
+import eu.kanade.tachiyomi.ui.reader.chapter.ReaderChapterItem
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
@@ -106,8 +108,10 @@ import tachiyomi.domain.history.manga.interactor.UpsertMangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate
 import tachiyomi.domain.items.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.items.chapter.interactor.UpdateChapter
+import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.model.ChapterUpdate
 import tachiyomi.domain.items.chapter.service.getChapterSort
+import tachiyomi.source.local.entries.manga.isLocal
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.source.local.image.manga.LocalMangaCoverManager
@@ -949,6 +953,92 @@ class ReaderViewModel(
         loadAdjacent(prevChapter)
     }
 
+    // SY -->
+    fun openChapterListDialog() {
+        mutableState.update { it.copy(dialog = Dialog.ChapterList) }
+    }
+
+    fun getChapters(): List<ReaderChapterItem> {
+        if (manga == null) return emptyList()
+        val currentId = getCurrentChapter()?.chapter?.id
+        return chapterList.mapNotNull {
+            val chapter = it.chapter.toDomainChapter() ?: return@mapNotNull null
+            ReaderChapterItem(
+                chapter = chapter,
+                // KMK -->
+                manga = ownerOf(chapter.mangaId),
+                // KMK <--
+                isCurrent = chapter.id == currentId,
+            )
+        }
+    }
+
+    fun loadNewChapterFromDialog(chapter: Chapter) {
+        viewModelScope.launchIO {
+            val newChapter = chapterList.firstOrNull { it.chapter.id == chapter.id } ?: return@launchIO
+            if (newChapter.chapter.id == getCurrentChapter()?.chapter?.id) return@launchIO
+            updateHistory()
+            restartReadTimer()
+            loadAdjacent(newChapter)
+        }
+    }
+
+    fun setChapterBookmark(chapterId: Long, bookmarked: Boolean) {
+        val chapter = chapterList.find { it.chapter.id == chapterId }?.chapter ?: return
+        chapter.bookmark = bookmarked
+        if (chapterId == getCurrentChapter()?.chapter?.id) {
+            mutableState.update { it.copy(bookmarked = bookmarked) }
+        }
+        viewModelScope.launchNonCancellable {
+            updateChapter.await(
+                ChapterUpdate(chapterId) {
+                    bookmark = bookmarked
+                },
+            )
+        }
+    }
+    // SY <--
+
+    // KMK -->
+    val downloadQueue get() = downloadManager.queueState
+
+    fun downloadProgress() = downloadManager.progressFlow()
+
+    fun isChapterDownloaded(item: ReaderChapterItem): Boolean {
+        return item.manga.isLocal() ||
+            downloadManager.isChapterDownloaded(
+                item.chapter.name,
+                item.chapter.scanlator,
+                item.chapter.url,
+                item.manga.title,
+                item.manga.source,
+            )
+    }
+
+    fun handleDownloadAction(chapter: Chapter, action: ChapterDownloadAction) {
+        viewModelScope.launchNonCancellable {
+            val owner = ownerOf(chapter.mangaId)
+            when (action) {
+                ChapterDownloadAction.START -> {
+                    downloadManager.downloadChapters(owner, listOf(chapter))
+                    downloadManager.startDownloads()
+                }
+
+                ChapterDownloadAction.START_NOW -> downloadManager.startDownloadNow(chapter.id)
+
+                ChapterDownloadAction.CANCEL -> {
+                    val download = downloadManager.getQueuedDownloadOrNull(chapter.id) ?: return@launchNonCancellable
+                    downloadManager.cancelQueuedDownloads(listOf(download))
+                }
+
+                ChapterDownloadAction.DELETE -> {
+                    downloadManager.deleteChapters(listOf(chapter), owner, sourceManager.getOrStub(owner.source))
+                }
+            }
+        }
+    }
+    // KMK <--
+
     /**
      * Returns the currently active chapter.
      */
@@ -1512,6 +1602,10 @@ class ReaderViewModel(
 
     sealed interface Dialog {
         data object Settings : Dialog
+
+        // SY -->
+        data object ChapterList : Dialog
+        // SY <--
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(
