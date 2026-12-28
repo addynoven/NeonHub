@@ -1394,4 +1394,6 @@
     <string name="reader_cache_size_unlimited">No limit</string>
     <string name="skip_queue_on_retry">Skip queue on retry</string>
     <string name="skip_queue_on_retry_summary">Retry a failed page at once, without waiting for the pages already loading</string>
+    <string name="pref_hardware_bitmap_threshold">Custom hardware bitmap limit</string>
+    <string name="pref_hardware_bitmap_threshold_summary">Lower this if large pages show up blank. Larger images are decoded without the graphics card</string>
 </resources>

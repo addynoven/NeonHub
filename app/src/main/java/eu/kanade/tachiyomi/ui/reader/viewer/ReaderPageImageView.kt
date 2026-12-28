@@ -362,6 +362,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
             }
 
             is BufferedSource -> {
+                // KMK -->
+                setHardwareConfig(fitsHardwareBitmapLimit(data, readerPreferences.hardwareBitmapThreshold.get()))
+                // KMK <--
                 setImage(ImageSource.inputStream(data.inputStream()))
                 isVisible = true
             }

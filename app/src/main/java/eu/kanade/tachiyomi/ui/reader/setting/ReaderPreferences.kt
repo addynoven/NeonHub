@@ -258,6 +258,10 @@ class ReaderPreferences(
 
     val maxTileSize: Preference<Int> = preferenceStore.getInt("pref_reader_max_tile_size", 0)
 
+    // KMK --> longest side decoded into hardware bitmaps, 0 for no limit
+    val hardwareBitmapThreshold: Preference<Int> = preferenceStore.getInt("pref_hardware_bitmap_threshold", 0)
+    // KMK <--
+
     val displayProfile: Preference<String> = preferenceStore.getString("pref_display_profile_key", "")
 
     object ArchiveReaderMode {

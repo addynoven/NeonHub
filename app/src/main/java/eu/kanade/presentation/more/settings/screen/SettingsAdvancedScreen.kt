@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
+import eu.kanade.tachiyomi.ui.reader.viewer.HARDWARE_BITMAP_LIMITS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -527,6 +528,16 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     preference = basePreferences.highQualityRenderer,
                     title = stringResource(MR.strings.pref_high_quality_renderer),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = context.appGraph.readerPreferences.hardwareBitmapThreshold,
+                    entries = HARDWARE_BITMAP_LIMITS.associateWith {
+                        if (it == 0) stringResource(TLMR.strings.reader_cache_size_unlimited) else it.toString()
+                    },
+                    title = stringResource(TLMR.strings.pref_hardware_bitmap_threshold),
+                    subtitle = stringResource(TLMR.strings.pref_hardware_bitmap_threshold_summary),
+                ),
+                // KMK <--
             ),
         )
     }
