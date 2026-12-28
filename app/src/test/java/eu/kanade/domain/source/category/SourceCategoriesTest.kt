@@ -2,16 +2,36 @@ package eu.kanade.domain.source.category
 
 import eu.kanade.domain.source.service.SourcePreferences
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.Pins
 
 class SourceCategoriesTest {
 
-    private val categories = SourceCategories(SourcePreferences(InMemoryPreferenceStore()))
+    // The in-memory store never emits its changes, which is what these tests read
+    private class StringSetPreference(private val state: MutableStateFlow<Set<String>> = MutableStateFlow(emptySet())) :
+        Preference<Set<String>> by InMemoryPreferenceStore.InMemoryPreference("test", null, emptySet()) {
+        override fun get() = state.value
+        override fun set(value: Set<String>) {
+            state.value = value
+        }
+        override fun changes() = state
+    }
+
+    private val categories = SourceCategories(
+        mockk<SourcePreferences> {
+            every { sourceCategories } returns StringSetPreference()
+            every { animeSourcesInCategories } returns StringSetPreference()
+            every { mangaSourcesInCategories } returns StringSetPreference()
+        },
+    )
 
     @Test
     fun `anime and manga sources with the same id are kept apart`() = runTest {
