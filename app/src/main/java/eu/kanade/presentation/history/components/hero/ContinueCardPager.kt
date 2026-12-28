@@ -60,9 +60,10 @@ fun ContinueCardPager(
             pageSize = PageSize.Fixed(cardWidth),
             pageSpacing = 12.dp,
             beyondViewportPageCount = 1,
-            key = { entries[it].historyId },
+            // The pager can ask for a page that a history filter has just removed
+            key = { entries.getOrNull(it)?.historyId ?: (-it - 1L) },
         ) { page ->
-            val entry = entries[page]
+            val entry = entries.getOrNull(page) ?: return@HorizontalPager
             val isCentered = page == pagerState.currentPage
             Box(
                 Modifier
