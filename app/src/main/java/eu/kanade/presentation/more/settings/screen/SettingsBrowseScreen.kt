@@ -54,26 +54,21 @@ data object SettingsBrowseScreen : SearchableSettings {
         val uiPreferences = remember { context.appGraph.uiPreferences }
         val hideFeedTab by remember { uiPreferences.hideFeedTab.asState(scope) }
         // SY <--
+        // KMK -->
+        val expandRelated by uiPreferences.expandRelatedEntries.collectAsState()
+        // KMK <--
 
         return listOf(
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.label_sources),
                 preferenceItems = listOf(
-//                    kotlin.run {
-//                        val count by sourcePreferences.sourcesTabCategories().collectAsState()
-//                        Preference.PreferenceItem.TextPreference(
-//                            title = stringResource(MR.strings.action_edit_categories),
-//                            subtitle = pluralStringResource(MR.plurals.num_categories, count.size, count.size),
-//                            onClick = {
-//                                navigator.push(SourceCategoryScreen())
-//                            },
-//                        )
-//                    },
-//                    Preference.PreferenceItem.SwitchPreference(
-//                        pref = sourcePreferences.sourcesTabCategoriesFilter(),
-//                        title = stringResource(SYMR.strings.pref_source_source_filtering),
-//                        subtitle = stringResource(SYMR.strings.pref_source_source_filtering_summery),
-//                    ),
+                    // SY -->
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.sourcesTabCategoriesFilter,
+                        title = stringResource(TLMR.strings.pref_source_source_filtering),
+                        subtitle = stringResource(TLMR.strings.pref_source_source_filtering_summary),
+                    ),
+                    // SY <--
                     Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.useNewSourceNavigation,
                         title = stringResource(TLMR.strings.pref_source_navigation),
@@ -126,6 +121,22 @@ data object SettingsBrowseScreen : SearchableSettings {
                         preference = sourcePreferences.relatedAnimes,
                         title = stringResource(TLMR.strings.pref_related_search_fallback),
                         subtitle = stringResource(TLMR.strings.pref_related_search_fallback_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.expandRelatedEntries,
+                        title = stringResource(TLMR.strings.pref_expand_related_entries),
+                        subtitle = stringResource(TLMR.strings.pref_expand_related_entries_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.relatedEntriesInOverflow,
+                        title = stringResource(TLMR.strings.put_related_entries_in_overflow),
+                        subtitle = stringResource(TLMR.strings.put_related_entries_in_overflow_summary),
+                        enabled = !expandRelated,
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = uiPreferences.showHomeOnRelatedAnimes,
+                        title = stringResource(TLMR.strings.pref_show_home_on_related_entries),
+                        subtitle = stringResource(TLMR.strings.pref_show_home_on_related_entries_summary),
                     ),
                 ),
             ),

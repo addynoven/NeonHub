@@ -3,6 +3,9 @@ package eu.kanade.presentation.entries.anime.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.entries.components.SuggestionsButton
+import eu.kanade.presentation.entries.components.SuggestionsPlacement
+import eu.kanade.presentation.entries.components.rememberSuggestionsPlacement
 import eu.kanade.presentation.entries.components.RelatedTitlesSectionContent
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeRelationGroup
@@ -32,8 +35,13 @@ fun RelatedTitlesSection(
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     onSeeAll: (() -> Unit)?,
+    onSeeSuggestions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val placement = rememberSuggestionsPlacement()
+    if (placement == SuggestionsPlacement.BUTTON && sourceRecommendations.isNotEmpty()) {
+        SuggestionsButton(onClick = onSeeSuggestions, modifier = modifier)
+    }
     val local = remember(relations, currentTitles, titles) {
         // What the provider lists as the same franchise counts too, whatever it is called.
         val known = (titles.chain.filter { it.kind != RelatedKind.CURRENT } + titles.sideStories).map { it.title }
@@ -58,5 +66,6 @@ fun RelatedTitlesSection(
         onRelatedMediaLongClick = onRelatedMediaLongClick,
         onSeeAll = onSeeAll,
         modifier = modifier,
+        showRecommendations = placement == SuggestionsPlacement.ROW,
     )
 }

@@ -1389,4 +1389,14 @@
     <string name="pref_auto_install_updates">Install app updates automatically</string>
     <string name="pref_auto_install_updates_summary">Needs the background update check. Android may still ask you to confirm.</string>
     <string name="notification_app_update_ready">Tap to install the app update</string>
+    <!-- Browse settings, ported from Komikku -->
+    <string name="pref_expand_related_entries">Expand suggestions</string>
+    <string name="pref_expand_related_entries_summary">Show the suggestions from sources on the entry page</string>
+    <string name="put_related_entries_in_overflow">Suggestions in overflow</string>
+    <string name="put_related_entries_in_overflow_summary">Put the Suggestions button in the overflow menu instead of on the entry page</string>
+    <string name="pref_show_home_on_related_entries">Home from Suggestions</string>
+    <string name="pref_show_home_on_related_entries_summary">Going back from an entry opened from Suggestions returns to the source</string>
+    <string name="action_see_suggestions">See suggestions</string>
+    <string name="pref_source_source_filtering">Filter sources in categories</string>
+    <string name="pref_source_source_filtering_summary">Do not list a source under its language if it is in a category</string>
 </resources>

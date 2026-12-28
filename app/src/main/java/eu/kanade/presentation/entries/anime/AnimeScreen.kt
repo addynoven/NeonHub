@@ -525,6 +525,8 @@ private fun AnimeScreenSmallImpl(
                     // SY <--
                     // KMK -->
                     onClickRefreshRelated = onRefreshRelatedClick,
+                    onClickSuggestions = onRelatedAnimesScreenClick
+                        .takeIf { state.relatedSourceRecommendations.isNotEmpty() },
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
@@ -707,6 +709,7 @@ private fun AnimeScreenSmallImpl(
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
                             onSeeAll = onRelatedAnimesScreenClick.takeIf { state.hasKeywordRecommendations },
+                            onSeeSuggestions = onRelatedAnimesScreenClick,
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                         )
                     }
@@ -969,6 +972,8 @@ fun AnimeScreenLargeImpl(
                     // SY <--
                     // KMK -->
                     onClickRefreshRelated = onRefreshRelatedClick,
+                    onClickSuggestions = onRelatedAnimesScreenClick
+                        .takeIf { state.relatedSourceRecommendations.isNotEmpty() },
                     // KMK <--
                     onClickSettings = onSettingsClicked,
                     onClickHosterPriority = onHosterPriorityClicked,
@@ -1136,6 +1141,7 @@ fun AnimeScreenLargeImpl(
                                     onRelatedMediaClick = onRelatedMediaClick,
                                     onRelatedMediaLongClick = onRelatedMediaLongClick,
                                     onSeeAll = onRelatedAnimesScreenClick.takeIf { state.hasKeywordRecommendations },
+                                    onSeeSuggestions = onRelatedAnimesScreenClick,
                                     modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                 )
                             }
