@@ -20,7 +20,8 @@ import kotlin.math.min
  */
 object TallImageSplitter {
 
-    private val optimalImageHeight = Resources.getSystem().displayMetrics.let { max(it.heightPixels, it.widthPixels) } * 2
+    private val optimalImageHeight =
+        Resources.getSystem().displayMetrics.let { max(it.heightPixels, it.widthPixels) } * 2
 
     /** @return false if the image needed splitting and could not be; the original is kept in that case. */
     fun split(tmpDir: UniFile, imageFile: UniFile, filenamePrefix: String): Boolean {
