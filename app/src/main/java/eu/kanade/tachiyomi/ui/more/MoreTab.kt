@@ -21,7 +21,6 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.movedToMore
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.more.MoreScreen
-import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -39,6 +38,7 @@ import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.DownloadedTitlesRoute
+import mihon.core.navigation.EhImportRoute
 import mihon.core.navigation.LibraryUpdateErrorsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.StatsRoute
@@ -52,7 +52,6 @@ fun MoreTab() {
     val context = LocalContext.current
     val viewModel = metroViewModel<MoreViewModel>()
     val downloadQueueState by viewModel.downloadQueueState.collectAsState()
-    val libraryUpdateErrors by viewModel.libraryUpdateErrors.collectAsState()
     val navStyle = currentNavigationStyle()
     val twoPane = isTabletUi()
 
@@ -73,10 +72,12 @@ fun MoreTab() {
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
-        hasLibraryUpdateErrors = libraryUpdateErrors.isNotEmpty(),
         onClickLibraryUpdateErrors = { navigator.push(LibraryUpdateErrorsRoute) },
         onClickStorage = { navigator.push(StorageRoute) },
         onClickDataAndStorage = { navigator.openSettings(SettingsDataScreen, twoPane = twoPane) },
+        // KMK -->
+        onClickBatchAdd = { navigator.push(EhImportRoute) },
+        // KMK <--
         onClickSettings = { navigator.openSettings(twoPane = twoPane) },
         onClickAbout = { navigator.openSettings(AboutRoute, twoPane = twoPane) },
     )
@@ -103,10 +104,7 @@ class MoreViewModel(
     // SY -->
     uiPreferences: UiPreferences,
     // SY <--
-    libraryUpdateErrorLog: LibraryUpdateErrorLog,
 ) : ViewModel() {
-
-    val libraryUpdateErrors = libraryUpdateErrorLog.errors
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)

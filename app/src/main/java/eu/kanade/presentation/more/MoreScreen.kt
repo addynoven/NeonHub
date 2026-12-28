@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.HorizontalDivider
@@ -64,10 +65,10 @@ fun MoreScreen(
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
-    hasLibraryUpdateErrors: Boolean,
     onClickLibraryUpdateErrors: () -> Unit,
     onClickStorage: () -> Unit,
     onClickDataAndStorage: () -> Unit,
+    onClickBatchAdd: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
 ) {
@@ -174,14 +175,12 @@ fun MoreScreen(
                     onPreferenceClick = onClickStats,
                 )
             }
-            if (hasLibraryUpdateErrors) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(TLMR.strings.label_library_update_errors),
-                        icon = Icons.Outlined.SyncProblem,
-                        onPreferenceClick = onClickLibraryUpdateErrors,
-                    )
-                }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.label_library_update_errors),
+                    icon = Icons.Outlined.SyncProblem,
+                    onPreferenceClick = onClickLibraryUpdateErrors,
+                )
             }
             item {
                 TextPreferenceWidget(
@@ -190,6 +189,15 @@ fun MoreScreen(
                     onPreferenceClick = onClickDataAndStorage,
                 )
             }
+            // KMK -->
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.batch_add),
+                    icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
+                    onPreferenceClick = onClickBatchAdd,
+                )
+            }
+            // KMK <--
 
             item { HorizontalDivider() }
 

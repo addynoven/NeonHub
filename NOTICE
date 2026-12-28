@@ -131,3 +131,8 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, tracking, 
   info, read entries, extension stores and saved searches, custom entry info in backups, the QR code for the sync key,
   the restoring and syncing banner switches, the custom theme color palettes and the WebView "Close tab" action
   (TachiyomiSY code they derive from keeps its authors' credit).
+
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, details
+  The language flag and 18+ label of source rows follow its BaseSourceItem.kt, the Updates filter action its
+  UpdatesScreen.kt, the always shown library update errors row its MoreScreen.kt, and Batch Add
+  (exh/gallery/BatchLinkParser.kt and EhImportScreen.kt) its exh/ui/batchadd and GalleryAdder.kt.

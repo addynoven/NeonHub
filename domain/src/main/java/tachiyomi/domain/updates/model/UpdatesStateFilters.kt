@@ -13,6 +13,9 @@ data class UpdatesStateFilters(
     val activeCount: Int
         get() = listOf(downloaded, unread, started).count { it != TriState.DISABLED }
 
+    /** Whether the list is filtered at all, counting [moreFilters] of the filter sheet; tints the filter icon. */
+    fun isFiltering(moreFilters: Int): Boolean = activeCount + moreFilters > 0
+
     /** What [chip] shows. "All" is on only while none of the three filters is. */
     fun chipState(chip: UpdatesQuickFilter): TriState = when (chip) {
         UpdatesQuickFilter.ALL -> if (activeCount == 0) TriState.ENABLED_IS else TriState.DISABLED

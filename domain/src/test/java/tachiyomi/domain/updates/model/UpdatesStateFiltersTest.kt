@@ -17,6 +17,13 @@ class UpdatesStateFiltersTest {
     }
 
     @Test
+    fun `any chip or sheet filter counts as filtering`() {
+        assertFalse(UpdatesStateFilters().isFiltering(moreFilters = 0))
+        assertTrue(UpdatesStateFilters().isFiltering(moreFilters = 1))
+        assertTrue(UpdatesStateFilters(unread = TriState.ENABLED_NOT).isFiltering(moreFilters = 0))
+    }
+
+    @Test
     fun `filters combine`() {
         val filters = UpdatesStateFilters(downloaded = TriState.ENABLED_IS, unread = TriState.ENABLED_IS)
 
