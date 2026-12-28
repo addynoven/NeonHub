@@ -1404,4 +1404,6 @@
     <string name="migrationConfigScreen_smartSearchSingleEntrySubtitle">If enabled, automatically picks the best match result. Otherwise, shows all search results for manual selection.</string>
     <string name="action_scroll_to_top">Scroll to top</string>
     <string name="action_scroll_to_bottom">Scroll to bottom</string>
+    <string name="ext_confirm_remove">Remove extension?</string>
+    <string name="remove_extension_message">Do you really want to remove \"%s\" extension?</string>
 </resources>
