@@ -113,21 +113,23 @@ The developers of this application have no affiliation with any content provider
 
 ## License
 
+Neon Hub is free and open source under the [GNU General Public License v3.0](./LICENSE). Use it, change it and share it. If you share an app built from it, share its source code under the GPL too.
+
+It is built on Apache 2.0 code, which stays under that license: see [licenses/Apache-2.0.txt](./licenses/Apache-2.0.txt) and [NOTICE](./NOTICE). Releases up to 0.23.1.1 were published under Apache 2.0 and stay that way.
+
 <pre>
 Copyright © 2015 Javier Tomás
 Copyright © 2024 Mihon Open Source Project
 Copyright © 2024 Aniyomi Open Source Project
 Copyright © 2024 The Animetail Open Source Project
+Copyright © 2026 Neon Hub contributors
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3.
 
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
 </pre>
