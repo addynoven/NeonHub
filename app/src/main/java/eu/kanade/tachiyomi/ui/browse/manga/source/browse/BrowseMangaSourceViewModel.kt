@@ -148,9 +148,10 @@ class BrowseMangaSourceViewModel(
                         toolbarQuery = query,
                     )
                 }
-                // Filters picked on the source's own page
+                // Filters picked on the source's own page. They go into the sheet's own list, so that it shows
+                // them and saving the search keeps them
                 if (filtersJson != null) {
-                    val filters = source.getFilterList()
+                    val filters = state.value.filters
                     runCatching {
                         MangaFilterSerializer.deserialize(filters, Json.decodeFromString<JsonArray>(filtersJson))
                     }.onSuccess { search(filters = filters) }
