@@ -59,6 +59,7 @@ fun NeonHomeScreen() {
     val scope = rememberCoroutineScope()
     val viewModel = metroViewModel<NeonHomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onShown() }
 
     val openCard: (HomeCard) -> Unit = { card -> scope.launch { navigator.push(viewModel.routeFor(card)) } }
     val openRow: (HomeRow) -> Unit = { row -> scope.launch { viewModel.routeFor(row)?.let(navigator::push) } }

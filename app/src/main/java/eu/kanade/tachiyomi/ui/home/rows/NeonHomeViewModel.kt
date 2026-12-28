@@ -85,6 +85,9 @@ class NeonHomeViewModel(
     private val asked = mutableSetOf<String>()
     private var fetches: Map<String, Long> = emptyMap()
 
+    /** Counts the visits: related titles saved on another screen change none of the flows Home watches. */
+    private val visits = MutableStateFlow(0)
+
     init {
         viewModelScope.launchIO {
             combine(
@@ -95,7 +98,8 @@ class NeonHomeViewModel(
                     getMangaHistory.subscribeEntries(""),
                     getAnimeHistory.subscribeEntries(""),
                     sourcePreferences.hideNsfwSource.changes(),
-                ) { _, _, _ -> },
+                    visits,
+                ) { _, _, _, _ -> },
             ) { rows, items, fetched, _ -> Triple(rows, items, fetched) }
                 .collectLatest { (rows, items, fetched) ->
                     fetches = fetched.toMap()
@@ -114,6 +118,11 @@ class NeonHomeViewModel(
                     }
                 }
         }
+    }
+
+    /** The screen came into view, maybe back from somewhere that saved something Home shows. */
+    fun onShown() {
+        visits.update { it + 1 }
     }
 
     /** An extension row came into view: asks its extension again when what is saved is old. */
