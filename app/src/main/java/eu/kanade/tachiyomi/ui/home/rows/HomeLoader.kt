@@ -323,7 +323,9 @@ class HomeLoader(
     }
 
     fun people(index: HomeIndex): List<PersonCandidate> = AuthorRule.candidates(
-        index.visible.filter { it.lastRead > 0 || (it.favorite && it.started) }.map { ReadCredits(it.source, it.author, it.artist, it.lastRead) },
+        index.visible.filter {
+            it.lastRead > 0 || (it.favorite && it.started)
+        }.map { ReadCredits(it.source, it.author, it.artist, it.lastRead) },
     )
 
     private companion object {
