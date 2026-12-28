@@ -28,6 +28,7 @@ sealed interface LibraryDisplayMode {
         fun deserialize(serialized: String): LibraryDisplayMode {
             return when (serialized) {
                 "COMFORTABLE_GRID" -> ComfortableGrid
+                "COMFORTABLE_GRID_PANORAMA" -> ComfortableGridPanorama
                 "COMPACT_GRID" -> CompactGrid
                 "COVER_ONLY_GRID" -> CoverOnlyGrid
                 "LIST" -> List
