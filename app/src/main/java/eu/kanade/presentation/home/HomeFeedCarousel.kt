@@ -195,7 +195,7 @@ fun HeroMediaBanner(
                         Text(
                             text = stringResource(MR.strings.label_featured).uppercase(),
                             color = Color.Black,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                             letterSpacing = 0.5.sp,

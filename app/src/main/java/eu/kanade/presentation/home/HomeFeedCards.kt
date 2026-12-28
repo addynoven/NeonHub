@@ -71,7 +71,7 @@ fun MediaFormatBadge(
                 text = badgeLabel,
                 color = Color.White,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                 ),
@@ -107,7 +107,7 @@ fun RatingBadge(
             )
             Text(
                 text = rating,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
             )
         }
