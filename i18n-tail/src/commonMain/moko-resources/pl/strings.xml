@@ -286,8 +286,6 @@
   <string name="invalid_category_name">Nieprawidłowa nazwa kategorii</string>
   <string name="pref_source_related_mangas">Sugestie</string>
   <string name="pref_source_related_mangas_summary">Pokaż sugestie źródłowe podczas przeglądania wpisu</string>
-  <string name="related_mangas_website_suggestions">Sugestie strony</string>
-  <string name="related_mangas_more">Więcej takich informacji...</string>
   <string name="saved_searches_delete">Zapisane wyszukiwanie (przytrzymaj aby usunąć)</string>
   <string name="pref_expand_related_animes">Rozwiń sugestie</string>
   <string name="pref_expand_related_animes_summary">Jeśli wyłączone, sugestie nie będą automatycznie wczytywać &amp; pokaż rozszerzone</string>

@@ -101,6 +101,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.related.model.RelatedKind
+import tachiyomi.domain.related.model.RelatedMedia
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -158,13 +159,17 @@ fun AnimeScreen(
             label = "manga_related_crossfade",
         ) { showRelatedMangasScreen ->
             when (showRelatedMangasScreen) {
-                true -> RelatedAnimesScreen(
-                    viewModel = viewModel,
-                    successState = successState,
-                    navigateUp = { showingRelatedMangasScreen.value = false },
-                    navigator = navigator,
-                    scope = scope,
-                )
+                true -> {
+                    val related = relatedActions(viewModel, navigator, scope, successState)
+                    RelatedAnimesScreen(
+                        successState = successState,
+                        navigateUp = { showingRelatedMangasScreen.value = false },
+                        onRelatedClick = related.onClick,
+                        onRelatedLongClick = related.onLongClick,
+                        onRelatedMediaClick = related.onMediaClick,
+                        onRelatedMediaLongClick = related.onMediaLongClick,
+                    )
+                }
 
                 false -> AnimeDetailContent(
                     context = context,
@@ -217,8 +222,9 @@ private fun AnimeDetailContent(
     val cast = rememberAnimeCastController()
     HideCastBubble()
     AnimeCastDialogs(cast)
+    val related = relatedActions(viewModel, navigator, scope, successState)
+    val showRecommendations by context.appGraph.sourcePreferences.sourceRecommendations.collectAsState()
     AnimeScreen(
-
         state = successState,
         snackbarHostState = viewModel.snackbarHostState,
         nextUpdate = successState.anime.expectedNextUpdate,
@@ -361,41 +367,12 @@ private fun AnimeDetailContent(
                 }
             }
         },
-        onRelatedAnimeClicked = { relatedAnime ->
-            scope.launchIO {
-                // Entries from the source website or the keyword search are not in the database yet.
-                val local = relatedAnime.takeIf { it.id > 0 } ?: viewModel.networkToLocalAnime.getLocal(relatedAnime)
-                navigator.push(AnimeRoute(local.id, fromSource = !local.favorite))
-            }
-        },
-        onRelatedAnimeLongClicked = { relatedAnime ->
-            navigator.push(GlobalAnimeSearchRoute(relatedAnime.title))
-        },
-        onRelatedMediaClick = { media ->
-            // A provider's title has no entry yet: it is looked up in this entry's source, and the user picks
-            // another source only when that finds nothing. A source (manga, novel) behind the anime is looked up
-            // in the manga sources.
-            val anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime)
-            navigator.push(
-                recommendationTapRoute(
-                    media.title,
-                    anime,
-                    entryAnime = true,
-                    entrySourceId = successState.anime.source,
-                ),
-            )
-        },
-        onRelatedMediaLongClick = { media ->
-            // Long press: choose the source yourself.
-            navigator.push(
-                recommendationLongPressRoute(
-                    media.title,
-                    anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime),
-                ),
-            )
-        },
         // KMK -->
-        onRelatedAnimesScreenClick = showRelatedMangasScreen,
+        onRelatedAnimeClicked = related.onClick,
+        onRelatedAnimeLongClicked = related.onLongClick,
+        onRelatedMediaClick = related.onMediaClick,
+        onRelatedMediaLongClick = related.onMediaLongClick,
+        onRelatedAnimesScreenClick = showRelatedMangasScreen.takeIf { showRecommendations },
         onRefreshRelatedClick = { viewModel.loadRelatedTitles(forceRefresh = true) },
         // KMK <--
     )
@@ -792,3 +769,52 @@ private fun copyAnimeUrl(context: Context, anime_: Anime?, source_: AnimeSource?
     val url = source.getAnimeUrl(anime.toSAnime())
     context.copyToClipboard(url, url)
 }
+
+/** What a tap and a long press do on a related title or a recommendation. */
+private class RelatedActions(
+    val onClick: (Anime) -> Unit,
+    val onLongClick: (Anime) -> Unit,
+    val onMediaClick: (RelatedMedia) -> Unit,
+    val onMediaLongClick: (RelatedMedia) -> Unit,
+)
+
+private fun relatedActions(
+    viewModel: AnimeViewModel,
+    navigator: Navigator,
+    scope: CoroutineScope,
+    successState: AnimeViewModel.State.Success,
+) = RelatedActions(
+    onClick = { relatedAnime ->
+        scope.launchIO {
+            // Entries from the source website or the keyword search are not in the database yet.
+            val local = relatedAnime.takeIf { it.id > 0 } ?: viewModel.networkToLocalAnime.getLocal(relatedAnime)
+            navigator.push(AnimeRoute(local.id, fromSource = !local.favorite))
+        }
+    },
+    onLongClick = { relatedAnime ->
+        navigator.push(GlobalAnimeSearchRoute(relatedAnime.title))
+    },
+    onMediaClick = { media ->
+        // A provider's title has no entry yet: it is looked up in this entry's source, and the user picks
+        // another source only when that finds nothing. A source (manga, novel) behind the anime is looked up
+        // in the manga sources.
+        val anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime)
+        navigator.push(
+            recommendationTapRoute(
+                media.title,
+                anime,
+                entryAnime = true,
+                entrySourceId = successState.anime.source,
+            ),
+        )
+    },
+    onMediaLongClick = { media ->
+        // Long press: choose the source yourself.
+        navigator.push(
+            recommendationLongPressRoute(
+                media.title,
+                anime = !(media.kind == RelatedKind.SOURCE && !media.isAnime),
+            ),
+        )
+    },
+)

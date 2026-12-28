@@ -6,25 +6,19 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -40,187 +34,140 @@ import tachiyomi.domain.related.model.RelatedMedia
 import tachiyomi.domain.related.model.RelatedTitles
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 
 private val CARD_WIDTH = 96.dp
 
 /**
- * The related titles of an entry in one place, between the description and the item list: the order ("Watch
- * order" for anime, "Reading order" for manga and novels: prequels, sequels, "you are here"), a chip that always
- * says how many side stories and spin-offs exist, and one row of recommendations. Each section is hidden when it
- * has nothing, so a standalone title shows no order.
+ * Everything of the same series as an entry, in one row between the description and the item list: the order
+ * (prequels, "you are here", sequels), then what it is based on or was adapted to, then side stories and spin-offs.
+ * The caption of a cover says why it is there. Hidden when nothing is related. Recommendations have their own page,
+ * see [RecommendationsGrid].
  *
- * Entries the source relates come first and open in the source. What a provider (AniList) adds is looked up in the source of the open entry and opens the entry; a long press
- * lets the user pick the source.
+ * Entries the source relates open in the source. What a provider (AniList) adds is looked up in the source of the
+ * open entry and opens the entry; a long press lets the user pick the source.
  *
  * @param L the app's entry model (anime or manga).
  * @param local the source's own relations as (entry, group label) pairs.
- * @param localRecommendations entries the source relates as recommendations, the source website's suggestions
- * and the last-resort keyword search results.
- * @param orderTitle the title of the order section.
- * @param onSeeAll Opens the full "More like these" page. `null` unless the keyword search produced the row.
+ * @param orderTitle the heading when there is an order, "Related" otherwise.
+ * @param keyOf what makes two source entries the same one.
  */
 @Composable
 fun <L> RelatedTitlesSectionContent(
     orderTitle: String,
     local: List<Pair<L, String?>>,
-    localRecommendations: List<L>,
     titles: RelatedTitles,
     titleOf: (L) -> String,
+    keyOf: (L) -> Any?,
     coverOf: (L) -> Any?,
     onRelatedClick: (L) -> Unit,
     onRelatedLongClick: (L) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
-    onSeeAll: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val merged = remember(local, titles) { WatchOrder.merge(local, titles, titleOf) }
-    val recommendations = remember(localRecommendations, titles) {
-        WatchOrder.recommendations(localRecommendations, titles, titleOf = titleOf)
-    }
+    val row = remember(local, titles) { WatchOrder.row(WatchOrder.merge(local, titles, titleOf), keyOf) }
 
-    if (!merged.hasOrder && recommendations.isEmpty()) return
+    if (row.items.isEmpty()) return
 
     Column(modifier = modifier.padding(bottom = MaterialTheme.padding.medium)) {
-        if (merged.hasOrder) {
-            // A chain of only "you are here" is not shown: a work with only adaptations has no chain, and no
-            // order heading either, since "Based on" brings its own.
-            val showChain = merged.chain.any { it !is WatchOrder.Item.External || it.media.kind != RelatedKind.CURRENT }
-            if (showChain || merged.adaptations.isEmpty()) SectionTitle(orderTitle)
-            if (showChain) {
-                ItemsRow(merged.chain, titleOf, coverOf, onRelatedClick, onRelatedLongClick, onRelatedMediaClick, onRelatedMediaLongClick)
-            }
-            if (merged.adaptations.isNotEmpty()) {
-                // Always visible, never folded into the side stories chip.
-                val onlySources = merged.adaptations.all { it.media.kind == RelatedKind.SOURCE }
-                Text(
-                    text = stringResource(
-                        if (onlySources) TLMR.strings.related_based_on else TLMR.strings.related_adaptations,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(
-                        start = MaterialTheme.padding.small,
-                        top = MaterialTheme.padding.small,
-                    ),
-                )
-                ItemsRow(
-                    merged.adaptations,
+        Text(
+            text = if (row.hasChain) orderTitle else stringResource(TLMR.strings.related_kind_other),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(
+                start = MaterialTheme.padding.small,
+                end = MaterialTheme.padding.small,
+                top = MaterialTheme.padding.small,
+            ),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(MaterialTheme.padding.small),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        ) {
+            items(row.items) { item ->
+                RelatedItem(
+                    item,
                     titleOf,
                     coverOf,
                     onRelatedClick,
                     onRelatedLongClick,
                     onRelatedMediaClick,
                     onRelatedMediaLongClick,
-                    // The "Based on" heading already says it
-                    showCaptions = !onlySources,
                 )
-            }
-            if (merged.sideStories.isNotEmpty()) {
-                var expanded by rememberSaveable { mutableStateOf(false) }
-                // Collapsed, but never hidden: the chip is always there with the count.
-                AssistChip(
-                    onClick = { expanded = !expanded },
-                    label = {
-                        Text(
-                            if (expanded) {
-                                stringResource(TLMR.strings.related_side_stories_hide)
-                            } else {
-                                pluralStringResource(
-                                    TLMR.plurals.related_side_stories_chip,
-                                    merged.sideStories.size,
-                                    merged.sideStories.size,
-                                )
-                            },
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
-                )
-                if (expanded) {
-                    ItemsRow(
-                        merged.sideStories,
-                        titleOf,
-                        coverOf,
-                        onRelatedClick,
-                        onRelatedLongClick,
-                        onRelatedMediaClick,
-                        onRelatedMediaLongClick,
-                    )
-                }
-            }
-        }
-
-        if (recommendations.isNotEmpty()) {
-            SectionTitle(stringResource(TLMR.strings.label_recommendations), onSeeAll)
-            ItemsRow(recommendations, titleOf, coverOf, onRelatedClick, onRelatedLongClick, onRelatedMediaClick, onRelatedMediaLongClick)
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String, onSeeAll: (() -> Unit)? = null) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = MaterialTheme.padding.small,
-                end = MaterialTheme.padding.small,
-                top = MaterialTheme.padding.small,
-            ),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.weight(1f),
-        )
-        if (onSeeAll != null) {
-            TextButton(onClick = onSeeAll) {
-                Text(stringResource(TLMR.strings.related_mangas_more))
             }
         }
     }
 }
 
+/** The recommendations of an entry as one cover grid; a tap and a long press do what they do in the related row. */
 @Composable
-private fun <L> ItemsRow(
+fun <L> RecommendationsGrid(
     items: List<WatchOrder.Item<L>>,
+    columns: GridCells,
+    contentPadding: PaddingValues,
     titleOf: (L) -> String,
     coverOf: (L) -> Any?,
     onRelatedClick: (L) -> Unit,
     onRelatedLongClick: (L) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
-    showCaptions: Boolean = true,
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+    LazyVerticalGrid(
+        columns = columns,
+        contentPadding = contentPadding + PaddingValues(MaterialTheme.padding.small),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
-        items(items) { item ->
-            when (item) {
-                is WatchOrder.Item.Local -> RelatedCard(
-                    cover = coverOf(item.entry),
-                    title = titleOf(item.entry),
-                    caption = item.label.takeIf { showCaptions },
-                    highlighted = false,
-                    onClick = { onRelatedClick(item.entry) },
-                    onLongClick = { onRelatedLongClick(item.entry) },
-                )
-                is WatchOrder.Item.External -> {
-                    val isCurrent = item.media.kind == RelatedKind.CURRENT
-                    RelatedCard(
-                        cover = item.media.coverUrl,
-                        title = item.media.title,
-                        caption = if (showCaptions) item.caption() else null,
-                        highlighted = isCurrent,
-                        // The open entry is the one thing in the list there is nothing to open for.
-                        onClick = if (isCurrent) null else ({ onRelatedMediaClick(item.media) }),
-                        onLongClick = if (isCurrent) null else ({ onRelatedMediaLongClick(item.media) }),
-                    )
-                }
-            }
+        items(items.size) { index ->
+            RelatedItem(
+                items[index],
+                titleOf,
+                coverOf,
+                onRelatedClick,
+                onRelatedLongClick,
+                onRelatedMediaClick,
+                onRelatedMediaLongClick,
+                fillWidth = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun <L> RelatedItem(
+    item: WatchOrder.Item<L>,
+    titleOf: (L) -> String,
+    coverOf: (L) -> Any?,
+    onRelatedClick: (L) -> Unit,
+    onRelatedLongClick: (L) -> Unit,
+    onRelatedMediaClick: (RelatedMedia) -> Unit,
+    onRelatedMediaLongClick: (RelatedMedia) -> Unit,
+    fillWidth: Boolean = false,
+) {
+    when (item) {
+        is WatchOrder.Item.Local -> RelatedCard(
+            cover = coverOf(item.entry),
+            title = titleOf(item.entry),
+            caption = item.label,
+            highlighted = false,
+            onClick = { onRelatedClick(item.entry) },
+            onLongClick = { onRelatedLongClick(item.entry) },
+            fillWidth = fillWidth,
+        )
+        is WatchOrder.Item.External -> {
+            val isCurrent = item.media.kind == RelatedKind.CURRENT
+            RelatedCard(
+                cover = item.media.coverUrl,
+                title = item.media.title,
+                // In the grid everything is a recommendation, so there is no reason to say
+                caption = if (item.media.kind == RelatedKind.RECOMMENDATION) null else item.caption(),
+                highlighted = isCurrent,
+                // The open entry is the one thing in the list there is nothing to open for.
+                onClick = if (isCurrent) null else ({ onRelatedMediaClick(item.media) }),
+                onLongClick = if (isCurrent) null else ({ onRelatedMediaLongClick(item.media) }),
+                fillWidth = fillWidth,
+            )
         }
     }
 }
@@ -257,13 +204,14 @@ private fun RelatedCard(
     highlighted: Boolean,
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)? = null,
+    fillWidth: Boolean = false,
 ) {
     // KMK -->
     val panoramaFlow = rememberPanoramaCoverFlow(cover)
     // KMK <--
     Column(
         modifier = Modifier
-            .width(panoramaFlow.cardWidth(CARD_WIDTH))
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(panoramaFlow.cardWidth(CARD_WIDTH)))
             .then(
                 if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick) else Modifier,
             ),

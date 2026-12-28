@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Ungültiger Kategoriename</string>
   <string name="pref_source_related_mangas">Vorschläge</string>
   <string name="pref_source_related_mangas_summary">Vorschläge der Quell-Website während des Eintrags anzeigen</string>
-  <string name="related_mangas_website_suggestions">Website-Vorschläge</string>
-  <string name="related_mangas_more">Mehr davon...</string>
   <string name="saved_searches_delete">Gespeicherte Suchanfragen (zum Löschen warten)</string>
   <string name="pref_expand_related_animes">Vorschläge erweitern</string>
   <string name="pref_expand_related_animes_summary">Wenn ausgeschaltet, werden Vorschläge nicht automatisch &amp; Show Expansion laden</string>

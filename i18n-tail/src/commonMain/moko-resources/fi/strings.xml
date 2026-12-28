@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Kategorian nimi ei kelpaa</string>
   <string name="pref_source_related_mangas">Ehdotukset</string>
   <string name="pref_source_related_mangas_summary">Näytä lähdesivuston ehdotukset katseltaessa merkintää</string>
-  <string name="related_mangas_website_suggestions">Verkkosivujen Ehdotukset</string>
-  <string name="related_mangas_more">Enemmän näiden...</string>
   <string name="saved_searches_delete">Tallennetut haut (poistettavaksi)</string>
   <string name="pref_expand_related_animes">Laajenna Ehdotukset</string>
   <string name="pref_expand_related_animes_summary">Jos pois päältä, Ehdotukset eivät lataa automaattisesti &amp; näytä laajennettu</string>

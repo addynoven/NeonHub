@@ -34,6 +34,44 @@ object WatchOrder {
                 chain.any { it !is Item.External || it.media.kind != RelatedKind.CURRENT }
     }
 
+    /** Everything of the same series in one list: see [row]. */
+    data class Row<L>(
+        val items: List<Item<L>>,
+        /** Whether there is an order to name: something besides "you are here" is in the chain. */
+        val hasChain: Boolean,
+    )
+
+    /**
+     * The order chain, then the adaptations and sources, then the side stories, no entry twice. A chain of only
+     * "you are here" is left out.
+     *
+     * @param keyOf what makes two source entries the same one.
+     */
+    fun <L> row(merged: Merged<L>, keyOf: (L) -> Any?): Row<L> {
+        val hasChain = merged.chain.any { it !is Item.External || it.media.kind != RelatedKind.CURRENT }
+        val all = merged.chain.takeIf { hasChain }.orEmpty() + merged.adaptations + merged.sideStories
+        val locals = mutableSetOf<Any?>()
+        val externals = mutableListOf<RelatedMedia>()
+        val items = all.filter { item ->
+            when (item) {
+                is Item.Local -> locals.add(keyOf(item.entry))
+                is Item.External -> externals.none { isSameMedia(it, item.media) }.also { externals += item.media }
+            }
+        }
+        return Row(items, hasChain)
+    }
+
+    /**
+     * One provider's id is one title. Another provider's counts as the same only with the same name, format and
+     * year, so an anime and the manga of the same name both stay.
+     */
+    private fun isSameMedia(a: RelatedMedia, b: RelatedMedia): Boolean =
+        if (a.providerId == b.providerId) {
+            a.externalId == b.externalId
+        } else {
+            a.format != null && a.format == b.format && a.year == b.year && a.title.equals(b.title, ignoreCase = true)
+        }
+
     /**
      * @param local the source's relations as (entry, group label like "Sequel") pairs, titles from [titleOf].
      * The ones the provider does not know come first, the others replace the provider's item so a tap opens

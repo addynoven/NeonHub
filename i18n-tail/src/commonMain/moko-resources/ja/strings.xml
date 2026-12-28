@@ -283,8 +283,6 @@
   <string name="invalid_category_name">不正なカテゴリ名</string>
   <string name="pref_source_related_mangas">候補</string>
   <string name="pref_source_related_mangas_summary">エントリを表示中にソースウェブサイトの提案を表示する</string>
-  <string name="related_mangas_website_suggestions">ウェブサイトの提案</string>
-  <string name="related_mangas_more">これらのような...</string>
   <string name="saved_searches_delete">保存された検索（削除する場合は長押し）</string>
   <string name="pref_expand_related_animes">提案を展開</string>
   <string name="pref_expand_related_animes_summary">If turned off, Suggestions won\'t automatically load &amp; show expanded</string>

@@ -123,6 +123,7 @@ import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.chapter.service.calculateChapterGap
 import tachiyomi.domain.items.chapter.service.getChapterSort
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.related.WatchOrder
 import tachiyomi.domain.related.model.RelatedTitles
 import tachiyomi.domain.related.repository.MangaRelatedTitlesRepository
 import tachiyomi.domain.source.manga.model.StubMangaSource
@@ -1606,9 +1607,17 @@ class MangaViewModel(
                 .filterIsInstance<RelatedManga.Success>()
                 .flatMap { it.mangaList }
 
-            /** The keyword search produced the Recommendations: "More like these..." has its sections to show. */
-            val hasKeywordRecommendations: Boolean = relatedMangaCollection.orEmpty()
-                .any { it is RelatedManga.Success && (it.keyword.isNotEmpty() || it.isGenre) && !it.isEmpty }
+            /** The Recommendations page: the extension, keyword and genre searches and the providers, in that order. */
+            val recommendations: List<WatchOrder.Item<Manga>> by lazy {
+                WatchOrder.recommendations(
+                    relatedSourceRecommendations.distinctBy { it.url },
+                    relatedTitles,
+                    titleOf = { it.title },
+                )
+            }
+
+            val isLoadingRecommendations: Boolean
+                get() = isRelatedMangasFetched != true
             // KMK <--
 
             val isAnySelected by lazy {
