@@ -18,8 +18,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.domain.ui.model.WatchSubTab
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.SwipeableSnackbar
@@ -49,6 +50,7 @@ import eu.kanade.presentation.entries.anime.components.cast.CastEpisode
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.DeleteRemovedDownloadsDialog
+import eu.kanade.presentation.library.LibraryMergeDialog
 import eu.kanade.presentation.library.anime.AnimeLibraryContent
 import eu.kanade.presentation.library.anime.AnimeLibrarySettingsDialog
 import eu.kanade.presentation.library.components.LibraryToolbar
@@ -64,7 +66,6 @@ import eu.kanade.tachiyomi.ui.entries.anime.cast.rememberAnimeCastController
 import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.library.requestSecretCategoryUnlock
-import eu.kanade.domain.ui.model.WatchSubTab
 import eu.kanade.tachiyomi.ui.live.LiveTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.toast
@@ -216,7 +217,7 @@ fun AnimeLibraryTab() {
                     ?.visualName,
                 onClickRefresh = {
                     onClickRefresh(
-                        state.categories[viewModel.activeCategoryIndex],
+                        state.categories.getOrNull(viewModel.activeCategoryIndex),
                     )
                 },
                 onClickGlobalUpdate = { onClickRefresh(null) },
@@ -288,6 +289,18 @@ fun AnimeLibraryTab() {
                 }.takeIf { showBatchRecommendations },
                 onClickResetInfo = viewModel::resetInfo.takeIf { state.showResetInfo },
                 isManga = false,
+                // KMK -->
+                onMergeClicked = viewModel::openMergeDialog,
+                onUpdateClicked = {
+                    val started = viewModel.updateSelection()
+                    if (started) viewModel.clearSelection()
+                    scope.launch {
+                        val msgRes = if (started) MR.strings.updating_library else MR.strings.update_already_running
+                        snackbarHostState.showSnackbar(context.stringResource(msgRes))
+                    }
+                },
+                onCleanTitlesClicked = viewModel::cleanTitles.takeIf { state.showCleanTitles },
+                // KMK <--
                 onCastClicked = ::castSelection.takeIf { cast.canSendEpisodes },
             )
         },
@@ -463,6 +476,18 @@ fun AnimeLibraryTab() {
                 isManga = false,
             )
         }
+
+        // KMK -->
+        is AnimeLibraryViewModel.Dialog.Merge -> {
+            LibraryMergeDialog(
+                entryIds = dialog.entries.map { it.id },
+                primaryTitle = dialog.entries.first().title,
+                isManga = false,
+                onDismissRequest = onDismissRequest,
+                onConfirm = { viewModel.mergeEntries(dialog.entries, it) },
+            )
+        }
+        // KMK <--
 
         null -> {}
     }

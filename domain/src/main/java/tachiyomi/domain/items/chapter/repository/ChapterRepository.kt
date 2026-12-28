@@ -16,6 +16,11 @@ interface ChapterRepository {
 
     suspend fun updateAllChapters(chapterUpdates: List<ChapterUpdate>)
 
+    // KMK -->
+    suspend fun removeChaptersWithIds(chapterIds: List<Long>)
+
+    // KMK <--
+
     suspend fun updateFromRemote(
         removedIds: List<Long>,
         added: List<Chapter>,

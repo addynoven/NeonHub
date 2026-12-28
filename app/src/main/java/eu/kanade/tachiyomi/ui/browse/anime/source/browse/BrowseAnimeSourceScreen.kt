@@ -394,6 +394,10 @@ fun BrowseAnimeSourceScreen(
 
         is BrowseAnimeSourceViewModel.Dialog.AddDuplicateAnime -> {
             DuplicateAnimeDialog(
+                // KMK -->
+                anime = dialog.anime,
+                onOpenDuplicate = { navigator.push(AnimeRoute(it)) },
+                // KMK <--
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.changeAnimeFavorite(dialog.anime) },
                 onOpenAnime = { navigator.push(AnimeRoute(dialog.duplicate.id)) },

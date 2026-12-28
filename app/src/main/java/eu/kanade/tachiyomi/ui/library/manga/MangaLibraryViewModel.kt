@@ -30,10 +30,14 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
+import eu.kanade.tachiyomi.data.library.LibrarySelectionLogic
+import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.entries.manga.cleanEntryTitle
 import eu.kanade.tachiyomi.ui.library.LibraryCustomOrderStore
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
@@ -76,6 +80,8 @@ import tachiyomi.domain.category.manga.interactor.SetMangaCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.applyFilter
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
+import tachiyomi.domain.entries.manga.interactor.SetCustomMangaInfo
+import tachiyomi.domain.entries.manga.model.CustomMangaInfo
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.MangaRemoteUpdate
 import tachiyomi.domain.entries.manga.model.MangaUpdate
@@ -130,6 +136,7 @@ class MangaLibraryViewModel(
     private val trackerManager: TrackerManager,
     // SY -->
     private val getTracks: GetMangaTracks,
+    private val setCustomMangaInfo: SetCustomMangaInfo,
     // SY <--
 ) : ViewModel() {
 
@@ -166,6 +173,9 @@ class MangaLibraryViewModel(
                     merge(
                         downloadCache.changes,
                         LibraryCustomOrderStore.ordersFlow(context).map {},
+                        // KMK -->
+                        libraryPreferences.showEmptyCategoriesSearch.changes().map {},
+                        // KMK <--
                     ),
                     ::Pair,
                 ),
@@ -197,6 +207,15 @@ class MangaLibraryViewModel(
                             value.filter { queryNode.matches(it) }
                         }
                     }
+                    // KMK -->
+                    .let {
+                        LibrarySelectionLogic.visibleCategories(
+                            library = it,
+                            showEmpty = libraryPreferences.showEmptyCategoriesSearch.get(),
+                            narrowed = !searchQuery.isNullOrEmpty() || isFiltering(trackingFilter),
+                        )
+                    }
+                    // KMK <--
             }
                 .collectLatest {
                     state.update { state ->
@@ -268,6 +287,24 @@ class MangaLibraryViewModel(
             .launchIn(viewModelScope)
         // SY <--
     }
+
+    // KMK -->
+    private suspend fun isFiltering(trackingFilter: Map<Long, TriState>): Boolean {
+        val prefs = getLibraryItemPreferencesFlow().first()
+        return (
+            listOf(
+                prefs.filterDownloaded,
+                prefs.filterUnread,
+                prefs.filterStarted,
+                prefs.filterBookmarked,
+                prefs.filterCompleted,
+                prefs.filterIntervalCustom,
+                prefs.filterLewd,
+            ) + trackingFilter.values
+            ).any { it != TriState.DISABLED } ||
+            prefs.globalFilterDownloaded
+    }
+    // KMK <--
 
     private suspend fun MangaLibraryMap.applyFilters(
         trackMap: Map<Long, List<MangaTrack>>,
@@ -484,6 +521,9 @@ class MangaLibraryViewModel(
             libraryPreferences.showLewdFilter.changes(),
             libraryPreferences.filterLewdManga.changes(),
             libraryPreferences.sourceBadge.changes(),
+            // KMK -->
+            libraryPreferences.useLangIcon.changes(),
+            // KMK <--
         ) {
             ItemPreferences(
                 downloadBadge = it[0] as Boolean,
@@ -500,6 +540,7 @@ class MangaLibraryViewModel(
                 filterIntervalCustom = it[11] as TriState,
                 filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
                 sourceBadge = it[14] as Boolean,
+                useLangIcon = it[15] as Boolean,
             )
         }
     }
@@ -540,7 +581,10 @@ class MangaLibraryViewModel(
                                 false
                             },
                             sourceLanguage = if (prefs.languageBadge) {
-                                sourceManager.getOrStub(libraryManga.manga.source).lang
+                                LibrarySelectionLogic.languageBadge(
+                                    sourceManager.getOrStub(libraryManga.manga.source).lang,
+                                    prefs.useLangIcon,
+                                )
                             } else {
                                 ""
                             },
@@ -979,12 +1023,67 @@ class MangaLibraryViewModel(
         }
     }
 
+    // KMK -->
+    /** Updates only the selected entries. False when an update is already running. */
+    fun updateSelection(): Boolean = MangaLibraryUpdateJob.startNow(
+        context = context,
+        selectedIds = state.value.selection.map { it.manga.id }.distinct(),
+        checkEveryEntry = true,
+    )
+
+    fun openMergeDialog() {
+        val entries = state.value.selection.map { it.manga }.distinctBy { it.id }
+        if (entries.isEmpty()) return
+        state.update { it.copy(dialog = Dialog.Merge(entries)) }
+    }
+
+    /** Merges the entries into the first one. */
+    fun mergeEntries(entries: List<Manga>, removeFromLibrary: Boolean) {
+        val plan = LibrarySelectionLogic.planMerge(entries.map { it.id }) {
+            MergedEntryStore.getMergedIds(context, isManga = true, primaryId = it)
+        } ?: return
+        plan.absorbed.forEach { (primary, secondary) ->
+            MergedEntryStore.removeMerge(context, isManga = true, primary, secondary)
+        }
+        plan.additions.forEach { MergedEntryStore.addMerge(context, isManga = true, plan.primaryId, it) }
+        if (removeFromLibrary) {
+            removeMangas(entries.filter { it.id != plan.primaryId }, deleteFromLibrary = true, deleteChapters = false)
+        }
+        clearSelection()
+    }
+
+    /** Komikku's "Clean titles": drops the bracketed tags, kept as edited info so it can be reset. */
+    fun cleanTitles() {
+        state.value.selection.map { it.manga }.distinctBy { it.id }.forEach { manga ->
+            if (manga.isLocal()) return@forEach
+            val cleaned = cleanEntryTitle(manga.title)
+            if (cleaned.isBlank() || cleaned == manga.title) return@forEach
+            setCustomMangaInfo.set(
+                CustomMangaInfo(
+                    manga.id,
+                    cleaned,
+                    manga.author.takeUnless { it == manga.ogAuthor },
+                    manga.artist.takeUnless { it == manga.ogArtist },
+                    manga.description.takeUnless { it == manga.ogDescription },
+                    manga.genre.takeUnless { it == manga.ogGenre },
+                    manga.status.takeUnless { it == manga.ogStatus },
+                ),
+            )
+        }
+        clearSelection()
+    }
+    // KMK <--
+
     fun closeDialog() {
         state.update { it.copy(dialog = null) }
     }
 
     sealed interface Dialog {
         data object SettingsSheet : Dialog
+
+        // KMK -->
+        data class Merge(val entries: List<Manga>) : Dialog
+        // KMK <--
         data class ChangeCategory(
             val manga: List<Manga>,
             val initialSelection: ImmutableList<CheckboxState<Category>>,
@@ -1130,6 +1229,7 @@ class MangaLibraryViewModel(
         val localBadge: Boolean,
         val languageBadge: Boolean,
         val sourceBadge: Boolean,
+        val useLangIcon: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,
@@ -1182,6 +1282,14 @@ class MangaLibraryViewModel(
         val categories = library.keys.toList()
 
         // SY -->
+        // KMK -->
+        val showCleanTitles: Boolean by lazy {
+            selection.fastAny { (manga) ->
+                !manga.isLocal() && cleanEntryTitle(manga.title).let { it.isNotBlank() && it != manga.title }
+            }
+        }
+        // KMK <--
+
         val showResetInfo: Boolean by lazy {
             selection.fastAny { (manga) ->
                 manga.title != manga.ogTitle ||

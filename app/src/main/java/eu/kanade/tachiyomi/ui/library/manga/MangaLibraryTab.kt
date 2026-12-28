@@ -14,8 +14,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,6 +38,7 @@ import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.model.NavStyle
+import eu.kanade.domain.ui.model.ReadSubTab
 import eu.kanade.domain.ui.model.currentNavigationStyle
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.category.visualName
@@ -45,6 +46,7 @@ import eu.kanade.presentation.components.SwipeableSnackbar
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
 import eu.kanade.presentation.library.DeleteRemovedDownloadsDialog
+import eu.kanade.presentation.library.LibraryMergeDialog
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.library.components.NothingDueSnackbarEffect
 import eu.kanade.presentation.library.manga.MangaLibraryContent
@@ -55,9 +57,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
-import eu.kanade.domain.ui.model.ReadSubTab
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
-import mihon.app.di.appGraph
 import eu.kanade.tachiyomi.ui.category.CategoriesShowMangaEvent
 import eu.kanade.tachiyomi.ui.home.ShowBottomNavEvent
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.app.di.appGraph
 import mihon.core.navigation.BatchRecommendationsRoute
 import mihon.core.navigation.CategoryRoute
@@ -192,7 +193,7 @@ fun MangaLibraryTab() {
                     ?.visualName,
                 onClickRefresh = {
                     onClickRefresh(
-                        state.categories[viewModel.activeCategoryIndex],
+                        state.categories.getOrNull(viewModel.activeCategoryIndex),
                     )
                 },
                 onClickGlobalUpdate = { onClickRefresh(null) },
@@ -267,6 +268,18 @@ fun MangaLibraryTab() {
                 onClickResetInfo = viewModel::resetInfo.takeIf { state.showResetInfo },
                 // SY <--
                 isManga = true,
+                // KMK -->
+                onMergeClicked = viewModel::openMergeDialog,
+                onUpdateClicked = {
+                    val started = viewModel.updateSelection()
+                    if (started) viewModel.clearSelection()
+                    scope.launch {
+                        val msgRes = if (started) MR.strings.updating_library else MR.strings.update_already_running
+                        snackbarHostState.showSnackbar(context.stringResource(msgRes))
+                    }
+                },
+                onCleanTitlesClicked = viewModel::cleanTitles.takeIf { state.showCleanTitles },
+                // KMK <--
             )
         },
         snackbarHost = {
@@ -453,6 +466,18 @@ fun MangaLibraryTab() {
                 isManga = true,
             )
         }
+
+        // KMK -->
+        is MangaLibraryViewModel.Dialog.Merge -> {
+            LibraryMergeDialog(
+                entryIds = dialog.entries.map { it.id },
+                primaryTitle = dialog.entries.first().title,
+                isManga = true,
+                onDismissRequest = onDismissRequest,
+                onConfirm = { viewModel.mergeEntries(dialog.entries, it) },
+            )
+        }
+        // KMK <--
 
         null -> {}
     }

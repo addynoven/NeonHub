@@ -334,6 +334,10 @@ fun BrowseMangaSourceScreen(
 
         is BrowseMangaSourceViewModel.Dialog.AddDuplicateManga -> {
             DuplicateMangaDialog(
+                // KMK -->
+                manga = dialog.manga,
+                onOpenDuplicate = { navigator.push(MangaRoute(it)) },
+                // KMK <--
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.addFavorite(dialog.manga) },
                 onOpenManga = { navigator.push(MangaRoute(dialog.duplicate.id)) },
