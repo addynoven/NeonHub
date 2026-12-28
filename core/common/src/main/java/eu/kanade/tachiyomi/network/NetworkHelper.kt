@@ -62,6 +62,9 @@ class NetworkHelper(
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                // Cookies are logins (E-Hentai among them), so they never reach a log
+                redactHeader("Cookie")
+                redactHeader("Set-Cookie")
                 if (preferences.redactSensitiveHeaders.get()) {
                     redactHeader("Authorization")
                     redactHeader("Auth")
