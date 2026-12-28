@@ -9,8 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.cast.MediaMetadata
-import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
+import eu.kanade.tachiyomi.ui.player.cast.sharedCastContext
 
 /** What the connected Google Cast device is playing, as the sheet shows it. */
 internal data class GoogleCastNowPlaying(
@@ -52,7 +52,7 @@ internal fun rememberGoogleCastNowPlaying(connected: Boolean): Pair<GoogleCastNo
 }
 
 private fun remoteMediaClient(context: Context): RemoteMediaClient? =
-    runCatching { CastContext.getSharedInstance(context).sessionManager.currentCastSession?.remoteMediaClient }
+    runCatching { sharedCastContext(context).sessionManager.currentCastSession?.remoteMediaClient }
         .getOrNull()
 
 private fun nowPlayingOf(client: RemoteMediaClient): GoogleCastNowPlaying? {

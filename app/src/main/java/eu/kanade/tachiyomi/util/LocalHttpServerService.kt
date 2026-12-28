@@ -14,8 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.google.android.gms.cast.framework.CastContext
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.player.cast.sharedCastContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,7 +96,7 @@ class LocalHttpServerService : Service() {
     private fun castDeviceConnected(): Boolean {
         val direct = applicationContext.appGraph.directCastController.session.value != null
         val google = runCatching {
-            CastContext.getSharedInstance(applicationContext).sessionManager.currentCastSession?.let {
+            sharedCastContext(applicationContext).sessionManager.currentCastSession?.let {
                 it.isConnected || it.isConnecting
             } == true
         }.getOrDefault(false)

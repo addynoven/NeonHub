@@ -7,7 +7,6 @@ import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaQueueData
 import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaStatus
-import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import eu.kanade.tachiyomi.animesource.AnimeSource
@@ -329,7 +328,7 @@ class EpisodeCastSender(private val context: Context) {
         // A suspended session reconnecting (Wi-Fi blip, microG) hasn't disconnected yet.
         else -> withUIContext {
             runCatching {
-                CastContext.getSharedInstance(context).sessionManager.currentCastSession
+                sharedCastContext(context).sessionManager.currentCastSession
                     ?.let { it.isConnected || it.isConnecting }
             }.getOrNull() == true
         }
@@ -523,7 +522,7 @@ class EpisodeCastSender(private val context: Context) {
         fun isConnected(context: Context): Boolean {
             if (context.appGraph.directCastController.session.value != null) return true
             if (context.appGraph.dlnaPlayback.state.value.renderer != null) return true
-            val castContext = runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return false
+            val castContext = runCatching { sharedCastContext(context) }.getOrNull() ?: return false
             return castContext.sessionManager.currentCastSession?.isConnected == true
         }
 

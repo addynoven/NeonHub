@@ -34,6 +34,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,6 +80,7 @@ import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastMiniController
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.ConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.components.rememberConnectedCast
 import eu.kanade.tachiyomi.ui.player.cast.dlna.DlnaMiniController
@@ -266,12 +268,17 @@ fun HomeScreen() {
 
     val activity = context as? ComponentActivity
     val preferences = appGraph.preferenceStore
-    val castManager = remember { CastManager(activity!!, preferences) }
+    val castEnabled by appGraph.playerPreferences.enableCast().collectAsState()
+    val castManager = remember(castEnabled) { CastManager(activity!!, preferences) }
 
-    LaunchedEffect(Unit) {
-        // The direct backend only scans while the cast sheet is open.
-        if (castManager.backend == CastBackend.GOOGLE_CAST) castManager.startDeviceDiscovery()
+    DisposableEffect(castManager) {
+        if (castEnabled) {
+            CastProgressSync.start(activity!!)
+            // The direct backend only scans while the cast sheet is open.
+            if (castManager.backend == CastBackend.GOOGLE_CAST) castManager.startDeviceDiscovery()
+        }
         castManager.reconnect()
+        onDispose { castManager.stopDeviceDiscovery() }
     }
 
     val combinedRecents by uiPreferences.combinedRecentsTab.collectAsState()

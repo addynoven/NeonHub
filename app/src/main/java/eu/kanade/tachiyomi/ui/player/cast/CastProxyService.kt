@@ -14,7 +14,6 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.google.android.gms.cast.framework.CastContext
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.cast.direct.DirectCastActivity
@@ -76,7 +75,7 @@ class CastProxyService : Service() {
     private fun isCastOrProxyActive(): Boolean {
         val direct = applicationContext.appGraph.directCastController.session.value != null
         val google = runCatching {
-            CastContext.getSharedInstance(applicationContext).sessionManager.currentCastSession?.let {
+            sharedCastContext(applicationContext).sessionManager.currentCastSession?.let {
                 it.isConnected || it.isConnecting
             } == true
         }.getOrDefault(false)
