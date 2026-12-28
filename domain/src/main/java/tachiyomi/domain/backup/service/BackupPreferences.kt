@@ -12,6 +12,11 @@ class BackupPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
+    // KMK -->
+    val showRestoringProgressBanner: Preference<Boolean> =
+        preferenceStore.getBoolean("show_restoring_progress_banner", true)
+    // KMK <--
+
     val backupInterval: Preference<Int> = preferenceStore.getInt("backup_interval", 12)
 
     val lastAutoBackupTimestamp: Preference<Long> = preferenceStore.getLong(

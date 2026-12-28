@@ -40,6 +40,7 @@ import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Check
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
@@ -47,6 +48,16 @@ internal class PermissionStep : OnboardingStep {
 
     private var notificationGranted by mutableStateOf(false)
     private var batteryGranted by mutableStateOf(false)
+
+    // KMK -->
+    private var mediaGranted by mutableStateOf(false)
+
+    private val mediaPermission = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> Manifest.permission.READ_MEDIA_IMAGES
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> Manifest.permission.READ_EXTERNAL_STORAGE
+        else -> Manifest.permission.WRITE_EXTERNAL_STORAGE
+    }
+    // KMK <--
 
     override val isComplete: Boolean = true
 
@@ -69,6 +80,9 @@ internal class PermissionStep : OnboardingStep {
                     }
                     batteryGranted = context.getSystemService<PowerManager>()!!
                         .isIgnoringBatteryOptimizations(context.packageName)
+                    // KMK -->
+                    mediaGranted = context.checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED
+                    // KMK <--
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -114,6 +128,21 @@ internal class PermissionStep : OnboardingStep {
                     context.startActivity(intent)
                 },
             )
+
+            // KMK -->
+            val mediaPermissionRequester = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission(),
+                onResult = {
+                    // no-op. resulting checks is being done on resume
+                },
+            )
+            PermissionItem(
+                title = stringResource(TLMR.strings.onboarding_permission_external_storage),
+                subtitle = stringResource(TLMR.strings.onboarding_permission_external_storage_description),
+                granted = mediaGranted,
+                onButtonClick = { mediaPermissionRequester.launch(mediaPermission) },
+            )
+            // KMK <--
         }
     }
 

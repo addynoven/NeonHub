@@ -169,6 +169,16 @@ data class LibraryJobState(
 ) {
     val backingUp: Boolean get() = runningBackups > 0
 
+    // KMK -->
+
+    /** What the banner shows when the restore or the sync banner is switched off. */
+    fun hiding(restoring: Boolean, syncing: Boolean): LibraryJobState = copy(
+        // A restore made by a sync belongs to the sync banner
+        restore = restore?.takeUnless { if (it.isSync) syncing else restoring },
+        syncing = this.syncing && !syncing,
+    )
+    // KMK <--
+
     val isUpdating: Boolean get() = animeUpdate != null || mangaUpdate != null
 
     /** Whether the banner can stop what runs; backups and restores of a file aren't cancelled from it. */

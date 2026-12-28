@@ -41,6 +41,10 @@ class SyncPreferences(
         "",
     )
 
+    // KMK -->
+    fun showSyncingProgressBanner() = preferenceStore.getBoolean("show_syncing_progress_banner", true)
+    // KMK <--
+
     fun uniqueDeviceID(): String {
         val uniqueIDPreference = preferenceStore.getString(Preference.appStateKey("unique_device_id"), "")
 
