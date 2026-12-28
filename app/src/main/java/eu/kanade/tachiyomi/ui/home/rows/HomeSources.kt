@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.source.anime.isNsfw
 import eu.kanade.tachiyomi.source.manga.isNsfw
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.source.novel.LocalNovelSource
 import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.MangaFilterSerializer
 import kotlinx.coroutines.flow.first
@@ -29,7 +30,6 @@ import tachiyomi.domain.home.HomeRowType
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
-import tachiyomi.source.local.entries.manga.LocalNovelSource
 import tachiyomi.source.local.entries.manga.isLocal
 import xyz.nulldev.ts.api.http.serializer.FilterSerializer
 
