@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -38,6 +40,7 @@ import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
 import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
+import eu.kanade.tachiyomi.ui.browse.BrowseMedia
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -58,6 +61,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
@@ -71,6 +75,7 @@ data class FeedItemUI(
     val results: List<Anime>?,
     val mangaSource: CatalogueSource? = null,
     val mangaResults: List<Manga>? = null,
+    val media: BrowseMedia = BrowseMedia.Watch,
 )
 
 /** A source that can be added to the feed. A novel source counts as a manga source here, as in the rest of the app. */
@@ -98,6 +103,9 @@ sealed interface FeedSource {
 @Composable
 fun FeedScreen(
     state: FeedScreenState,
+    media: BrowseMedia,
+    isSearching: Boolean,
+    onClickAdd: () -> Unit,
     contentPadding: PaddingValues,
     onClickSavedSearch: (SavedSearch, AnimeCatalogueSource) -> Unit,
     onClickSource: (AnimeCatalogueSource) -> Unit,
@@ -117,9 +125,19 @@ fun FeedScreen(
     when {
         state.isLoading -> LoadingScreen()
 
-        state.isEmpty -> EmptyScreen(
-            stringRes = TLMR.strings.feed_tab_empty,
+        state.isEmpty && isSearching -> EmptyScreen(
+            stringRes = MR.strings.no_results_found,
             modifier = Modifier.padding(contentPadding),
+        )
+
+        state.isEmpty -> EmptyScreen(
+            stringRes = when (media) {
+                BrowseMedia.Watch -> TLMR.strings.feed_empty_watch
+                BrowseMedia.Read -> TLMR.strings.feed_empty_read
+                BrowseMedia.Novels -> TLMR.strings.feed_empty_novels
+            },
+            modifier = Modifier.padding(contentPadding),
+            actions = listOf(EmptyScreenAction(MR.strings.action_add, Icons.Outlined.Add, onClickAdd)),
         )
 
         else -> {
@@ -162,6 +180,9 @@ fun FeedScreen(
                                 }
                             },
                             modifier = Modifier.animateItem(),
+                            onLongClick = {
+                                onLongClickFeed(item, index != 0, index != feeds.lastIndex)
+                            },
                         ) {
                             FeedItem(
                                 item = item,
@@ -274,6 +295,10 @@ fun FeedAddDialog(
             Text(text = stringResource(TLMR.strings.feed))
         },
         text = {
+            if (sources.isEmpty()) {
+                Text(text = stringResource(TLMR.strings.feed_no_sources))
+                return@AlertDialog
+            }
             // KMK -->
             RadioSelectorSearchable(
                 options = composeOptions,

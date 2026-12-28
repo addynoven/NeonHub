@@ -57,7 +57,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 data class BrowseShowExtensionsEvent(val isAnime: Boolean)
 
-/** What kind of content the Sources / Extensions / Migrate tabs of Browse are showing. */
+/** What kind of content the Sources / Feed / Extensions / Migrate tabs of Browse are showing. */
 enum class BrowseMedia(val label: @Composable () -> String) {
     Watch({ stringResource(AYMR.strings.label_anime) }),
     Read({ stringResource(AYMR.strings.label_manga) }),
@@ -132,7 +132,7 @@ fun BrowseTab() {
     val feedScreenModel = metroViewModel<FeedScreenModel>()
     // KMK <--
 
-    // One scheme for every catalogue: Sources | Extensions | Migrate, with a Watch / Read / Novels switch.
+    // One scheme for every catalogue: Sources | Feed | Extensions | Migrate, with a Watch / Read / Novels switch.
     var chosenMedia by rememberSaveable { mutableStateOf(BrowseMedia.Watch) }
     val onMedia: (BrowseMedia) -> Unit = { chosenMedia = it }
 
@@ -198,10 +198,17 @@ fun BrowseTab() {
             BrowseMedia.Read to mangaMigrate,
         ).onlyAllowed(),
     )
-    val feed = feedTab(
+    val feedContent = feedTab(
         // KMK -->
         feedScreenModel,
         // KMK <--
+        media,
+    )
+    val feed = mediaTab(
+        titleRes = TLMR.strings.feed,
+        media = media,
+        onMedia = onMedia,
+        byMedia = BrowseMedia.entries.associateWith { feedContent }.onlyAllowed(),
     )
 
     val tabs = when {
@@ -229,7 +236,8 @@ fun BrowseTab() {
         // KMK -->
         feedScreenModel = feedScreenModel,
         // KMK <--
-        scrollable = false,
+        // Equal widths cut "Extensions" short beside its update badge
+        scrollable = true,
     )
 
     ResultEffect<BrowseShowExtensionsEvent> { event ->

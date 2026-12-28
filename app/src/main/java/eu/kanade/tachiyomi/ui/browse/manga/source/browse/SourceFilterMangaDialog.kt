@@ -52,6 +52,8 @@ fun SourceFilterMangaDialog(
     onSavedSearchPress: ((SavedSearch) -> Unit)? = null,
     onUpdateSearch: ((SavedSearch) -> Unit)? = null,
     onAddToFeed: ((SavedSearch) -> Unit)? = null,
+    // What holding a saved search does; the source's own page adds it to the feed
+    onSavedSearchPressDesc: String = stringResource(TLMR.strings.saved_searches_delete),
 ) {
     val updateFilters = { onUpdate(filters) }
 
@@ -100,7 +102,7 @@ fun SourceFilterMangaDialog(
                         nameOf = { it.name },
                         onSavedSearch = onSavedSearch,
                         onSavedSearchPress = onSavedSearchPress,
-                        onSavedSearchPressDesc = stringResource(TLMR.strings.saved_searches_delete),
+                        onSavedSearchPressDesc = onSavedSearchPressDesc,
                         onUpdateSearch = onUpdateSearch,
                         onAddToFeed = onAddToFeed,
                     )

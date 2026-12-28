@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.bulk.MangaBulkFavorite
+import eu.kanade.tachiyomi.ui.browse.feed.GlobalFeedLimit
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -84,6 +85,7 @@ class BrowseMangaSourceViewModel(
     @Assisted private val sourceId: Long,
     @Assisted listingQuery: String?,
     @Assisted private val savedSearch: Long?,
+    @Assisted private val filtersJson: String?,
     private val sourceManager: MangaSourceManager,
     sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -102,6 +104,7 @@ class BrowseMangaSourceViewModel(
     private val insertSavedSearch: InsertSavedSearch,
     private val deleteSavedSearchById: DeleteSavedSearchById,
     private val insertFeedSavedSearch: InsertFeedSavedSearch,
+    private val globalFeedLimit: GlobalFeedLimit,
 ) : ViewModel() {
 
     val state: StateFlow<BrowseMangaSourceViewModel.State>
@@ -111,7 +114,12 @@ class BrowseMangaSourceViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(sourceId: Long, listingQuery: String?, savedSearch: Long?): BrowseMangaSourceViewModel
+        fun create(
+            sourceId: Long,
+            listingQuery: String?,
+            savedSearch: Long?,
+            filtersJson: String?,
+        ): BrowseMangaSourceViewModel
     }
 
     /** Selection and bulk "add to library" of this screen. */
@@ -141,6 +149,14 @@ class BrowseMangaSourceViewModel(
                         filters = source.getFilterList(),
                         toolbarQuery = query,
                     )
+                }
+                // Filters picked on the source's own page. They go into the sheet's own list, so that it shows
+                // them and saving the search keeps them
+                if (filtersJson != null) {
+                    val filters = state.value.filters
+                    runCatching {
+                        MangaFilterSerializer.deserialize(filters, Json.decodeFromString<JsonArray>(filtersJson))
+                    }.onSuccess { search(filters = filters) }
                 }
                 if (savedSearch != null) {
                     getSavedSearchBySourceId.await(sourceId).find { it.id == savedSearch }?.let { onSavedSearch(it) {} }
@@ -512,6 +528,10 @@ class BrowseMangaSourceViewModel(
 
     fun addSavedSearchToFeed(search: SavedSearch, onDone: (StringResource) -> Unit) {
         viewModelScope.launchNonCancellable {
+            if (globalFeedLimit.isFull(sourceId)) {
+                withUIContext { onDone(TLMR.strings.too_many_in_feed) }
+                return@launchNonCancellable
+            }
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
                     id = -1,

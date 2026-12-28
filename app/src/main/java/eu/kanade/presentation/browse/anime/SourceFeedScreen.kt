@@ -176,6 +176,7 @@ fun SourceFeedScreen(
                             onLongClickFeed = onLongClickFeed,
                             // KMK <--
                             onClickManga = onClickManga,
+                            onLongClickManga = onLongClickManga,
                         )
                     }
                 }
@@ -199,6 +200,7 @@ fun SourceFeedList(
     onLongClickFeed: (SourceFeedUI.SourceSavedSearch, Boolean, Boolean) -> Unit,
     // KMK <--
     onClickManga: (Anime) -> Unit,
+    onLongClickManga: (Anime) -> Unit,
 ) {
     ScrollbarLazyColumn(
         contentPadding = paddingValues + topSmallPaddingValues,
@@ -209,6 +211,7 @@ fun SourceFeedList(
             key = { _, it -> "source-feed-${it.id}" },
         ) { _, item ->
             // KMK <--
+            val savedRows = items.filterIsInstance<SourceFeedUI.SourceSavedSearch>()
             GlobalSearchResultItem(
                 modifier = Modifier.animateItem(),
                 title = when (item) {
@@ -218,6 +221,12 @@ fun SourceFeedList(
                     is SourceFeedUI.SourceSavedSearch -> item.title
                 },
                 subtitle = null,
+                onLongClick = (item as? SourceFeedUI.SourceSavedSearch)?.let { row ->
+                    {
+                        val position = savedRows.indexOf(row)
+                        onLongClickFeed(row, position > 0, position < savedRows.lastIndex)
+                    }
+                },
                 onClick = when (item) {
                     is SourceFeedUI.Browse -> onClickBrowse
 
@@ -237,6 +246,7 @@ fun SourceFeedList(
                     error = errors[item.id],
                     getMangaState = { getMangaState(it) },
                     onClickManga = onClickManga,
+                    onLongClickManga = onLongClickManga,
                 )
             }
         }
@@ -249,6 +259,7 @@ fun SourceFeedItem(
     error: Throwable?,
     getMangaState: @Composable ((Anime) -> State<Anime>),
     onClickManga: (Anime) -> Unit,
+    onLongClickManga: (Anime) -> Unit,
 ) {
     val results = item.results
     when {
@@ -269,7 +280,7 @@ fun SourceFeedItem(
                 titles = item.results.orEmpty(),
                 getAnime = getMangaState,
                 onClick = onClickManga,
-                onLongClick = { },
+                onLongClick = onLongClickManga,
                 // KMK <--
             )
         }

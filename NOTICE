@@ -12,6 +12,10 @@ be distributed. This covers only code written by the Neon Hub contributors, not 
 Neon Hub includes code adapted from third-party projects.
 
 Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
+  The page of one manga or novel source (Latest, Popular and saved searches as rows) is adapted from
+  SourceFeedScreen.kt, SourceFeedScreenModel.kt and SourceFeedOrderScreen (eu/kanade/tachiyomi/ui/browse/source/feed/
+  and eu/kanade/presentation/browse/), as TachiyomiSY code with its authors' credit
+  (eu/kanade/tachiyomi/ui/browse/manga/source/feed/ and eu/kanade/presentation/browse/manga/MangaSourceFeedScreen.kt).
   Backup of saved searches and the Feed is adapted from its BackupSavedSearch, BackupFeed, their creators and
   restorers (eu/kanade/tachiyomi/data/backup/; original authors of the TachiyomiSY code they derive from).
   Splitting tall images on download is adapted from ImageUtil.splitTallImage

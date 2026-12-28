@@ -20,6 +20,7 @@ import eu.kanade.domain.source.category.inCategories
 import eu.kanade.domain.source.isNsfw
 import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
@@ -52,6 +53,7 @@ import kotlin.time.Duration.Companion.seconds
 class MangaSourcesViewModel(
     private val preferences: BasePreferences,
     private val sourcePreferences: SourcePreferences,
+    uiPreferences: UiPreferences,
     private val extensionManager: MangaExtensionManager,
     private val getEnabledSources: GetEnabledMangaSources,
     private val sourceCategories: SourceCategories,
@@ -69,6 +71,10 @@ class MangaSourcesViewModel(
 
     // KMK -->
     val hideNsfw by sourcePreferences.hideNsfwSource.asState(viewModelScope)
+
+    // SY -->
+    val useNewSourceNavigation by uiPreferences.useNewSourceNavigation.asState(viewModelScope)
+    // SY <--
 
     fun toggleHideNsfw() {
         sourcePreferences.hideNsfwSource.toggle()

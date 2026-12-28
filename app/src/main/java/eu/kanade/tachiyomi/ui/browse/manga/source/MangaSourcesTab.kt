@@ -21,12 +21,14 @@ import eu.kanade.presentation.category.SourceCategoryPickerDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
+import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaSourceFeedRoute
 import mihon.core.navigation.SourceCategoriesRoute
 import mihon.core.navigation.MangaSourcesFilterRoute
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -36,6 +38,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.source.local.entries.manga.LocalMangaSource
 
 @Composable
 fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
@@ -102,7 +105,18 @@ fun mangaSourcesTab(novelsOnly: Boolean = false): TabContent {
                     state = shownState,
                     contentPadding = listPadding,
                     onClickItem = { source, listing ->
-                        navigator.push(BrowseMangaSourceRoute(source.id, listing.query))
+                        // SY -->
+                        // The local manga source shares its id with the local anime source, so their saved
+                        // searches would mix on a page of its own
+                        val route = when {
+                            listing == BrowseMangaSourceViewModel.Listing.Popular &&
+                                viewModel.useNewSourceNavigation &&
+                                source.id != LocalMangaSource.ID -> MangaSourceFeedRoute(source.id)
+
+                            else -> BrowseMangaSourceRoute(source.id, listing.query)
+                        }
+                        navigator.push(route)
+                        // SY <--
                     },
                     onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = false)) },
                     onClickPin = viewModel::togglePin,
