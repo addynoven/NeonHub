@@ -2,4 +2,9 @@
 <resources>
     <!-- Dark disc colour sampled from the Neon Hub logo; used in both light and dark themes. -->
     <color name="ic_launcher_neonhub_bg">#1D1E23</color>
+    <color name="ic_launcher_white_bg">#FFFFFF</color>
+    <color name="ic_launcher_black_bg">#000000</color>
+    <color name="ic_launcher_red_bg">#8E1B2C</color>
+    <color name="ic_launcher_blue_bg">#123C8C</color>
+    <color name="ic_launcher_purple_bg">#4A1D7A</color>
 </resources>

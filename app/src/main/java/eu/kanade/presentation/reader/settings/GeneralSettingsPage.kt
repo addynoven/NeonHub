@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.SettingsChipRow
 import tachiyomi.presentation.core.components.SliderItem
@@ -81,6 +82,13 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     }
 
     if (verticalNavigatorModes.isNotEmpty()) {
+        // KMK -->
+        CheckboxItem(
+            label = stringResource(TLMR.strings.pref_show_vert_seekbar_landscape),
+            pref = viewModel.preferences.verticalNavigatorInLandscape,
+        )
+        // KMK <--
+
         val verticalNavigatorHeightPref = viewModel.preferences.verticalNavigatorHeight
         val verticalNavigatorHeight by verticalNavigatorHeightPref.collectAsState()
 

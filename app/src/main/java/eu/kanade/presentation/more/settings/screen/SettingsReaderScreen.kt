@@ -308,6 +308,24 @@ data object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_landscape_zoom),
                     enabled = imageScaleType == 1,
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.landscapeZoomType,
+                    entries = ReaderPreferences.LandscapeZoomScaleType.entries
+                        .associateWith { stringResource(it.titleRes) }
+                        .toMap(),
+                    title = stringResource(TLMR.strings.pref_landscape_zoom_type),
+                    enabled = imageScaleType == 1,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.pagedDisableZoomIn,
+                    title = stringResource(TLMR.strings.pref_paged_disable_zoom_in),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.pagedDoubleTapZoomEnabled,
+                    title = stringResource(MR.strings.pref_double_tap_zoom),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.navigateToPan,
                     title = stringResource(MR.strings.pref_navigate_pan),
@@ -443,6 +461,23 @@ data object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.webtoonDisableZoomOut,
                     title = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.webtoonPinchToZoomEnabled,
+                    title = stringResource(TLMR.strings.pref_pinch_to_zoom),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.webtoonScaleType,
+                    entries = ReaderPreferences.WebtoonScaleType.entries
+                        .associateWith { stringResource(it.titleRes) }
+                        .toMap(),
+                    title = stringResource(TLMR.strings.pref_webtoon_scale_type),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.longStripGapSmartScale,
+                    title = stringResource(TLMR.strings.pref_smart_scale_long_strip_gap),
+                ),
+                // KMK <--
             ),
         )
     }
@@ -474,6 +509,13 @@ data object SettingsReaderScreen : SearchableSettings {
                         .associate { it to stringResource(it.stringRes) },
                     title = stringResource(MR.strings.pref_vertical_navigator),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.verticalNavigatorInLandscape,
+                    title = stringResource(TLMR.strings.pref_show_vert_seekbar_landscape),
+                    enabled = verticalNavigator.isNotEmpty(),
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.verticalNavigatorOnLeft,
                     title = stringResource(MR.strings.pref_webtoon_vertical_navigator_on_left),

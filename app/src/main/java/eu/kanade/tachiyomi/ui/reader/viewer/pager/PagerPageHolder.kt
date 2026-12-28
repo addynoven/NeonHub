@@ -219,6 +219,11 @@ class PagerPageHolder(
                         cropBorders = viewer.paged.page.cropBorders,
                         zoomStartPosition = viewer.imageZoomType,
                         landscapeZoom = viewer.paged.page.landscapeZoom,
+                        // KMK -->
+                        disableZoomIn = viewer.paged.page.disableZoomIn,
+                        doubleTapZoom = viewer.paged.page.doubleTapZoom,
+                        landscapeZoomScaleType = viewer.paged.page.landscapeZoomType,
+                        // KMK <--
                     ),
                 )
                 if (!isAnimated) {

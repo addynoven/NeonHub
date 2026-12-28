@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidColorFilter
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderItem
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.GeneralSettings
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.LongStripSettings
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
@@ -167,10 +169,43 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             }
         }
 
+        // KMK -->
+        settingsViewModel.simpleLongStrip.collectChanges(scope) { old, new ->
+            if (old?.pinchToZoom != new.pinchToZoom) {
+                frame.pinchToZoom = new.pinchToZoom
+            }
+            if (old?.scaleType != new.scaleType || old.smartScaleLongStripGap != new.smartScaleLongStripGap) {
+                // Leave the zoom alone on open unless a smart scale is chosen.
+                if (old != null || new.scaleType != ReaderPreferences.WebtoonScaleType.FIT) applySmartScale(new)
+            }
+        }
+        // KMK <--
+
         frame.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         frame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         frame.addView(recycler)
     }
+
+    // KMK -->
+    private fun applySmartScale(settings: SimpleLongStripSettings) {
+        val enabled = isContinuous || settings.smartScaleLongStripGap
+        recycler.post {
+            recycler.doOnLayout {
+                val currentWidth = recycler.width
+                val currentHeight = recycler.originalHeight
+                if (currentWidth <= 0 || currentHeight <= 0) return@doOnLayout
+
+                val desiredRatio = settings.scaleType.ratio
+                val screenRatio = currentWidth.toFloat() / currentHeight
+                if (enabled && desiredRatio > 0f && screenRatio > desiredRatio) {
+                    recycler.scaleTo(currentHeight * desiredRatio / currentWidth)
+                } else {
+                    recycler.scaleTo(1f)
+                }
+            }
+        }
+    }
+    // KMK <--
 
     /** The page images' colours, for pages bound later - see [LocalPageColorFilter]. */
     var pageColorFilter: ColorFilter? = null

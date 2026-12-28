@@ -25,6 +25,28 @@ class ReaderPreferences(
 
     // region General
 
+    // KMK --> zoom and seekbar options
+    val verticalNavigatorInLandscape: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_show_vert_seekbar_landscape", true)
+
+    val pagedDisableZoomIn: Preference<Boolean> = preferenceStore.getBoolean("paged_disable_zoom_in", false)
+
+    val pagedDoubleTapZoomEnabled: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_enable_double_tap_zoom_paged", true)
+
+    val landscapeZoomType: Preference<LandscapeZoomScaleType> =
+        preferenceStore.getEnum("landscape_zoom_type", LandscapeZoomScaleType.FIT)
+
+    val webtoonPinchToZoomEnabled: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_enable_pinch_to_zoom_webtoon", true)
+
+    val webtoonScaleType: Preference<WebtoonScaleType> =
+        preferenceStore.getEnum("pref_webtoon_scale_type_key", WebtoonScaleType.FIT)
+
+    val longStripGapSmartScale: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_webtoon_smart_scale_long_strip_gap", false)
+    // KMK <--
+
     // SY -->
     val pageTransitionsPager: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_enable_transitions_pager_key",
@@ -428,6 +450,21 @@ class ReaderPreferences(
         ),
         NONE(MR.strings.transition_animation_none),
     }
+
+    // KMK -->
+    enum class LandscapeZoomScaleType(val titleRes: StringResource) {
+        FIT(MR.strings.scale_type_fit_screen),
+        DOUBLE(TLMR.strings.scale_type_double),
+    }
+
+    enum class WebtoonScaleType(val titleRes: StringResource, val ratio: Float) {
+        FIT(MR.strings.scale_type_fit_screen, 0f),
+        R4_3(TLMR.strings.scale_type_4_3, 3f / 4f),
+        R3_2(TLMR.strings.scale_type_3_2, 2f / 3f),
+        R16_9(TLMR.strings.scale_type_16_9, 9f / 16f),
+        R20_9(TLMR.strings.scale_type_20_9, 9f / 20f),
+    }
+    // KMK <--
 
     enum class CutoutMode(val titleRes: StringResource) {
         IGNORE(MR.strings.cutout_mode_ignore),
