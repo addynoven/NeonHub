@@ -1,3 +1,7 @@
+> **Update 2026-12-28:** Simple mode was removed; only the Standard app remains. In its place, the
+> first run suggests a few extensions (`config/default-sources.json`) and installs them once, unless
+> the user chooses to add their own. The design below is kept as history.
+
 # First-run wizard with Simple and Advanced modes: design
 
 Status: **design only, nothing implemented.** Written 2026-12-10 against `custom` @ `8ead181c6`. Facts below were read from the code or fetched live that day; anything not verified says so.

@@ -147,7 +147,7 @@ section 14 of the design doc and `docs/related-providers.md`.
 
 ## Extension health test (Advanced mode, 2026-12-11)
 
-Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Test extensions (beta)" (hidden in Simple mode).
+Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Test extensions (beta)".
 
 | | |
 |---|---|
@@ -168,3 +168,12 @@ Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Te
 | Tracker titles | A tap runs Komikku's smart search (cleaned title, then longest words, best similarity at 0.4 or more) in the source of the open entry (same media type only) and opens the match. No match, an error, or no usable source: a toast and "Find in another source". A long press opens that list at once. |
 | Code | `domain/related/service/` (`RelatedTitlesOrchestrator`, `SourceGate`, `SourceSuggestionsCache`), `eu/kanade/domain/related/` (`Sync*RelatedTitles`, `GenreFilterMapper`, `RelatedProviderSetup`), `ui/browse/smartsearch/`. |
 | Not copied | Komikku's per-provider recommendation rows and its expand/overflow preferences: the section toggles under Settings already do that job here. The standalone Recommendations screen is still the AniList list (tier 4). |
+
+## Default sources on first run (Simple mode removed, 2026-12-28)
+
+| | |
+|---|---|
+| What | Onboarding suggests MangaFire, MangaDex, Mangakakalot, Anikoto and Re:ANIME, filtered by the ticked content types. Next installs them; "I'll choose myself" and one dialog answer skips. Default on for new installs only. |
+| Only once | `default_sources_setup_pending` (app state, default off). Existing users get nothing; a removed extension does not come back. An entry that fails on 3 separate starts is given up. |
+| Removed | Simple mode and its screens, including the Neko-style Library, Feed, Browse and title header. |
+| Code | `data/defaultsources/`, `domain/ui/defaults/`, `presentation/more/onboarding/SourcesStep.kt`, `config/default-sources.json` (identical to the asset). |
