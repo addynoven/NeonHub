@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,7 +17,6 @@ import eu.kanade.presentation.components.AppBar
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 /** Every cover of a "because you read" or "More by" row. */
@@ -49,7 +47,7 @@ fun HomeRowGridScreen(rowKey: String) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             contentPadding = contentPadding,
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
+            modifier = Modifier.padding(horizontal = HomeCoverEdge),
         ) {
             items(cards) { card ->
                 HomeCover(card, onClick = { scope.launch { navigator.push(viewModel.routeFor(card)) } })

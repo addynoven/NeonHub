@@ -8,22 +8,32 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -44,7 +54,6 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 private const val GRID_COLUMNS = 3
@@ -58,6 +67,7 @@ fun NeonHomeScreen() {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val viewModel = metroViewModel<NeonHomeViewModel>()
+    var adding by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onShown() }
 
@@ -107,10 +117,9 @@ fun NeonHomeScreen() {
             LoadingScreen(Modifier.padding(contentPadding))
             return@Scaffold
         }
-        val rows = content.rows.filterNot { it.cards == null && it.spec.key in state.failed }
-        if (rows.isEmpty()) {
-            EmptyScreen(TLMR.strings.home_empty, modifier = Modifier.padding(contentPadding))
-            return@Scaffold
+        // A row the user added stays and says so when it fails; the app's own rows just stay away
+        val rows = content.rows.filterNot {
+            it.cards == null && it.spec.type.isAutomatic && it.spec.key in state.failed
         }
         ScrollbarLazyColumn(contentPadding = contentPadding) {
             items(rows, key = { it.spec.key }) { row ->
@@ -120,16 +129,61 @@ fun NeonHomeScreen() {
 
                     else -> {
                         LaunchedEffect(row.spec) { viewModel.onRowShown(row) }
-                        HomeRowSection(row, onClickTitle = { openRow(row) }, onClickCard = openCard)
+                        HomeRowSection(
+                            row = row,
+                            failed = row.cards == null && row.spec.key in state.failed,
+                            onRetry = { viewModel.retry(row.spec) },
+                            onClickTitle = { openRow(row) },
+                            onClickCard = openCard,
+                        )
                     }
                 }
             }
+            if (rows.all { it.spec.key == HomeRowKeys.CONTINUE }) {
+                item(key = "hint") { HomeHint(onAddRow = { adding = true }) }
+            }
+        }
+    }
+
+    if (adding) {
+        AddHomeRowDialog(
+            viewModel = viewModel,
+            shown = state.content?.rows.orEmpty().mapTo(HashSet()) { it.spec.key },
+            onDismiss = { adding = false },
+        )
+    }
+}
+
+@Composable
+private fun HomeHint(onAddRow: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(MaterialTheme.padding.large),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+    ) {
+        Text(
+            text = stringResource(TLMR.strings.home_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = onAddRow, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.Add, contentDescription = null)
+            Text(stringResource(TLMR.strings.home_add_row))
         }
     }
 }
 
 @Composable
-private fun HomeRowSection(row: HomeRow, onClickTitle: () -> Unit, onClickCard: (HomeCard) -> Unit) {
+private fun HomeRowSection(
+    row: HomeRow,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    onClickTitle: () -> Unit,
+    onClickCard: (HomeCard) -> Unit,
+) {
     val (title, subtitle) = homeRowTitle(row)
     Column {
         HomeRowHeader(title, subtitle, onClickTitle)
@@ -137,7 +191,7 @@ private fun HomeRowSection(row: HomeRow, onClickTitle: () -> Unit, onClickCard: 
         when {
             // Two lines of three
             row.spec.key == HomeRowKeys.BECAUSE -> Column(
-                modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
+                modifier = Modifier.padding(horizontal = HomeCoverEdge),
             ) {
                 cards.orEmpty().take(GRID_CARDS).chunked(GRID_COLUMNS).forEach { line ->
                     Row {
@@ -146,6 +200,23 @@ private fun HomeRowSection(row: HomeRow, onClickTitle: () -> Unit, onClickCard: 
                         }
                         repeat(GRID_COLUMNS - line.size) { Box(Modifier.weight(1f)) }
                     }
+                }
+            }
+
+            failed -> Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaterialTheme.padding.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(TLMR.strings.home_row_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(MR.strings.action_retry))
                 }
             }
 
@@ -166,7 +237,7 @@ private fun HomeRowSection(row: HomeRow, onClickTitle: () -> Unit, onClickCard: 
 
             else -> LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = MaterialTheme.padding.small),
+                contentPadding = PaddingValues(horizontal = HomeCoverEdge),
             ) {
                 items(cards) { card ->
                     HomeCover(card, onClick = { onClickCard(card) }, modifier = Modifier.width(ROW_COVER_WIDTH))

@@ -42,6 +42,12 @@ import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
+/**
+ * Puts the covers on the same left edge as the banner and the row titles: a compact grid item already keeps 4dp around
+ * its cover.
+ */
+val HomeCoverEdge = 12.dp
+
 @Composable
 fun HomeCover(card: HomeCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {

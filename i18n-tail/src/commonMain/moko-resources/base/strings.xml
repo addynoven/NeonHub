@@ -1643,6 +1643,7 @@
     <string name="home_add_extension">Popular, Latest or a saved search</string>
     <string name="home_add_feed">From your Feed</string>
     <string name="home_empty">Nothing here yet. Read or watch something, or add a row.</string>
+    <string name="home_row_failed">This row could not be loaded.</string>
     <string name="home_see_all">See all of %1$s</string>
     <string name="home_reorder_row">Reorder %1$s</string>
     <string name="home_remove_row">Remove %1$s</string>

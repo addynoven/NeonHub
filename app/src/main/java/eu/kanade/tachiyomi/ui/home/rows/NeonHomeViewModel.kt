@@ -133,6 +133,12 @@ class NeonHomeViewModel(
         viewModelScope.launchIO { fetch(spec) }
     }
 
+    fun retry(spec: HomeRowSpec) {
+        mutableState.update { it.copy(failed = it.failed - spec.key) }
+        asked.add(spec.key)
+        viewModelScope.launchIO { fetch(spec) }
+    }
+
     fun refresh() {
         asked.clear()
         mutableState.update { it.copy(failed = emptySet()) }
