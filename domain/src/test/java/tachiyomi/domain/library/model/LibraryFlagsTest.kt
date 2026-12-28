@@ -14,9 +14,9 @@ class LibraryFlagsTest {
     @Test
     fun `Check the amount of flags`() {
         LibraryDisplayMode.values.size shouldBe 4
-        MangaLibrarySort.types.size shouldBe 11
+        MangaLibrarySort.types.size shouldBe 12
         MangaLibrarySort.directions.size shouldBe 2
-        AnimeLibrarySort.types.size shouldBe 12
+        AnimeLibrarySort.types.size shouldBe 13
         AnimeLibrarySort.directions.size shouldBe 2
     }
 

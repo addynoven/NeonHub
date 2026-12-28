@@ -33,6 +33,7 @@ import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStorePluginsScreen
 import eu.kanade.presentation.category.LockTimesScreen
 import eu.kanade.presentation.category.SortTagsScreen
+import eu.kanade.presentation.library.BatchRecommendationsScreen
 import eu.kanade.presentation.category.SourceCategoriesScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
@@ -407,6 +408,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SortTagsRoute> {
         SortTagsScreen()
+    }
+    entry<BatchRecommendationsRoute> { route ->
+        BatchRecommendationsScreen(route.anime, route.ids)
     }
     entry<SyncTriggerOptionsRoute> {
         SyncTriggerOptionsScreen()

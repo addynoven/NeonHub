@@ -56,6 +56,11 @@ data object SettingsPowerUserScreen : SearchableSettings {
                 title = stringResource(TLMR.strings.pref_power_library_lewd_filter),
                 subtitle = stringResource(TLMR.strings.pref_power_library_lewd_filter_summary),
             ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = libraryPreferences.showBatchRecommendations,
+                title = stringResource(TLMR.strings.pref_power_batch_recommendations),
+                subtitle = stringResource(TLMR.strings.pref_power_batch_recommendations_summary),
+            ),
         )
     }
 }

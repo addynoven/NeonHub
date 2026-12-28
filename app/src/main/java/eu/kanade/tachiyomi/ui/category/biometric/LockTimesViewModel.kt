@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.ui.category.biometric
 
-import android.app.Application
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -25,7 +25,7 @@ data class TimeRangeItem(val timeRange: TimeRange, val formattedString: String)
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class LockTimesViewModel(
     private val preferences: SecurityPreferences,
-    private val application: Application,
+    private val context: Context,
 ) : ViewModel() {
 
     /** Null until loaded. */
@@ -33,7 +33,7 @@ class LockTimesViewModel(
         .map { set ->
             set.mapNotNull(TimeRange::fromPreferenceString)
                 .sortedBy { it.toPreferenceString() }
-                .map { TimeRangeItem(it, it.getFormattedString(application)) }
+                .map { TimeRangeItem(it, it.getFormattedString(context)) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 

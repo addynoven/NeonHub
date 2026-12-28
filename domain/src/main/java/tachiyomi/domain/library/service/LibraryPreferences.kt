@@ -247,6 +247,9 @@ class LibraryPreferences(
     /** Tags the library can be sorted by, as "position|tag" (see [SortTags]). Empty hides the sort option. */
     val sortTagsForLibrary = preferenceStore.getStringSet("sort_tags_for_library", emptySet())
 
+    /** Power-user: a Recommendations action for the selected library entries. Off by default. */
+    val showBatchRecommendations = preferenceStore.getBoolean("power_library_batch_recommendations", false)
+
     /** Power-user: show the lewd filter in the library filters. Off by default. */
     val showLewdFilter = preferenceStore.getBoolean("power_library_lewd_filter", false)
 

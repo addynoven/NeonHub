@@ -315,6 +315,9 @@ data object LockTimesRoute : NavKey
 data object SortTagsRoute : NavKey
 
 @Serializable
+data class BatchRecommendationsRoute(val anime: Boolean, val ids: List<Long>) : NavKey
+
+@Serializable
 data object SyncTriggerOptionsRoute : NavKey
 
 @Serializable
