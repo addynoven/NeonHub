@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CallMerge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -104,6 +106,7 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
@@ -190,6 +193,9 @@ fun MangaActionRow(
     onEditIntervalClicked: (() -> Unit)?,
     onEditCategory: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    // SY -->
+    onMergeClicked: (() -> Unit)? = null,
+    // SY <--
 ) {
     val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
 
@@ -250,6 +256,16 @@ fun MangaActionRow(
                 onLongClick = onWebViewLongClicked,
             )
         }
+        // SY -->
+        if (onMergeClicked != null) {
+            MangaActionButton(
+                title = stringResource(TLMR.strings.action_merge_button),
+                icon = Icons.AutoMirrored.Outlined.CallMerge,
+                color = MaterialTheme.colorScheme.primary,
+                onClick = onMergeClicked,
+            )
+        }
+        // SY <--
     }
 }
 

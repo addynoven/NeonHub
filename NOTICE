@@ -48,6 +48,10 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   Source.getRelatedMangaListBySearch (title, original title and words, one search each, in parallel) and
   HttpSource.fetchRelatedMangaList with its one-time unsupported flag (source-api CatalogueSource.kt, HttpSource.kt
   and the anime twins).
+  The entry page buttons ("See Recommendations", "Merge"), their overflow settings and the panorama cover flow
+  follow its MangaInfoButtons.kt, MangaInfoHeader.kt, GlobalSearchCardRow.kt and SettingsAppearanceScreen.kt
+  (partly from TachiyomiSY), in eu/kanade/presentation/entries/components/EntryInfoButtons.kt and
+  PanoramaCoverFlow.kt.
 
 Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
   WebDAV sync (eu/kanade/tachiyomi/data/sync/service/WebDavSyncService.kt) is adapted from its service of the

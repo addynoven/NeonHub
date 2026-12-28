@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.entries.components.PanoramaCoverFlowState
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
@@ -193,6 +194,9 @@ fun EntryComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueViewing: (() -> Unit)? = null,
+    // KMK -->
+    panoramaFlow: PanoramaCoverFlowState? = null,
+    // KMK <--
 ) {
     GridItemSelectable(
         isSelected = isSelected,
@@ -200,14 +204,23 @@ fun EntryComfortableGridItem(
         onLongClick = onLongClick,
     ) {
         Column {
+            // KMK -->
+            val cover = panoramaFlow?.cover ?: ItemCover.Book
+            // KMK <--
             EntryGridCover(
+                // KMK -->
+                ratio = cover.ratio,
+                // KMK <--
                 cover = {
-                    ItemCover.Book(
+                    cover(
                         modifier = Modifier
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
                         fitWideCover = LocalPanoramaCovers.current,
+                        // KMK -->
+                        onImageSize = panoramaFlow?.let { it::onCoverLoaded },
+                        // KMK <--
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -246,11 +259,14 @@ private fun EntryGridCover(
     badgesStart: (@Composable RowScope.() -> Unit)? = null,
     badgesEnd: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable (BoxScope.() -> Unit)? = null,
+    // KMK -->
+    ratio: Float = ItemCover.Book.ratio,
+    // KMK <--
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(ItemCover.Book.ratio),
+            .aspectRatio(ratio),
     ) {
         cover()
         content?.invoke(this)
