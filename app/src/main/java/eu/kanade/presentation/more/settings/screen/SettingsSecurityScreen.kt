@@ -97,6 +97,7 @@ data object SettingsSecurityScreen : SearchableSettings {
             lockTimesPreference(securityPreferences, useAuth),
             lockDaysPreference(securityPreferences, useAuth),
             Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.secure_screen_summary)),
+            downloadEncryptionGroup(),
         )
     }
 

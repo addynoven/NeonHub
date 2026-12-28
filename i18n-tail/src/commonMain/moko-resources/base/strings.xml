@@ -1462,4 +1462,20 @@
     <string name="ignore_non_library_entries">Ignore non-library entries</string>
     <string name="include_all_read_entries">Include all read entries</string>
     <string name="updates_filter_excluding">Not %1$s</string>
+    <string name="pref_category_download_encryption">Password-protected downloads</string>
+    <string name="pref_download_password">Set download password</string>
+    <string name="download_password">Password</string>
+    <string name="download_password_repeat">Repeat password</string>
+    <string name="pref_protect_downloads">Protect new CBZ downloads</string>
+    <string name="pref_protect_downloads_info">Applies to new manga downloads saved as CBZ. Existing files are not changed, and old passwords are kept so older files stay readable. Write the password down: after reinstalling you need to set it again to open these files.</string>
+    <string name="pref_eh_gallery_tools">Gallery tools</string>
+    <string name="pref_eh_gallery_tools_summary">Gallery info and page previews, adding galleries by link, importing favourites and editing watched tags</string>
+    <string name="pref_eh_watched_tags">Edit watched tags on the website</string>
+    <string name="eh_add_galleries">Add galleries to library</string>
+    <string name="eh_gallery_links">Gallery links</string>
+    <string name="eh_add_to_library">Add links to library</string>
+    <string name="eh_import_favorites">Import my E-Hentai favourites</string>
+    <string name="eh_import_progress">Added %1$d, already in library %2$d, failed %3$d</string>
+    <string name="eh_gallery_info">Gallery info and previews</string>
+    <string name="eh_more_previews">Load more previews</string>
 </resources>

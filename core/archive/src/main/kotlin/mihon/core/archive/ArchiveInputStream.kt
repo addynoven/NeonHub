@@ -21,6 +21,7 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
             Archive.setCharset(archive, Charsets.UTF_8.name().toByteArray())
             Archive.readSupportFilterAll(archive)
             Archive.readSupportFormatAll(archive)
+            ArchivePassphrases.provider().forEach { Archive.readAddPassphrase(archive, it) }
             Archive.readOpenMemoryUnsafe(archive, buffer, size)
         } catch (e: ArchiveException) {
             close()
