@@ -226,10 +226,14 @@ private fun historyDetail(kind: RecentsKind, history: RecentsValue.History): Str
     val progress = entry.progress
     val where = when {
         entry.isSeen -> stringResource(TLMR.strings.recents_finished)
+
         progress == null || progress.position <= 0 -> null
+
         // A novel only stores the paragraph, which tells a reader nothing
         kind == RecentsKind.NOVEL -> null
+
         kind == RecentsKind.MANGA -> stringResource(TLMR.strings.recents_page, (progress.position + 1).toString())
+
         else -> media.progressLabel(progress)
     }
     return listOfNotNull(media.itemLabel(entry), where).joinToString(" · ")

@@ -71,7 +71,8 @@ object SearchTitle {
         RegexOption.IGNORE_CASE,
     )
     private val TRAILING_NOISE = Regex(
-        """(?:(?:\s+|\s*[-–—:~,]\s*)(?:(?:official(?:ly)?|digital(?:ly)?|fan)[\s-]+colou?red|full[\s-]+colou?r(?:ed)?|""" +
+        """(?:(?:\s+|\s*[-–—:~,]\s*)(?:(?:official(?:ly)?|digital(?:ly)?|fan)[\s-]+colou?red|""" +
+            """full[\s-]+colou?r(?:ed)?|""" +
             """colou?red(?:\s+(?:edition|version))?|(?:(?:english|eng)[\s-]+)?(?:dub(?:bed)?|sub(?:bed)?)|""" +
             """uncut|uncensored|decensored|english|raw))+\s*$""",
         RegexOption.IGNORE_CASE,
