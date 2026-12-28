@@ -42,9 +42,11 @@ class EhFavoritesStore(private val handler: MangaDatabaseHandler) {
         val categories = ehQueries.getLibraryGalleryCategories(sources) { mangaId, categoryId -> mangaId to categoryId }
             .awaitAsList()
             .groupBy({ it.first }, { it.second })
-        ehQueries.getLibraryGalleries(sources) { mangaId, _, url, title ->
-            GalleryId.fromUrl(url)?.let { LibraryGallery(mangaId, it, title, categories[mangaId].orEmpty().toSet()) }
-        }.awaitAsList().filterNotNull()
+        ehQueries.getLibraryGalleries(sources).awaitAsList().mapNotNull { row ->
+            GalleryId.fromUrl(row.remote_url)?.let {
+                LibraryGallery(row.id, it, row.remote_title, categories[row.id].orEmpty().toSet())
+            }
+        }
     }
 
     /**
