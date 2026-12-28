@@ -48,6 +48,8 @@ fun OnboardingScreen(
     // Opened again from Settings: start from what is set now instead of the first-run defaults
     val alreadyOnboarded = remember { context.appGraph.basePreferences.shownOnboardingFlow.get() }
 
+    val offerLive = remember { modePreferences.liveAvailable() }
+
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val initial = remember {
         if (alreadyOnboarded) modePreferences.visibility() else ContentVisibility()
@@ -79,6 +81,7 @@ fun OnboardingScreen(
                     live = it.live
                 },
                 onRestoreBackup = onRestoreBackup,
+                offerLive = offerLive,
             ),
             OnboardingStepKind.SOURCES to SourcesStep(
                 suggested = {
@@ -116,7 +119,9 @@ fun OnboardingScreen(
         canAccept = step.isComplete,
         onAcceptClick = {
             if (isLastStep) {
-                onComplete(visibility, hasSources && !skipSources)
+                onComplete(
+                    // Not offered: leave it as it is, a backup restored during setup may have turned it on
+                    if (offerLive) visibility else visibility.copy(live = modePreferences.showLive.get()), hasSources && !skipSources)
             } else {
                 currentStep = index + 1
             }
