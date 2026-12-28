@@ -241,3 +241,19 @@ instant retry (a retried page already loads at once), hardware bitmap limit (onl
 here), Pure Red (a retired, unselectable entry in Komikku), data saver for anime (an image proxy cannot shrink
 video), tracker "select using source metadata" (needs the MangaDex extras) and the recommendations-in-overflow
 switch (Komikku moves a button this entry page does not have). Merge dedupe mode is not in backups.
+
+## Komikku gap batch 3 (2026-12-28)
+
+| Feature | What it does | Default |
+|---|---|---|
+| Password-protected CBZ downloads | Settings > Security and privacy. New manga CBZ downloads are AES-256 zips; old files are not converted and every password ever set is kept (from Komikku). | Off |
+| E-Hentai gallery tools | Settings > E-Hentai. Gallery info and page previews, add galleries by link, one-way favourites import, watched tags on the website (after Komikku). | Off |
+
+Not ported:
+
+- Encrypted app database: it would mean converting both live databases, with a key held in the Android
+  Keystore that a restored or new phone does not have. A mistake locks the user out of the whole library.
+- MangaDex extras (login, MDList, follows sync) and the tracker "select using source metadata" option:
+  Komikku signs in with TachiyomiSY's MangaDex client and `tachiyomisy://` redirect. Using another app's
+  registration needs the owner's decision.
+- Favourites sync is import only; nothing is pushed to or deleted from the E-Hentai account.
