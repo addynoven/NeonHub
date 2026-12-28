@@ -12,17 +12,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import neonmanga.feature.mascot.Mascot
+import neonmanga.feature.mascot.MascotState
+import neonmanga.feature.mascot.rememberMascotState
 
 @Composable
 fun LogoHeader(
     iconPadding: PaddingValues = PaddingValues(),
     onClickIcon: (() -> Unit)? = null,
+    mascot: MascotState = rememberMascotState(),
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Mascot(
+            state = mascot,
             modifier = Modifier
                 .padding(iconPadding)
                 .size(96.dp)

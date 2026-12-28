@@ -37,6 +37,7 @@ import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
+import neonmanga.feature.mascot.rememberMascotState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -70,6 +71,7 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
 ) {
     val mascot = rememberMascotPeek()
+    val logoMascot = rememberMascotState()
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(
             modifier = Modifier.nestedScroll(mascot.connection),
@@ -79,6 +81,7 @@ fun MoreScreen(
                 NightOwlHeader {
                     LogoHeader(
                         iconPadding = PaddingValues(vertical = 32.dp),
+                        mascot = logoMascot,
                     )
                 }
             }
@@ -202,6 +205,6 @@ fun MoreScreen(
                 )
             }
         }
-        MascotPeek(mascot, Modifier.padding(top = contentPadding.calculateTopPadding()))
+        MascotPeek(mascot, logoMascot, Modifier.padding(top = contentPadding.calculateTopPadding()))
     }
 }
