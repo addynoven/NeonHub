@@ -87,6 +87,7 @@ import tachiyomi.domain.library.manga.model.MangaLibraryGroup
 import tachiyomi.domain.library.manga.model.MangaLibrarySort
 import tachiyomi.domain.library.manga.model.sort
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
@@ -240,6 +241,7 @@ class MangaLibraryViewModel(
                     prefs.filterBookmarked,
                     prefs.filterCompleted,
                     prefs.filterIntervalCustom,
+                    prefs.filterLewd,
                 ) +
                     trackFilter.values
                 ).any { it != TriState.DISABLED }
@@ -276,6 +278,7 @@ class MangaLibraryViewModel(
         val filterBookmarked = prefs.filterBookmarked
         val filterCompleted = prefs.filterCompleted
         val filterIntervalCustom = prefs.filterIntervalCustom
+        val filterLewd = prefs.filterLewd
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
@@ -301,6 +304,10 @@ class MangaLibraryViewModel(
 
         val filterFnCompleted: (MangaLibraryItem) -> Boolean = {
             applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
+        }
+
+        val filterFnLewd: (MangaLibraryItem) -> Boolean = {
+            applyFilter(filterLewd) { LewdChecker.isLewd(it.sourceName, it.libraryManga.manga.genre) }
         }
 
         val filterFnIntervalCustom: (MangaLibraryItem) -> Boolean = {
@@ -330,6 +337,7 @@ class MangaLibraryViewModel(
                 filterFnStarted(it) &&
                 filterFnBookmarked(it) &&
                 filterFnCompleted(it) &&
+                filterFnLewd(it) &&
                 filterFnIntervalCustom(it) &&
                 filterFnTracking(it)
         }
@@ -462,6 +470,8 @@ class MangaLibraryViewModel(
             libraryPreferences.filterBookmarked.changes(),
             libraryPreferences.filterCompleted.changes(),
             libraryPreferences.filterIntervalCustom.changes(),
+            libraryPreferences.showLewdFilter.changes(),
+            libraryPreferences.filterLewdManga.changes(),
         ) {
             ItemPreferences(
                 downloadBadge = it[0] as Boolean,
@@ -476,6 +486,7 @@ class MangaLibraryViewModel(
                 filterBookmarked = it[9] as TriState,
                 filterCompleted = it[10] as TriState,
                 filterIntervalCustom = it[11] as TriState,
+                filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
             )
         }
     }
@@ -1099,6 +1110,7 @@ class MangaLibraryViewModel(
         val filterBookmarked: TriState,
         val filterCompleted: TriState,
         val filterIntervalCustom: TriState,
+        val filterLewd: TriState,
     )
 
     @Immutable

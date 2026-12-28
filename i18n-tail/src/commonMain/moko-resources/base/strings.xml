@@ -1303,4 +1303,7 @@
     <string name="lock_time_delete_confirmation">Delete %1$s?</string>
     <string name="lock_days">Lock days</string>
     <string name="lock_days_summary">Only lock the app on these days of the week</string>
+    <string name="lewd">Lewd</string>
+    <string name="pref_power_library_lewd_filter">Lewd filter in the library</string>
+    <string name="pref_power_library_lewd_filter_summary">Adds a Lewd option to the library filters. An entry counts as lewd when one of its tags (such as hentai, adult, smut, nsfw, erotica or mature) or its source\'s name says so.</string>
 </resources>

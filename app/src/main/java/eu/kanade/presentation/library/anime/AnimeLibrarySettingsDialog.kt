@@ -147,6 +147,15 @@ private fun ColumnScope.FilterPage(
         state = filterCompleted,
         onClick = { screenModel.toggleFilter(LibraryPreferences::filterCompletedAnime) },
     )
+    val showLewdFilter by screenModel.libraryPreferences.showLewdFilter.collectAsState()
+    if (showLewdFilter) {
+        val filterLewd by screenModel.libraryPreferences.filterLewdAnime.collectAsState()
+        TriStateItem(
+            label = stringResource(TLMR.strings.lewd),
+            state = filterLewd,
+            onClick = { screenModel.toggleFilter(LibraryPreferences::filterLewdAnime) },
+        )
+    }
     // TODO: re-enable when custom intervals are ready for stable
     if ((!isReleaseBuildType) && LibraryPreferences.ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateAnimeRestrictions) {
         val filterIntervalCustom by screenModel.libraryPreferences.filterIntervalCustom.collectAsState()

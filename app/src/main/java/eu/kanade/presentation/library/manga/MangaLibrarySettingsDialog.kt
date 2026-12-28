@@ -148,6 +148,15 @@ private fun ColumnScope.FilterPage(
         state = filterCompleted,
         onClick = { viewModel.toggleFilter(LibraryPreferences::filterCompleted) },
     )
+    val showLewdFilter by viewModel.libraryPreferences.showLewdFilter.collectAsState()
+    if (showLewdFilter) {
+        val filterLewd by viewModel.libraryPreferences.filterLewdManga.collectAsState()
+        TriStateItem(
+            label = stringResource(TLMR.strings.lewd),
+            state = filterLewd,
+            onClick = { viewModel.toggleFilter(LibraryPreferences::filterLewdManga) },
+        )
+    }
 
     // TODO: re-enable when custom intervals are ready for stable
     if ((!isReleaseBuildType) && LibraryPreferences.ENTRY_OUTSIDE_RELEASE_PERIOD in autoUpdateMangaRestrictions) {

@@ -244,6 +244,13 @@ class LibraryPreferences(
     val filterCompleted: Preference<TriState> =
         preferenceStore.getEnum("pref_filter_library_completed_v2", TriState.DISABLED)
 
+    /** Power-user: show the lewd filter in the library filters. Off by default. */
+    val showLewdFilter = preferenceStore.getBoolean("power_library_lewd_filter", false)
+
+    val filterLewdAnime = preferenceStore.getEnum("pref_filter_animelib_lewd_v2", TriState.DISABLED)
+
+    val filterLewdManga = preferenceStore.getEnum("pref_filter_library_lewd_v2", TriState.DISABLED)
+
     fun filterTrackedAnime(id: Int) =
         preferenceStore.getEnum("pref_filter_animelib_tracked_${id}_v2", TriState.DISABLED)
 
