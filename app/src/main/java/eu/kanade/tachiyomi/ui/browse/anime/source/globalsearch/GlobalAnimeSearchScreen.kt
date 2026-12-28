@@ -11,9 +11,9 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.core.util.ifAnimeSourcesLoaded
 import eu.kanade.presentation.browse.anime.GlobalAnimeSearchScreen
+import eu.kanade.presentation.components.BulkDuplicateDialogHost
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
-import eu.kanade.presentation.components.BulkDuplicateDialogHost
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.presentation.core.screens.LoadingScreen
 

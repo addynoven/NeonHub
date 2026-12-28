@@ -98,13 +98,27 @@ class LnReaderNovelSource(
         throw UnsupportedOperationException("Not used")
 
     override fun popularMangaRequest(page: Int): Request = throw UnsupportedOperationException("Handled in suspend")
-    override fun popularMangaParse(response: Response): MangasPage = throw UnsupportedOperationException("Handled in suspend")
+    override fun popularMangaParse(
+        response: Response,
+    ): MangasPage = throw UnsupportedOperationException("Handled in suspend")
     override fun latestUpdatesRequest(page: Int): Request = throw UnsupportedOperationException("Handled in suspend")
-    override fun latestUpdatesParse(response: Response): MangasPage = throw UnsupportedOperationException("Handled in suspend")
-    override fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request = throw UnsupportedOperationException("Handled in suspend")
-    override fun searchMangaParse(response: Response): MangasPage = throw UnsupportedOperationException("Handled in suspend")
-    override fun mangaDetailsParse(response: Response): SManga = throw UnsupportedOperationException("Handled in suspend")
-    override fun chapterListParse(response: Response): List<SChapter> = throw UnsupportedOperationException("Handled in suspend")
+    override fun latestUpdatesParse(
+        response: Response,
+    ): MangasPage = throw UnsupportedOperationException("Handled in suspend")
+    override fun searchMangaRequest(
+        page: Int,
+        query: String,
+        filters: FilterList,
+    ): Request = throw UnsupportedOperationException("Handled in suspend")
+    override fun searchMangaParse(
+        response: Response,
+    ): MangasPage = throw UnsupportedOperationException("Handled in suspend")
+    override fun mangaDetailsParse(
+        response: Response,
+    ): SManga = throw UnsupportedOperationException("Handled in suspend")
+    override fun chapterListParse(
+        response: Response,
+    ): List<SChapter> = throw UnsupportedOperationException("Handled in suspend")
     override fun pageListParse(response: Response): List<Page> = emptyList()
     override fun imageUrlParse(response: Response): String = ""
 

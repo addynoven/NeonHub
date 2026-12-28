@@ -799,6 +799,7 @@ class ReaderActivity : BaseActivity() {
                     // KMK <--
                 )
             }
+
             // SY <--
 
             is ReaderViewModel.Dialog.ReadingModeSelect -> {

@@ -146,14 +146,23 @@ class JikanRelatedProvider(
 
     private fun String?.toKind(): RelatedKind? = when (this) {
         "Prequel" -> RelatedKind.PREQUEL
+
         "Sequel" -> RelatedKind.SEQUEL
+
         "Parent story", "Full story" -> RelatedKind.PARENT
+
         "Side story" -> RelatedKind.SIDE_STORY
+
         "Spin-off" -> RelatedKind.SPIN_OFF
+
         "Alternative version", "Alternative setting" -> RelatedKind.ALTERNATIVE
+
         "Adaptation" -> RelatedKind.ADAPTATION
+
         "Summary" -> RelatedKind.SUMMARY
+
         "Other" -> RelatedKind.OTHER
+
         // "Character" only says they share a character.
         else -> null
     }

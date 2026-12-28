@@ -121,8 +121,14 @@ class SyncMangaRelatedTitles(
                     extensionDone.complete(Unit)
                 }
             },
-            keywordSearch = keywordSearch(catalogue, manga, extensionDone) { sourceSuggestions += it }.takeIf { cached == null },
-            genreSearch = genreSearch(catalogue, manga, extensionDone) { genreSuggestions += it }.takeIf { cached == null },
+            keywordSearch = keywordSearch(catalogue, manga, extensionDone) { sourceSuggestions += it }.takeIf {
+                cached ==
+                    null
+            },
+            genreSearch = genreSearch(catalogue, manga, extensionDone) { genreSuggestions += it }.takeIf {
+                cached ==
+                    null
+            },
         )
 
         try {
@@ -131,7 +137,11 @@ class SyncMangaRelatedTitles(
             if (cached != null) return cached
             val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList())
             if (outcome.sourceSuggestions.isNotEmpty() || outcome.genreSuggestions.isNotEmpty()) {
-                RelatedProviderSetup.mangaSuggestions.put(manga.id, outcome, RelatedCachePolicy.ttlMillis(result.titles))
+                RelatedProviderSetup.mangaSuggestions.put(
+                    manga.id,
+                    outcome,
+                    RelatedCachePolicy.ttlMillis(result.titles),
+                )
             }
             return outcome
         } catch (e: Exception) {
@@ -193,7 +203,9 @@ class SyncMangaRelatedTitles(
                 emptyList()
             } else {
                 val found = withTimeoutOrNull(GENRE_TIMEOUT_MS) {
-                    RelatedProviderSetup.sourceGate.run(catalogue.id) { catalogue.getSearchManga(1, "", filters).mangas }
+                    RelatedProviderSetup.sourceGate.run(catalogue.id) {
+                        catalogue.getSearchManga(1, "", filters).mangas
+                    }
                 }.orEmpty()
                     .take(GENRE_RESULT_CAP)
                     .map { it.toDomainManga(catalogue.id) }

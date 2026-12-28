@@ -10,11 +10,11 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.runBlocking
 import tachiyomi.core.common.storage.extension
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
-import eu.kanade.tachiyomi.util.storage.DiskUtil
 import tachiyomi.data.entries.anime.AnimeMapper.mapAnime
 import tachiyomi.data.entries.manga.MangaMapper.mapManga
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler

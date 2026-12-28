@@ -106,26 +106,31 @@ class EHentaiSource(
                         }
                     }
                 }
+
                 is AdvancedGroup -> {
                     filter.state.forEach { adv ->
                         when (adv) {
                             is AdvancedOption -> if (adv.state) {
                                 uri.appendQueryParameter(adv.param, "on")
                             }
+
                             is MinRatingFilter -> if (adv.state > 0) {
                                 uri.appendQueryParameter("f_sr", "on")
                                 uri.appendQueryParameter("f_srdd", (adv.state + 1).toString())
                             }
+
                             is PageOption -> if (adv.state.isNotBlank()) {
                                 if (uri.build().getQueryParameters("f_sp").isEmpty()) {
                                     uri.appendQueryParameter("f_sp", "on")
                                 }
                                 uri.appendQueryParameter(adv.queryKey, adv.state.trim())
                             }
+
                             else -> {}
                         }
                     }
                 }
+
                 is JumpSeekFilter -> if (filter.state.isNotBlank()) {
                     val value = filter.state.trim()
                     if (value.all { it.isDigit() || it == '-' } && value.contains('-')) {
@@ -134,6 +139,7 @@ class EHentaiSource(
                         uri.appendQueryParameter("jump", value)
                     }
                 }
+
                 else -> {}
             }
         }

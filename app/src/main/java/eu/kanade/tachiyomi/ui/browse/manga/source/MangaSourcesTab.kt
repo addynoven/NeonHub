@@ -1,22 +1,22 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source
 
-import eu.kanade.presentation.browse.SourceSearchArea
-import eu.kanade.presentation.browse.searchSources
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined._18UpRating
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.browse.SourceSearchArea
 import eu.kanade.presentation.browse.manga.MangaSourceOptionsDialog
 import eu.kanade.presentation.browse.manga.MangaSourceUiModel
 import eu.kanade.presentation.browse.manga.MangaSourcesScreen
+import eu.kanade.presentation.browse.searchSources
 import eu.kanade.presentation.category.SourceCategoryPickerDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
@@ -29,8 +29,8 @@ import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaSourceFeedRoute
-import mihon.core.navigation.SourceCategoriesRoute
 import mihon.core.navigation.MangaSourcesFilterRoute
+import mihon.core.navigation.SourceCategoriesRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.TravelExplore

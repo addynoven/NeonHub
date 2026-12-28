@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.download.anime
 
-import tachiyomi.domain.download.service.DownloadPreferences
 import android.content.Context
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
@@ -53,6 +52,7 @@ import tachiyomi.core.common.storage.nameWithoutExtension
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -374,7 +374,9 @@ class AnimeDownloadCache(
      */
     private fun renewCache(notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob?.isActive == true) {
+        if ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) ||
+            renewalJob?.isActive == true
+        ) {
             return
         }
 

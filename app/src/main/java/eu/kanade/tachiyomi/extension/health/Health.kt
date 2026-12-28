@@ -65,8 +65,11 @@ object HealthClassifier {
         return when {
             // The source answered the first call, so a later call timing out means slow, not dead
             failed != null && failed.error?.startsWith("timeout") == true && stages.indexOf(failed) > 0 -> Health.SLOW
+
             failed != null -> if (isCloudflare(failed.error)) Health.CLOUDFLARE else Health.BROKEN
+
             stages.any { it.ms > SLOW_MS } -> Health.SLOW
+
             else -> Health.WORKING
         }
     }

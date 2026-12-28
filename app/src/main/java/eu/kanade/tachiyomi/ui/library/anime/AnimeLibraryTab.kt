@@ -487,6 +487,7 @@ fun AnimeLibraryTab() {
                 onConfirm = { viewModel.mergeEntries(dialog.entries, it) },
             )
         }
+
         // KMK <--
 
         null -> {}

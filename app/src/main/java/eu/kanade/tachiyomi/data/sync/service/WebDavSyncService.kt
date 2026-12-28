@@ -115,9 +115,12 @@ class WebDavSyncService(
         return client.newCall(GET(file.toString(), headers)).await().use { response ->
             when {
                 response.code == HttpURLConnection.HTTP_NOT_MODIFIED -> RemoteFile(null, lastETag)
+
                 response.code == HttpURLConnection.HTTP_NOT_FOUND ||
                     response.code == HttpURLConnection.HTTP_CONFLICT -> RemoteFile(null, "")
+
                 !response.isSuccessful -> throw httpError(response.code)
+
                 else -> {
                     val backup = try {
                         protoBuf.decodeFromByteArray(Backup.serializer(), response.body.bytes())
@@ -156,6 +159,7 @@ class WebDavSyncService(
         when (code) {
             HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN ->
                 context.stringResource(TLMR.strings.webdav_login_refused)
+
             else -> context.stringResource(TLMR.strings.webdav_http_error, code)
         },
     )

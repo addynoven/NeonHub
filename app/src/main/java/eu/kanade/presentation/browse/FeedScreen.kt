@@ -52,7 +52,6 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
-import tachiyomi.domain.source.manga.model.Source as MangaSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -65,6 +64,7 @@ import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
+import tachiyomi.domain.source.manga.model.Source as MangaSource
 
 data class FeedItemUI(
     val feed: FeedSavedSearch,
@@ -216,7 +216,11 @@ fun FeedItem(
     if (item.mangaSource != null) {
         when {
             item.mangaResults == null -> GlobalSearchLoadingResultItem()
-            item.mangaResults.isEmpty() -> GlobalSearchErrorResultItem(message = stringResource(MR.strings.no_results_found))
+
+            item.mangaResults.isEmpty() -> GlobalSearchErrorResultItem(
+                message = stringResource(MR.strings.no_results_found),
+            )
+
             else -> GlobalMangaSearchCardRow(
                 titles = item.mangaResults,
                 getManga = getMangaEntryState,
@@ -275,6 +279,7 @@ fun FeedAddDialog(
                     is FeedSource.Anime -> AnimeSourceIcon(
                         source = AnimeSource(it.id, it.lang, it.name, it.supportsLatest, isStub = false),
                     )
+
                     is FeedSource.Manga -> MangaSourceIcon(
                         source = MangaSource(it.id, it.lang, it.name, it.supportsLatest, isStub = false),
                     )

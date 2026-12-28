@@ -49,7 +49,13 @@ class BaseSmartSearchEngineTest {
 
         val found = engine.find("The Extraordinary Adventures of Detective Holmes") { query ->
             queries += query
-            if (query == "extraordinary adventures") listOf("The Extraordinary Adventures of Detective Holmes") else emptyList()
+            if (query ==
+                "extraordinary adventures"
+            ) {
+                listOf("The Extraordinary Adventures of Detective Holmes")
+            } else {
+                emptyList()
+            }
         }
 
         found shouldBe "The Extraordinary Adventures of Detective Holmes"
