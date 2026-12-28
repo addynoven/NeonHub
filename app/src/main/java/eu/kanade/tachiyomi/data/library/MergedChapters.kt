@@ -52,7 +52,9 @@ object MergedChapters {
     ): List<Episode> {
         if (mergedIds.isEmpty()) return primaryEpisodes
         val all = primaryEpisodes + mergedIds.flatMap { episodesOf(it) }
-        return dedupe(all, listOf(primaryId) + mergedIds, mode, { it.animeId }, { it.episodeNumber }, { it.sourceOrder })
+        return dedupe(all, listOf(primaryId) + mergedIds, mode, {
+            it.animeId
+        }, { it.episodeNumber }, { it.sourceOrder })
             .mapIndexed { i, episode -> episode.copy(sourceOrder = i.toLong()) }
     }
 

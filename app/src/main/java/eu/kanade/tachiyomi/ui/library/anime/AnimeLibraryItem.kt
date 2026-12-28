@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.library.anime
 
-import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.anime.LibraryAnime
+import tachiyomi.domain.source.anime.model.AnimeSource
 
 class AnimeLibraryItem(
     val libraryAnime: LibraryAnime,

@@ -1,6 +1,5 @@
 package eu.kanade.domain.entries.anime.interactor
 
-import tachiyomi.domain.library.service.LibraryPreferences
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -13,6 +12,7 @@ import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.toAnimeUpdate
 import tachiyomi.domain.items.episode.interactor.SetAnimeDefaultEpisodeFlags
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import java.time.Instant

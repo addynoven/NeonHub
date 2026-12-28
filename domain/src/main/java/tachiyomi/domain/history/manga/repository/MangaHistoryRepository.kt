@@ -1,7 +1,7 @@
 package tachiyomi.domain.history.manga.repository
 
-import tachiyomi.core.common.preference.TriState
 import kotlinx.coroutines.flow.Flow
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.history.manga.model.MangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryEntry
 import tachiyomi.domain.history.manga.model.MangaHistoryUpdate

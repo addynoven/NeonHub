@@ -20,14 +20,13 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.entries.manga.interactor.SetMangaViewerFlags
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
-import eu.kanade.domain.entries.manga.model.toSManga
-import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
-import eu.kanade.domain.items.chapter.model.toSChapter
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.domain.entries.manga.model.readerOrientation
 import eu.kanade.domain.entries.manga.model.readingMode
+import eu.kanade.domain.entries.manga.model.toSManga
 import eu.kanade.domain.entries.manga.model.webtoonVerdict
+import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.items.chapter.model.toDbChapter
+import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.manga.interactor.TrackChapter
@@ -38,6 +37,7 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
 import eu.kanade.tachiyomi.data.saver.Image
@@ -418,7 +418,8 @@ class ReaderViewModel(
                     canLoadAhead = ::canLoadAhead,
                     ownerOf = { chapter ->
                         val owner = ownerOf(chapter.chapter.manga_id!!)
-                        owner to if (owner.id == manga.id) source else runBlocking { sourceManager.getOrStub(owner.source) }
+                        owner to
+                            if (owner.id == manga.id) source else runBlocking { sourceManager.getOrStub(owner.source) }
                     },
                 )
 
@@ -458,7 +459,9 @@ class ReaderViewModel(
     ): Boolean {
         if (chapter.chapter.manga_id != manga.id) return false
         logcat(LogPriority.WARN, tag = "DeadLink") {
-            "reader page-list failure: ${generateSequence(e) { it.cause }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
+            "reader page-list failure: ${generateSequence(e) {
+                it.cause
+            }.joinToString(" <- ") { it::class.java.name + ":" + it.message }}"
         }
         val currentHost = DeadLinkTracker.hostOf((source as? HttpSource)?.baseUrl)
         val sourceResolves: suspend () -> Boolean = {
@@ -517,7 +520,10 @@ class ReaderViewModel(
         chapterList.forEach { rc ->
             val old = rc.chapter
             val match = fresh.firstOrNull { it.id == old.id }
-                ?: fresh.firstOrNull { it.chapterNumber >= 0 && it.chapterNumber.toFloat() == old.chapter_number && it.scanlator == old.scanlator }
+                ?: fresh.firstOrNull {
+                    it.chapterNumber >= 0 && it.chapterNumber.toFloat() == old.chapter_number &&
+                        it.scanlator == old.scanlator
+                }
                 ?: fresh.firstOrNull { it.name == old.name && it.scanlator == old.scanlator }
                 ?: return@forEach
             if (match.url != old.url || match.id != old.id) {

@@ -1,12 +1,12 @@
 package tachiyomi.data.history.anime
 
-import tachiyomi.core.common.preference.TriState
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.domain.history.anime.model.AnimeHistory
@@ -40,7 +40,8 @@ class AnimeHistoryRepositoryImpl(
                 unfinishedTitle.toFilter(),
                 unfinishedItem.toFilter(),
                 notInLibrary.toFilter(),
-                AnimeHistoryMapper::mapAnimeHistoryEntry)
+                AnimeHistoryMapper::mapAnimeHistoryEntry,
+            )
         }
     }
 

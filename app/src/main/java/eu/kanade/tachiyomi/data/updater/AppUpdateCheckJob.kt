@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.updater
 
-import kotlinx.coroutines.CancellationException
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -20,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource

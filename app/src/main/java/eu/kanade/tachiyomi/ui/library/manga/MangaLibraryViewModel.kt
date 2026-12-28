@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.ui.library.manga
 
-import tachiyomi.domain.source.manga.model.StubMangaSource
-import tachiyomi.domain.source.manga.model.Source
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -34,9 +32,9 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.ui.library.LibraryCustomOrderStore
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.library.LibraryCustomOrderStore
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.SecretCategoryPage
@@ -92,6 +90,8 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.SortTags
+import tachiyomi.domain.source.manga.model.Source
+import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.interactor.GetTracksPerManga
@@ -499,7 +499,7 @@ class MangaLibraryViewModel(
                 filterCompleted = it[10] as TriState,
                 filterIntervalCustom = it[11] as TriState,
                 filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
-                    sourceBadge = it[14] as Boolean,
+                sourceBadge = it[14] as Boolean,
             )
         }
     }
@@ -547,7 +547,13 @@ class MangaLibraryViewModel(
                             // KMK -->
                             source = if (prefs.sourceBadge) {
                                 sourceManager.getOrStub(libraryManga.manga.source).let {
-                                    Source(it.id, it.lang, it.name, supportsLatest = false, isStub = it is StubMangaSource)
+                                    Source(
+                                        it.id,
+                                        it.lang,
+                                        it.name,
+                                        supportsLatest = false,
+                                        isStub = it is StubMangaSource,
+                                    )
                                 }
                             } else {
                                 null

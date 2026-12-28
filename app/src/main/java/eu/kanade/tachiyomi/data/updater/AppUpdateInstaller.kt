@@ -81,7 +81,9 @@ class AppUpdateInstallReceiver : BroadcastReceiver() {
                     setPriority(NotificationCompat.PRIORITY_LOW)
                 }
             }
+
             PackageInstaller.STATUS_SUCCESS -> Unit
+
             else -> logcat(LogPriority.ERROR) {
                 "Automatic update failed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}"
             }

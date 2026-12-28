@@ -198,8 +198,10 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
             label = stringResource(MR.strings.pref_crop_borders),
             pref = when {
                 isPaged -> viewModel.preferences.cropBorders
+
                 viewModel.readingMode.collectAsState().value == ReadingMode.CONTINUOUS_VERTICAL ->
                     viewModel.preferences.cropBordersContinuousVertical
+
                 else -> viewModel.preferences.cropBordersWebtoon
             },
         )

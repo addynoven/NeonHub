@@ -1,8 +1,8 @@
 package tachiyomi.domain.history.anime.interactor
 
-import tachiyomi.core.common.preference.TriState
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.history.anime.model.AnimeHistory
 import tachiyomi.domain.history.anime.model.AnimeHistoryEntry
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations

@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.library.manga
 
-import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.manga.LibraryManga
+import tachiyomi.domain.source.manga.model.Source
 
 class MangaLibraryItem(
     val libraryManga: LibraryManga,

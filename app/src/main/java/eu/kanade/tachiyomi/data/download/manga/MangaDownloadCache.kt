@@ -367,7 +367,7 @@ class MangaDownloadCache(
     @Synchronized
     private fun renewCache(force: Boolean = false, notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if (!force && (lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob != null)) {
+        if (!force && ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob != null)) {
             return
         }
 

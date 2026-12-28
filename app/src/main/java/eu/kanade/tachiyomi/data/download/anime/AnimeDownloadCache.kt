@@ -374,7 +374,7 @@ class AnimeDownloadCache(
      */
     private fun renewCache(notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if (lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob?.isActive == true) {
+        if ((lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis()) || renewalJob?.isActive == true) {
             return
         }
 

@@ -300,6 +300,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     }
 
     // SY -->
+
     /** Long strip with gaps can tap from page to page instead of by screen height. */
     private fun scrollByPage(step: Int): Boolean {
         if (isContinuous || !activity.appGraph.readerPreferences.continuousVerticalTappingByPage.get()) return false

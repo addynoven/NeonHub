@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.anime.AnimeMetadataUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaMetadataUpdateJob
+import eu.kanade.tachiyomi.data.updater.AppUpdateCheckJob
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.network.POST
@@ -66,8 +67,8 @@ import mihon.app.di.appGraph
 import mihon.core.navigation.ClearAnimeDatabaseRoute
 import mihon.core.navigation.ClearDatabaseRoute
 import mihon.core.navigation.DebugInfoRoute
-import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.ExtensionHealthRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.LogViewerRoute
 import mihon.core.navigation.OnboardingRoute
 import okhttp3.Headers
@@ -75,7 +76,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
-import eu.kanade.tachiyomi.data.updater.AppUpdateCheckJob
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat

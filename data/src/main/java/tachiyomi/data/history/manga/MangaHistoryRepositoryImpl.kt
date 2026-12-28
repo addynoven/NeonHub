@@ -1,6 +1,5 @@
 package tachiyomi.data.history.manga
 
-import tachiyomi.core.common.preference.TriState
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -10,6 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
@@ -44,7 +44,8 @@ class MangaHistoryRepositoryImpl(
                 unfinishedTitle.toFilter(),
                 unfinishedItem.toFilter(),
                 notInLibrary.toFilter(),
-                MangaHistoryMapper::mapMangaHistoryEntry)
+                MangaHistoryMapper::mapMangaHistoryEntry,
+            )
             .subscribeToList()
     }
 

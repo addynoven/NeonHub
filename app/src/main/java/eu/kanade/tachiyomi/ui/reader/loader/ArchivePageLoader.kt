@@ -1,14 +1,14 @@
 package eu.kanade.tachiyomi.ui.reader.loader
 
-import java.util.Locale
-import java.io.File
-import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import mihon.core.archive.ArchiveReader
 import tachiyomi.core.common.util.system.ImageUtil
+import java.io.File
+import java.util.Locale
 
 /**
  * Loader used to load a chapter from an archive file.
