@@ -12,12 +12,16 @@ object LewdChecker {
     }
 
     private fun isHentaiTag(tag: String): Boolean {
-        return HENTAI_TAGS.any { tag.contains(it, ignoreCase = true) }
+        // "Young Adult" is an age group and "Adult Cast" is about the characters' age: neither is adult content.
+        val checked = NOT_LEWD.fold(tag) { rest, phrase -> rest.replace(phrase, "", ignoreCase = true) }
+        return HENTAI_TAGS.any { checked.contains(it, ignoreCase = true) }
     }
 
     private fun isHentaiSource(source: String): Boolean {
         return HENTAI_SOURCES.any { source.contains(it, ignoreCase = true) }
     }
+
+    private val NOT_LEWD = listOf("young adult", "young-adult", "adult cast")
 
     private val HENTAI_TAGS = listOf(
         "hentai",

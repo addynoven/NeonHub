@@ -187,7 +187,8 @@ class AnimeLibraryViewModel(
                         libraryPreferences.animeSortingMode.changes(),
                         libraryPreferences.randomAnimeSortSeed.changes(),
                         libraryPreferences.randomAnimeCategorySeeds.changes(),
-                    ) { sort, _, _ -> sort },
+                        libraryPreferences.sortTagsForLibrary.changes(),
+                    ) { sort, _, _, _ -> sort },
                     ::Pair,
                 ),
                 // SY <--

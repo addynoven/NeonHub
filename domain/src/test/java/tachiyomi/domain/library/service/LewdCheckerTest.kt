@@ -22,5 +22,6 @@ class LewdCheckerTest {
     fun `ordinary entries are not lewd`() {
         LewdChecker.isLewd("MangaDex", listOf("Action", "Romance")) shouldBe false
         LewdChecker.isLewd(null, null) shouldBe false
+        LewdChecker.isLewd(null, listOf("Young Adult", "Adult Cast")) shouldBe false
     }
 }

@@ -2,10 +2,12 @@ package mihon.core.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import eu.kanade.presentation.category.LockTimesScreen
+import eu.kanade.presentation.category.SortTagsScreen
+import eu.kanade.presentation.category.SourceCategoriesScreen
 import eu.kanade.presentation.entries.RecommendsScreen
-import eu.kanade.tachiyomi.ui.browse.smartsearch.FindInSourceScreen
-import eu.kanade.tachiyomi.ui.browse.smartsearch.SmartSearchScreen
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
+import eu.kanade.presentation.library.BatchRecommendationsScreen
 import eu.kanade.presentation.more.settings.screen.DiscordAccountsScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
@@ -27,14 +29,11 @@ import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.screen.about.OpenSourceLicensesScreen
 import eu.kanade.presentation.more.settings.screen.advanced.ClearAnimeDatabaseScreen
 import eu.kanade.presentation.more.settings.screen.advanced.ClearDatabaseScreen
+import eu.kanade.presentation.more.settings.screen.advanced.ExtensionHealthScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColorPickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStorePluginsScreen
-import eu.kanade.presentation.category.LockTimesScreen
-import eu.kanade.presentation.category.SortTagsScreen
-import eu.kanade.presentation.library.BatchRecommendationsScreen
-import eu.kanade.presentation.category.SourceCategoriesScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
@@ -43,7 +42,6 @@ import eu.kanade.presentation.more.settings.screen.data.SyncTriggerOptionsScreen
 import eu.kanade.presentation.more.settings.screen.debug.BackupSchemaScreen
 import eu.kanade.presentation.more.settings.screen.debug.DebugInfoScreen
 import eu.kanade.presentation.more.settings.screen.debug.LogViewerScreen
-import eu.kanade.presentation.more.settings.screen.advanced.ExtensionHealthScreen
 import eu.kanade.presentation.more.settings.screen.debug.WorkerInfoScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAudioScreen
@@ -77,6 +75,8 @@ import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaSearchSc
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceScreen
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.GlobalMangaSearchScreen
+import eu.kanade.tachiyomi.ui.browse.smartsearch.FindInSourceScreen
+import eu.kanade.tachiyomi.ui.browse.smartsearch.SmartSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import eu.kanade.tachiyomi.ui.deeplink.anime.DeepLinkAnimeScreen
 import eu.kanade.tachiyomi.ui.deeplink.manga.DeepLinkMangaScreen

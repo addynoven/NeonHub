@@ -36,7 +36,10 @@ class SecurityPreferences(
     )
 
     /** Times of day the app lock applies to, as "startMinute,endMinute". Empty means any time. */
-    val authenticatorTimeRanges: Preference<Set<String>> = preferenceStore.getStringSet("biometric_time_ranges", emptySet())
+    val authenticatorTimeRanges: Preference<Set<String>> = preferenceStore.getStringSet(
+        "biometric_time_ranges",
+        emptySet(),
+    )
 
     /** Days of the week the app lock applies to, one bit per day (see [LOCK_ALL_DAYS]). */
     val authenticatorDays: Preference<Int> = preferenceStore.getInt("biometric_days", LOCK_ALL_DAYS)

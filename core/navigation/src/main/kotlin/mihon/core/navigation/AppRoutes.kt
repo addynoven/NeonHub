@@ -89,7 +89,6 @@ data class GlobalMangaSearchRoute(
     val extensionFilter: String? = null,
 ) : NavKey
 
-
 @Serializable
 data object UpcomingMangaRoute : NavKey
 

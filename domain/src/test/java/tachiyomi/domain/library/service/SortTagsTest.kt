@@ -33,6 +33,7 @@ class SortTagsTest {
         val tags = listOf("Drama", "Action")
         SortTags.rank(tags, listOf("Action", "Drama")) shouldBe 0
         SortTags.rank(tags, listOf("Action")) shouldBe 1
+        SortTags.rank(tags, listOf(" action ")) shouldBe 1
         SortTags.rank(tags, listOf("Romance")) shouldBe Int.MAX_VALUE
         SortTags.rank(tags, null) shouldBe Int.MAX_VALUE
     }

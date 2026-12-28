@@ -46,7 +46,7 @@ object SortTags {
      */
     fun rank(tags: List<String>, genres: List<String>?): Int {
         if (genres.isNullOrEmpty()) return Int.MAX_VALUE
-        val index = tags.indexOfFirst { it in genres }
+        val index = tags.indexOfFirst { tag -> genres.any { it.trim().equals(tag, ignoreCase = true) } }
         return if (index == -1) Int.MAX_VALUE else index
     }
 }

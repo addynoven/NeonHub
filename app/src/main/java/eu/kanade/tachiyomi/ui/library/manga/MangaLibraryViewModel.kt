@@ -175,7 +175,8 @@ class MangaLibraryViewModel(
                         libraryPreferences.mangaSortingMode.changes(),
                         libraryPreferences.randomMangaSortSeed.changes(),
                         libraryPreferences.randomMangaCategorySeeds.changes(),
-                    ) { sort, _, _ -> sort },
+                        libraryPreferences.sortTagsForLibrary.changes(),
+                    ) { sort, _, _, _ -> sort },
                     ::Pair,
                 ),
                 // SY <--

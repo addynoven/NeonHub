@@ -21,6 +21,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -172,7 +173,10 @@ private fun TimePickerDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (Duration) -> Unit,
 ) {
-    val state = rememberTimePickerState(is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current))
+    // Keyed by the title so the end picker does not start as the start picker was left
+    val state = key(title) {
+        rememberTimePickerState(is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current))
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = title) },

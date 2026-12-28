@@ -98,16 +98,31 @@ class BatchRecommendationsRunner(
                 entryId = entry.id,
                 type = RelatedEntryType.ANIME,
                 title = entry.title,
-                trackerIds = RelatedProviderSetup.trackerIds(getAnimeTracks.await(id).map { it.trackerId to it.remoteId }),
+                trackerIds = RelatedProviderSetup.trackerIds(
+                    getAnimeTracks.await(id).map {
+                        it.trackerId to it.remoteId
+                    },
+                ),
                 coverUrl = entry.thumbnailUrl,
             )
         } else {
             val entry = getManga.await(id) ?: return null
             RelatedQuery(
                 entryId = entry.id,
-                type = if (LnReaderNovelSource.isLnReaderId(entry.source)) RelatedEntryType.NOVEL else RelatedEntryType.MANGA,
+                type = if (LnReaderNovelSource.isLnReaderId(
+                        entry.source,
+                    )
+                ) {
+                    RelatedEntryType.NOVEL
+                } else {
+                    RelatedEntryType.MANGA
+                },
                 title = entry.title,
-                trackerIds = RelatedProviderSetup.trackerIds(getMangaTracks.await(id).map { it.trackerId to it.remoteId }),
+                trackerIds = RelatedProviderSetup.trackerIds(
+                    getMangaTracks.await(id).map {
+                        it.trackerId to it.remoteId
+                    },
+                ),
                 coverUrl = entry.thumbnailUrl,
             )
         }

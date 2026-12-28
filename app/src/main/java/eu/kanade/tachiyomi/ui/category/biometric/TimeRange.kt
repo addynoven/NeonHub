@@ -31,11 +31,17 @@ data class TimeRange(private val startTime: Duration, private val endTime: Durat
     }
 
     fun conflictsWith(other: TimeRange): Boolean {
-        return startTime in other.startTime..other.endTime || endTime in other.startTime..other.endTime
+        // Two ranges of a clock overlap exactly when one of them holds the other's start.
+        return other.startTime in this || startTime in other
     }
 
     operator fun contains(other: Duration): Boolean {
-        return other in startTime..endTime
+        // A range that ends before it starts runs over midnight.
+        return if (startTime <= endTime) {
+            other in startTime..endTime
+        } else {
+            other >= startTime || other <= endTime
+        }
     }
 
     companion object {
