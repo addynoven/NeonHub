@@ -24,6 +24,7 @@ import tachiyomi.domain.storage.service.StorageManager
 class LocalNovelSource(
     private val context: Context,
     private val storageManager: StorageManager,
+    private val showHiddenFolders: () -> Boolean = { false },
 ) : CatalogueSource, NovelSource, UnmeteredSource {
 
     override val id: Long = ID
@@ -80,7 +81,12 @@ class LocalNovelSource(
     override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("Unused")
 
     private fun entries(): List<UniFile> = storageManager.getLocalNovelSourceDirectory()?.listFiles().orEmpty()
-        .filter { !it.name.orEmpty().startsWith('.') && (it.isDirectory || it.isBook()) }
+        .filter {
+            // KMK -->
+            val hidden = it.name.orEmpty().startsWith('.')
+            (!hidden || (it.isDirectory && showHiddenFolders())) && (it.isDirectory || it.isBook())
+            // KMK <--
+        }
 
     private fun find(name: String): UniFile? = storageManager.getLocalNovelSourceDirectory()?.findFile(name)
 

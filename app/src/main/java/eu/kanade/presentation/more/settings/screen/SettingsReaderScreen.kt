@@ -1,5 +1,8 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -69,6 +72,10 @@ data object SettingsReaderScreen : SearchableSettings {
                 subtitle = stringResource(MR.strings.pref_show_reading_mode_summary),
             ),
             Preference.PreferenceItem.SwitchPreference(
+                preference = readerPref.smallerTapZone,
+                title = stringResource(TLMR.strings.pref_smaller_tap_zone),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
                 preference = readerPref.showNavigationOverlayOnStart,
                 title = stringResource(MR.strings.pref_show_navigation_mode),
                 subtitle = stringResource(MR.strings.pref_show_navigation_mode_summary),
@@ -90,6 +97,9 @@ data object SettingsReaderScreen : SearchableSettings {
                 subtitle = stringResource(MR.strings.pref_flash_page_summ),
             ),
             getDisplayGroup(readerPreferences = readerPref),
+            // KMK -->
+            getPerformanceGroup(readerPreferences = readerPref),
+            // KMK <--
             getEInkGroup(readerPreferences = readerPref),
             getReadingGroup(readerPreferences = readerPref),
             getPagedGroup(readerPreferences = readerPref),
@@ -101,6 +111,58 @@ data object SettingsReaderScreen : SearchableSettings {
             // SY <--
         )
     }
+
+    // KMK -->
+    @Composable
+    private fun getPerformanceGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val displayProfile by readerPreferences.displayProfile.collectAsState()
+        val chooseProfile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri ?: return@rememberLauncherForActivityResult
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            readerPreferences.displayProfile.set(uri.toString())
+        }
+        val automatic = stringResource(TLMR.strings.pref_reader_automatic)
+        return Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.pref_category_reader_performance),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.readerThreads,
+                    entries = (0..5).associateWith { if (it == 0) automatic else it.toString() },
+                    title = stringResource(TLMR.strings.pref_reader_threads),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.archiveReaderMode,
+                    entries = mapOf(
+                        ReaderPreferences.ArchiveReaderMode.LOAD_FROM_FILE to
+                            stringResource(TLMR.strings.pref_archive_from_file),
+                        ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY to
+                            stringResource(TLMR.strings.pref_archive_in_memory),
+                        ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK to
+                            stringResource(TLMR.strings.pref_archive_to_disk),
+                    ),
+                    title = stringResource(TLMR.strings.pref_archive_reader_mode),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.alwaysDecodeLongStripWithSsiv,
+                    title = stringResource(TLMR.strings.pref_legacy_long_strip_decoder),
+                    subtitle = stringResource(TLMR.strings.pref_legacy_long_strip_decoder_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.maxTileSize,
+                    entries = listOf(0, 8192, 6144, 4096, 3072, 2048)
+                        .associateWith { if (it == 0) automatic else it.toString() },
+                    title = stringResource(TLMR.strings.pref_max_tile_size),
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TLMR.strings.pref_display_profile),
+                    subtitle = displayProfile.ifBlank { automatic },
+                    onClick = { chooseProfile.launch(arrayOf("*/*")) },
+                ),
+            ),
+        )
+    }
+    // KMK <--
 
     @Composable
     private fun getDisplayGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
@@ -426,6 +488,17 @@ data object SettingsReaderScreen : SearchableSettings {
                     preference = readerPreferences.cropBordersWebtoon,
                     title = stringResource(MR.strings.pref_crop_borders),
                 ),
+                // SY -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.cropBordersContinuousVertical,
+                    title = stringResource(TLMR.strings.pref_crop_borders_long_strip_gaps),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.continuousVerticalTappingByPage,
+                    title = stringResource(TLMR.strings.pref_tap_scroll_page),
+                    subtitle = stringResource(TLMR.strings.pref_tap_scroll_page_summary),
+                ),
+                // SY <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = dualPageSplitPref,
                     title = stringResource(MR.strings.pref_dual_page_split),

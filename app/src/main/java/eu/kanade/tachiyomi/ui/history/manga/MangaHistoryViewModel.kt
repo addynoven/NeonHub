@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.history.manga
 
+import tachiyomi.core.common.preference.TriState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -84,9 +85,17 @@ class MangaHistoryViewModel(
 
     private val pendingRemoval = PendingHistoryRemoval()
 
-    private val history = searchQuery
-        .flatMapLatest { query ->
-            getHistory.subscribeEntries(query ?: "")
+    private val history = combine(
+        searchQuery,
+        // KMK -->
+        libraryPreferences.historyUnfinishedTitle.changes(),
+        libraryPreferences.historyUnfinishedItem.changes(),
+        libraryPreferences.historyNotInLibrary.changes(),
+        ::HistoryQuery,
+        // KMK <--
+    )
+        .flatMapLatest { (query, unfinishedTitle, unfinishedItem, notInLibrary) ->
+            getHistory.subscribeEntries(query ?: "", unfinishedTitle, unfinishedItem, notInLibrary)
                 .distinctUntilChanged()
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
@@ -297,3 +306,12 @@ class MangaHistoryViewModel(
         data object HistoryCleared : Event
     }
 }
+
+// KMK -->
+private data class HistoryQuery(
+    val query: String?,
+    val unfinishedTitle: TriState,
+    val unfinishedItem: TriState,
+    val notInLibrary: TriState,
+)
+// KMK <--

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.library.manga
 
+import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.manga.LibraryManga
 
@@ -20,5 +21,8 @@ class MangaLibraryItem(
         val unreadCount: Long,
         val isLocal: Boolean,
         val sourceLanguage: String,
+        // KMK -->
+        val source: Source? = null,
+        // KMK <--
     )
 }

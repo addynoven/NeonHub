@@ -159,10 +159,12 @@ class ReaderSettingsViewModel(
      */
     val longStrip = settings(
         preferences.cropBordersWebtoon,
+        preferences.cropBordersContinuousVertical,
         preferences.webtoonDisableZoomOut,
     ) {
         LongStripSettings(
             cropBorders = cropBordersWebtoon.get(),
+            cropBordersGaps = cropBordersContinuousVertical.get(),
             zoomOutDisabled = webtoonDisableZoomOut.get(),
         )
     }

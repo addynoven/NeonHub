@@ -1,5 +1,8 @@
 package eu.kanade.presentation.library.manga
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.items
@@ -59,6 +62,9 @@ internal fun MangaLibraryComfortableGrid(
                         isLocal = libraryItem.badges.isLocal,
                         sourceLanguage = libraryItem.badges.sourceLanguage,
                     )
+                    // KMK -->
+                    libraryItem.badges.source?.let { MangaSourceIcon(source = it, modifier = Modifier.height(18.dp)) }
+                    // KMK <--
                 },
                 onLongClick = { onLongClick(libraryItem.libraryManga) },
                 onClick = { onClick(libraryItem.libraryManga) },

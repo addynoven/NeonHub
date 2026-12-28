@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.library.manga
 
+import tachiyomi.domain.source.manga.model.StubMangaSource
+import tachiyomi.domain.source.manga.model.Source
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -481,6 +483,7 @@ class MangaLibraryViewModel(
             libraryPreferences.filterIntervalCustom.changes(),
             libraryPreferences.showLewdFilter.changes(),
             libraryPreferences.filterLewdManga.changes(),
+            libraryPreferences.sourceBadge.changes(),
         ) {
             ItemPreferences(
                 downloadBadge = it[0] as Boolean,
@@ -496,6 +499,7 @@ class MangaLibraryViewModel(
                 filterCompleted = it[10] as TriState,
                 filterIntervalCustom = it[11] as TriState,
                 filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
+                    sourceBadge = it[14] as Boolean,
             )
         }
     }
@@ -540,6 +544,15 @@ class MangaLibraryViewModel(
                             } else {
                                 ""
                             },
+                            // KMK -->
+                            source = if (prefs.sourceBadge) {
+                                sourceManager.getOrStub(libraryManga.manga.source).let {
+                                    Source(it.id, it.lang, it.name, supportsLatest = false, isStub = it is StubMangaSource)
+                                }
+                            } else {
+                                null
+                            },
+                            // KMK <--
                         ),
                     )
                 }
@@ -1110,6 +1123,7 @@ class MangaLibraryViewModel(
         val unreadBadge: Boolean,
         val localBadge: Boolean,
         val languageBadge: Boolean,
+        val sourceBadge: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,

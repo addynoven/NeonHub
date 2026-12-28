@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.history.manga
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.FilterList
+import eu.kanade.presentation.history.HistoryFilterDialog
 import android.content.Context
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -74,10 +78,18 @@ fun mangaHistoryTab(
         null
     }
 
+    // KMK -->
+    var showFilters by remember { mutableStateOf(false) }
+    // KMK <--
+
     return TabContent(
         titleRes = AYMR.strings.label_history,
         searchEnabled = true,
         content = { contentPadding, _ ->
+            // KMK -->
+            if (showFilters) HistoryFilterDialog(onDismissRequest = { showFilters = false })
+            // KMK <--
+
             HistoryScreen(
                 content = state.list,
                 media = HistoryMedia.Manga,
@@ -190,6 +202,13 @@ fun mangaHistoryTab(
         actions =
         persistentListOf(
             historyLayoutAction(),
+            // KMK -->
+            AppBar.Action(
+                title = stringResource(MR.strings.action_filter),
+                icon = Icons.Outlined.FilterList,
+                onClick = { showFilters = true },
+            ),
+            // KMK <--
             AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),
                 icon = Icons.Outlined.DeleteSweep,

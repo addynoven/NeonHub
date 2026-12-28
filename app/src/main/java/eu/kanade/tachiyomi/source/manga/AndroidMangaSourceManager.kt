@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.source.manga
 
+import tachiyomi.domain.library.service.LibraryPreferences
 import android.content.Context
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -42,6 +43,7 @@ class AndroidMangaSourceManager(
     private val extensionManager: MangaExtensionManager,
     private val sourceRepository: MangaStubSourceRepository,
     private val localSource: LocalMangaSource,
+    private val libraryPreferences: LibraryPreferences,
     private val storageManager: StorageManager,
     private val downloadManager: Lazy<MangaDownloadManager>,
     private val exhPreferences: ExhPreferences,
@@ -77,7 +79,7 @@ class AndroidMangaSourceManager(
                 val mutableMap = ConcurrentHashMap<Long, MangaSource>(
                     mapOf(LocalMangaSource.ID to localSource),
                 )
-                mutableMap[LocalNovelSource.ID] = LocalNovelSource(context, storageManager)
+                mutableMap[LocalNovelSource.ID] = LocalNovelSource(context, storageManager, libraryPreferences.allowLocalSourceHiddenFolders::get)
                 if (ehEnabled) {
                     mutableMap[eHentaiSource.id] = eHentaiSource
                     registerStubSource(StubMangaSource.from(eHentaiSource))

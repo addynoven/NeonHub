@@ -1,5 +1,6 @@
 package tachiyomi.data.history.manga
 
+import tachiyomi.core.common.preference.TriState
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -31,9 +32,19 @@ class MangaHistoryRepositoryImpl(
             .subscribeToList()
     }
 
-    override fun getMangaHistoryEntries(query: String): Flow<List<MangaHistoryEntry>> {
+    override fun getMangaHistoryEntries(
+        query: String,
+        unfinishedTitle: TriState,
+        unfinishedItem: TriState,
+        notInLibrary: TriState,
+    ): Flow<List<MangaHistoryEntry>> {
         return database.historyViewQueries
-            .getHistoryEntries(query, MangaHistoryMapper::mapMangaHistoryEntry)
+            .getHistoryEntries(
+                query,
+                unfinishedTitle.toFilter(),
+                unfinishedItem.toFilter(),
+                notInLibrary.toFilter(),
+                MangaHistoryMapper::mapMangaHistoryEntry)
             .subscribeToList()
     }
 
@@ -100,3 +111,11 @@ class MangaHistoryRepositoryImpl(
         }
     }
 }
+
+// KMK -->
+private fun TriState.toFilter(): Long = when (this) {
+    TriState.DISABLED -> -1L
+    TriState.ENABLED_IS -> 1L
+    TriState.ENABLED_NOT -> 0L
+}
+// KMK <--

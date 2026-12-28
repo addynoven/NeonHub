@@ -49,7 +49,18 @@ abstract class ViewerNavigation(
 
     /** Returns regions with applied inversion. */
     fun getRegions(): List<Region> {
-        return regionList.map { it.invert(invertMode) }
+        // KMK --> narrower edge zones: 0.33 becomes 0.25 and 0.66 becomes 0.75
+        fun Float.edge() = when {
+            !smallerTapZone -> this
+            this == 0.33f -> 0.25f
+            this == 0.66f -> 0.75f
+            else -> this
+        }
+        return regionList.map {
+            val rect = with(it.rect) { Rect(left.edge(), top.edge(), right.edge(), bottom.edge()) }
+            it.copy(rect = rect).invert(invertMode)
+        }
+        // KMK <--
     }
 
     fun getAction(pos: Offset): Action {
@@ -64,6 +75,14 @@ abstract class ViewerNavigation(
         NavigationRegion.RIGHT -> if (isReversed) Action.BACKWARD else Action.FORWARD
         NavigationRegion.LEFT -> if (isReversed) Action.FORWARD else Action.BACKWARD
     }
+
+    // KMK -->
+    companion object {
+        /** Kept in step with the preference by the reader. */
+        @Volatile
+        var smallerTapZone = false
+    }
+    // KMK <--
 
     override fun equals(other: Any?): Boolean =
         other is ViewerNavigation &&

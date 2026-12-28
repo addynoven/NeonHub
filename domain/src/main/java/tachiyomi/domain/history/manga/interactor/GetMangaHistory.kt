@@ -1,5 +1,6 @@
 package tachiyomi.domain.history.manga.interactor
 
+import tachiyomi.core.common.preference.TriState
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.manga.model.MangaHistory
@@ -20,7 +21,12 @@ class GetMangaHistory(
         return repository.getMangaHistory(query)
     }
 
-    fun subscribeEntries(query: String): Flow<List<MangaHistoryEntry>> {
-        return repository.getMangaHistoryEntries(query)
+    fun subscribeEntries(
+        query: String,
+        unfinishedTitle: TriState = TriState.DISABLED,
+        unfinishedItem: TriState = TriState.DISABLED,
+        notInLibrary: TriState = TriState.DISABLED,
+    ): Flow<List<MangaHistoryEntry>> {
+        return repository.getMangaHistoryEntries(query, unfinishedTitle, unfinishedItem, notInLibrary)
     }
 }

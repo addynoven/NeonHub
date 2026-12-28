@@ -152,7 +152,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             }
         }
         settingsViewModel.longStrip.collectChanges(scope) { old, new ->
-            if (old != null && old.cropBorders != new.cropBorders) {
+            if (old != null && (old.cropBorders != new.cropBorders || old.cropBordersGaps != new.cropBordersGaps)) {
                 refreshAdapter()
             }
             if (old?.zoomOutDisabled != new.zoomOutDisabled) {
@@ -275,6 +275,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Scrolls up by [scrollDistance].
      */
     override fun moveBackward() {
+        // SY -->
+        if (scrollByPage(-1)) return
+        // SY <--
         if (general.usePageTransitions) {
             recycler.smoothScrollBy(0, -scrollDistance)
         } else {
@@ -286,12 +289,33 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Scrolls down by [scrollDistance].
      */
     override fun moveForward() {
+        // SY -->
+        if (scrollByPage(1)) return
+        // SY <--
         if (general.usePageTransitions) {
             recycler.smoothScrollBy(0, scrollDistance)
         } else {
             recycler.scrollBy(0, scrollDistance)
         }
     }
+
+    // SY -->
+    /** Long strip with gaps can tap from page to page instead of by screen height. */
+    private fun scrollByPage(step: Int): Boolean {
+        if (isContinuous || !activity.appGraph.readerPreferences.continuousVerticalTappingByPage.get()) return false
+        val current = layoutManager.findLastEndVisibleItemPosition()
+        val target = current + step
+        if (adapter.items.getOrNull(current) !is ReaderPage || adapter.items.getOrNull(target) !is ReaderPage) {
+            return false
+        }
+        if (general.usePageTransitions) {
+            recycler.smoothScrollToPosition(target)
+        } else {
+            layoutManager.scrollToPositionWithOffset(target, 0)
+        }
+        return true
+    }
+    // SY <--
 
     /**
      * Scrolls one screen over a period of time

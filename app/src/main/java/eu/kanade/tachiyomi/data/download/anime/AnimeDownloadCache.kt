@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.anime
 
+import tachiyomi.domain.download.service.DownloadPreferences
 import android.content.Context
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
@@ -73,6 +74,7 @@ class AnimeDownloadCache(
     private val provider: AnimeDownloadProvider,
     private val sourceManager: AnimeSourceManager,
     private val storageManager: StorageManager,
+    private val downloadPreferences: DownloadPreferences,
 ) {
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -87,7 +89,11 @@ class AnimeDownloadCache(
      * The interval after which this cache should be invalidated. 1 hour shouldn't cause major
      * issues, as the cache is only used for UI feedback.
      */
-    private val renewInterval = 1.hours.inWholeMilliseconds
+    // KMK --> -1 rescans only when asked
+    private val renewInterval: Long
+        get() = downloadPreferences.downloadCacheRenewInterval.get()
+            .let { if (it < 0) Long.MAX_VALUE / 2 else it.hours.inWholeMilliseconds }
+    // KMK <--
 
     /**
      * The last time the cache was refreshed.
@@ -368,7 +374,7 @@ class AnimeDownloadCache(
      */
     private fun renewCache(notifyOnIndexStart: Boolean = true) {
         // Avoid renewing cache if in the process nor too often
-        if (lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob?.isActive == true) {
+        if (lastRenew != 0L && lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob?.isActive == true) {
             return
         }
 

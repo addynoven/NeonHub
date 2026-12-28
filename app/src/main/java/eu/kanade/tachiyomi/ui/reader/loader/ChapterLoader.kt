@@ -100,6 +100,7 @@ class ChapterLoader(
         )
         return when {
             isDownloaded -> DownloadPageLoader(
+                archiveReaderMode = readerPreferences.archiveReaderMode.get(),
                 context,
                 chapter,
                 manga,
@@ -111,7 +112,11 @@ class ChapterLoader(
             source is LocalMangaSource -> source.getFormat(chapter.chapter).let { format ->
                 when (format) {
                     is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
+                    is Format.Archive -> ArchivePageLoader(
+                        format.file.archiveReader(context),
+                        readerPreferences.archiveReaderMode.get(),
+                        context.externalCacheDir,
+                    )
                     is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
                 }
             }

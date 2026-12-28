@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader
 
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.assist.AssistContent
@@ -340,6 +342,14 @@ class ReaderActivity : BaseActivity() {
         settingsViewModel.general.collectChanges(lifecycleScope, ::applyGeneralSettings)
         setMenuVisibility(viewModel.state.value.menuVisible)
         enableExhAutoScroll()
+        // KMK -->
+        readerPreferences.displayProfile.changes()
+            .onEach(::setDisplayProfile)
+            .launchIn(lifecycleScope)
+        readerPreferences.smallerTapZone.changes()
+            .onEach { ViewerNavigation.smallerTapZone = it }
+            .launchIn(lifecycleScope)
+        // KMK <--
         readerPreferences.pageLayout.changes()
             .drop(1)
             .onEach { viewModel.setDoublePages((viewer as? PagerViewer)?.config?.doublePages ?: false) }
@@ -608,7 +618,13 @@ class ReaderActivity : BaseActivity() {
         val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
         val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
-        val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
+        val cropBorderGaps by readerPreferences.cropBordersContinuousVertical.collectAsState()
+        val isGaps = ReadingMode.fromPreference(viewModel.getMangaReadingMode()) == ReadingMode.CONTINUOUS_VERTICAL
+        val cropEnabled = when {
+            isPagerType -> cropBorderPaged
+            isGaps -> cropBorderGaps
+            else -> cropBorderWebtoon
+        }
         // SY -->
         val readerBottomButtons by readerPreferences.readerBottomButtons.changes().map { it.toImmutableSet() }
             .collectAsState(persistentSetOf())
@@ -1378,4 +1394,19 @@ private fun viewerColorFilter(grayscale: Boolean, invertedColors: Boolean): Colo
         matrix *= ColorMatrix().apply { setToSaturation(0f) }
     }
     return ColorFilter.colorMatrix(matrix)
+
+    // KMK --> colour profile for the pages drawn by SubsamplingScaleImageView
+    private fun setDisplayProfile(uri: String) {
+        if (uri.isBlank()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                contentResolver.openInputStream(uri.toUri())?.use {
+                    SubsamplingScaleImageView.setDisplayProfile(it.readBytes())
+                }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Could not read the display profile" }
+            }
+        }
+    }
+    // KMK <--
 }

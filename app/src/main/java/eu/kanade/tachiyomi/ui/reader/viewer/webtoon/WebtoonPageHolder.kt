@@ -203,7 +203,8 @@ class WebtoonPageHolder(
                     ReaderPageImageView.Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
                         minimumScaleType = SubsamplingScaleImageView.SCALE_TYPE_FIT_WIDTH,
-                        cropBorders = viewer.longStrip.cropBorders,
+                        cropBorders = viewer.longStrip
+                            .run { if (viewer.isContinuous) cropBorders else cropBordersGaps },
                     ),
                 )
                 removeErrorLayout()

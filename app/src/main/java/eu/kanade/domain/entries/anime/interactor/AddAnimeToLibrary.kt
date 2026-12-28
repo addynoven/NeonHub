@@ -1,5 +1,6 @@
 package eu.kanade.domain.entries.anime.interactor
 
+import tachiyomi.domain.library.service.LibraryPreferences
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -29,6 +30,7 @@ class AddAnimeToLibrary(
     private val addTracks: AddAnimeTracks,
     private val updateAnime: UpdateAnime,
     private val getAnime: GetAnime,
+    private val libraryPreferences: LibraryPreferences,
     private val updateAnimeFromRemote: UpdateAnimeFromRemote,
 ) {
 
@@ -48,21 +50,26 @@ class AddAnimeToLibrary(
     private suspend fun fetchFromSource(anime: Anime) {
         val source = sourceManager.getOrStub(anime.source)
         if (source is StubAnimeSource) return
+        // KMK -->
+        val fetchDetails = libraryPreferences.fetchMetadataOnAdd.get()
+        val fetchEpisodes = libraryPreferences.fetchChaptersOnAdd.get()
+        if (!fetchDetails && !fetchEpisodes) return
+        // KMK <--
         try {
             val local = getAnime.await(anime.id) ?: anime
             when (local.fetchType) {
                 FetchType.Episodes -> updateAnimeFromRemote.awaitEpisodesUpdate(
                     source = source,
                     anime = local,
-                    fetchDetails = true,
-                    fetchEpisodes = true,
+                    fetchDetails = fetchDetails,
+                    fetchEpisodes = fetchEpisodes,
                 ).getOrThrow()
 
                 FetchType.Seasons -> updateAnimeFromRemote.awaitSeasonsUpdate(
                     source = source,
                     anime = local,
-                    fetchDetails = true,
-                    fetchSeasons = true,
+                    fetchDetails = fetchDetails,
+                    fetchSeasons = fetchEpisodes,
                 ).getOrThrow()
             }
         } catch (e: Throwable) {

@@ -1,5 +1,8 @@
 package eu.kanade.presentation.library.manga
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -123,6 +126,9 @@ fun MangaLibraryContent(
                                         isLocal = libraryItem.badges.isLocal,
                                         sourceLanguage = libraryItem.badges.sourceLanguage,
                                     )
+                                    // KMK -->
+                                    libraryItem.badges.source?.let { MangaSourceIcon(source = it, modifier = Modifier.height(18.dp)) }
+                                    // KMK <--
                                 },
                                 onLongClick = { onToggleRangeSelection(libraryItem.libraryManga) },
                                 onClick = { onClickManga(libraryItem.libraryManga) },

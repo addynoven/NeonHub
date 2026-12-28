@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.library.anime
 
+import tachiyomi.domain.source.anime.model.StubAnimeSource
+import tachiyomi.domain.source.anime.model.AnimeSource
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -508,6 +510,7 @@ class AnimeLibraryViewModel(
             libraryPreferences.filterIntervalCustom.changes(),
             libraryPreferences.showLewdFilter.changes(),
             libraryPreferences.filterLewdAnime.changes(),
+            libraryPreferences.sourceBadge.changes(),
             transform = {
                 ItemPreferences(
                     downloadBadge = it[0] as Boolean,
@@ -523,6 +526,7 @@ class AnimeLibraryViewModel(
                     filterCompleted = it[10] as TriState,
                     filterIntervalCustom = it[11] as TriState,
                     filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
+                    sourceBadge = it[14] as Boolean,
                 )
             },
         )
@@ -570,6 +574,15 @@ class AnimeLibraryViewModel(
                             } else {
                                 ""
                             },
+                            // KMK -->
+                            source = if (prefs.sourceBadge) {
+                                source.let {
+                                    AnimeSource(it.id, it.lang, it.name, supportsLatest = false, isStub = it is StubAnimeSource)
+                                }
+                            } else {
+                                null
+                            },
+                            // KMK <--
                         ),
                     )
                 }
@@ -1152,6 +1165,7 @@ class AnimeLibraryViewModel(
         val unseenBadge: Boolean,
         val localBadge: Boolean,
         val languageBadge: Boolean,
+        val sourceBadge: Boolean,
         val skipOutsideReleasePeriod: Boolean,
 
         val globalFilterDownloaded: Boolean,

@@ -1,5 +1,6 @@
 package eu.kanade.domain.entries.manga.interactor
 
+import tachiyomi.domain.library.service.LibraryPreferences
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.manga.model.toSManga
 import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
@@ -30,6 +31,7 @@ class AddMangaToLibrary(
     private val addTracks: AddMangaTracks,
     private val updateManga: UpdateManga,
     private val getManga: GetManga,
+    private val libraryPreferences: LibraryPreferences,
     private val syncChaptersWithSource: SyncChaptersWithSource,
 ) {
 
@@ -48,17 +50,22 @@ class AddMangaToLibrary(
     private suspend fun fetchFromSource(manga: Manga) {
         val source = sourceManager.getOrStub(manga.source)
         if (source is StubMangaSource) return
+        // KMK -->
+        val fetchDetails = libraryPreferences.fetchMetadataOnAdd.get()
+        val fetchChapters = libraryPreferences.fetchChaptersOnAdd.get()
+        if (!fetchDetails && !fetchChapters) return
+        // KMK <--
         try {
             withIOContext {
                 val local = getManga.await(manga.id) ?: manga
                 val update = source.getMangaUpdate(
                     local.toSManga(),
                     emptyList(),
-                    fetchDetails = true,
-                    fetchChapters = true,
+                    fetchDetails = fetchDetails,
+                    fetchChapters = fetchChapters,
                 )
-                updateManga.awaitUpdateFromSource(local, update.manga, false)
-                syncChaptersWithSource.await(update.chapters, local, source, false)
+                if (fetchDetails) updateManga.awaitUpdateFromSource(local, update.manga, false)
+                if (fetchChapters) syncChaptersWithSource.await(update.chapters, local, source, false)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e

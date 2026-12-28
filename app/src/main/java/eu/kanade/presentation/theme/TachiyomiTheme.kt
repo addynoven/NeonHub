@@ -1,5 +1,6 @@
 package eu.kanade.presentation.theme
 
+import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
@@ -122,6 +123,7 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.COTTONCANDY to CottoncandyColorScheme,
     AppTheme.DOOM to DoomColorScheme,
     AppTheme.TOKYONIGHT to TokyoNightColorScheme,
+    AppTheme.CATPPUCCIN to CatppuccinColorScheme,
     AppTheme.GREEN_APPLE to GreenAppleColorScheme,
     AppTheme.LAVENDER to LavenderColorScheme,
     AppTheme.MATRIX to MatrixColorScheme,

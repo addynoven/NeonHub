@@ -1,5 +1,6 @@
 package tachiyomi.source.local.entries.manga
 
+import tachiyomi.domain.library.service.LibraryPreferences
 import android.content.Context
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
@@ -66,6 +67,7 @@ class LocalMangaSource(
     private val coverManager: LocalMangaCoverManager,
     private val xml: XML,
     private val json: Json,
+    private val libraryPreferences: LibraryPreferences,
 ) : CatalogueSource, UnmeteredSource {
 
     @Suppress("PrivatePropertyName")
@@ -89,6 +91,11 @@ class LocalMangaSource(
 
     override suspend fun getLatestUpdates(page: Int) = getSearchManga(page, "", LatestFilters)
 
+    // KMK -->
+    private fun isVisible(name: String?): Boolean =
+        !name.orEmpty().startsWith('.') || libraryPreferences.allowLocalSourceHiddenFolders.get()
+    // KMK <--
+
     override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage = withIOContext {
         val lastModifiedLimit = if (filters === LatestFilters) {
             System.currentTimeMillis() - LATEST_THRESHOLD
@@ -98,7 +105,7 @@ class LocalMangaSource(
 
         var mangaDirs = fileSystem.getFilesInBaseDirectory()
             // Filter out files that are hidden and is not a folder
-            .filter { it.isDirectory && !it.name.orEmpty().startsWith('.') }
+            .filter { it.isDirectory && isVisible(it.name) }
             .distinctBy { it.name }
             .filter {
                 if (lastModifiedLimit == 0L && query.isBlank()) {

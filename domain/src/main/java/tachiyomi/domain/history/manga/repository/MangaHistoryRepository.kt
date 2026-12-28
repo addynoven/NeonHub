@@ -1,5 +1,6 @@
 package tachiyomi.domain.history.manga.repository
 
+import tachiyomi.core.common.preference.TriState
 import kotlinx.coroutines.flow.Flow
 import tachiyomi.domain.history.manga.model.MangaHistory
 import tachiyomi.domain.history.manga.model.MangaHistoryEntry
@@ -10,7 +11,12 @@ interface MangaHistoryRepository {
 
     fun getMangaHistory(query: String): Flow<List<MangaHistoryWithRelations>>
 
-    fun getMangaHistoryEntries(query: String): Flow<List<MangaHistoryEntry>>
+    fun getMangaHistoryEntries(
+        query: String,
+        unfinishedTitle: TriState = TriState.DISABLED,
+        unfinishedItem: TriState = TriState.DISABLED,
+        notInLibrary: TriState = TriState.DISABLED,
+    ): Flow<List<MangaHistoryEntry>>
 
     suspend fun getLastMangaHistory(): MangaHistoryWithRelations?
 

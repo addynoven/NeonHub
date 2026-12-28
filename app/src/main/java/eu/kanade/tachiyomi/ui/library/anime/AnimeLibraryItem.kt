@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.library.anime
 
+import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.anime.LibraryAnime
 
@@ -20,5 +21,8 @@ class AnimeLibraryItem(
         val unseenCount: Long,
         val isLocal: Boolean,
         val sourceLanguage: String,
+        // KMK -->
+        val source: AnimeSource? = null,
+        // KMK <--
     )
 }

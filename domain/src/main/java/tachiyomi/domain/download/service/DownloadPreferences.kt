@@ -25,6 +25,10 @@ class DownloadPreferences(
         "",
     )
 
+    // KMK -->
+    val downloadCacheRenewInterval: Preference<Int> = preferenceStore.getInt("download_cache_renew_interval", 1)
+    // KMK <--
+
     val downloadedEpisodeColumns: Preference<Int> = preferenceStore.getInt("downloaded_episode_columns", 1)
 
     val downloadedEpisodeCardOverlay: Preference<Boolean> = preferenceStore.getBoolean(

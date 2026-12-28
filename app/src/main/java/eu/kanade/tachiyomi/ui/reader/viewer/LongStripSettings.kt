@@ -5,5 +5,6 @@ package eu.kanade.tachiyomi.ui.reader.viewer
  */
 data class LongStripSettings(
     val cropBorders: Boolean,
+    val cropBordersGaps: Boolean,
     val zoomOutDisabled: Boolean,
 )

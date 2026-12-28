@@ -90,7 +90,10 @@ internal class HttpPageLoader(
 
         val pages = page.chapter.pages.orEmpty()
         if (page.index !in pages.indices) return@withContext
-        pages.loadByRollingChunked(page.index, 3, 5) { chunks ->
+        // KMK --> a chosen number of loading threads, else ramp from 3 to 5
+        val threads = readerPreferences.readerThreads.get()
+        pages.loadByRollingChunked(page.index, threads.takeIf { it > 0 } ?: 3, threads.takeIf { it > 0 } ?: 5) { chunks ->
+            // KMK <--
             val continueLoading = chunks.take(2).flatten().map { it.index }.toSet()
             downloadJobs.keys.filter { it !in continueLoading }
                 .forEach { downloadJobs.remove(it)?.cancel() }

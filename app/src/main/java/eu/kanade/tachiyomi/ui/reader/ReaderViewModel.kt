@@ -1148,6 +1148,8 @@ class ReaderViewModel(
         val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
         return if (isPagerType) {
             readerPreferences.cropBorders.toggle()
+        } else if (ReadingMode.fromPreference(getMangaReadingMode()) == ReadingMode.CONTINUOUS_VERTICAL) {
+            readerPreferences.cropBordersContinuousVertical.toggle()
         } else {
             readerPreferences.cropBordersWebtoon.toggle()
         }

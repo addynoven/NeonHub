@@ -1,5 +1,8 @@
 package eu.kanade.presentation.library.anime
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -123,6 +126,9 @@ fun AnimeLibraryContent(
                                         isLocal = libraryItem.isLocal,
                                         sourceLanguage = libraryItem.badges.sourceLanguage,
                                     )
+                                    // KMK -->
+                                    libraryItem.badges.source?.let { AnimeSourceIcon(source = it, modifier = Modifier.height(18.dp)) }
+                                    // KMK <--
                                 },
                                 onLongClick = { onToggleRangeSelection(libraryItem.libraryAnime) },
                                 onClick = { onClickAnime(libraryItem.libraryAnime) },
