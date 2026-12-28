@@ -1,5 +1,11 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source
 
+import eu.kanade.presentation.browse.searchSources
+import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
+import kotlinx.collections.immutable.toImmutableList
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.TravelExplore
@@ -35,9 +41,13 @@ fun animeSourcesTab(): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<AnimeSourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
 
     return TabContent(
         titleRes = AYMR.strings.label_anime_sources,
+        searchEnabled = true,
+        searchQuery = searchQuery,
+        onChangeSearchQuery = { searchQuery = it },
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
@@ -60,7 +70,13 @@ fun animeSourcesTab(): TabContent {
         ),
         content = { contentPadding, snackbarHostState ->
             AnimeSourcesScreen(
-                state = state,
+                state = state.copy(
+                    items = state.items.searchSources(
+                        query = searchQuery,
+                        isHeader = { it is AnimeSourceUiModel.Header },
+                        sourceName = { (it as? AnimeSourceUiModel.Item)?.source?.name },
+                    ).toImmutableList(),
+                ),
                 contentPadding = contentPadding,
                 onClickItem = { source, listing ->
                     // SY -->

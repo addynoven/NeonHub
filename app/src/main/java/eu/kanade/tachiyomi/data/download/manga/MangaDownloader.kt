@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download.manga
 
+import tachiyomi.core.common.util.system.TallImageSplitter
 import android.content.Context
 import aniyomi.util.DataSaver
 import aniyomi.util.DataSaver.Companion.getImage
@@ -578,6 +579,7 @@ class MangaDownloader(
             }
 
             // When the page is ready, set page path, progress (just in case) and status
+            splitTallImageIfNeeded(tmpDir, filename)
             page.uri = file.uri
             page.progress = 100
             page.status = Page.State.READY
@@ -587,6 +589,21 @@ class MangaDownloader(
             page.progress = 0
             page.status = Page.State.ERROR
             notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
+        }
+    }
+
+    private fun splitTallImageIfNeeded(tmpDir: UniFile, filename: String) {
+        if (!downloadPreferences.splitTallImages.get()) return
+
+        try {
+            // Gone once split
+            val original = tmpDir.listFiles()?.firstOrNull {
+                val name = it.name.orEmpty()
+                name.startsWith("$filename.") && !name.endsWith(".tmp")
+            } ?: return
+            TallImageSplitter.split(tmpDir, original, filename)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to split downloaded image" }
         }
     }
 

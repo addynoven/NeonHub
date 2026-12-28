@@ -278,6 +278,7 @@ interface AppGraph : ViewModelGraph {
 
     val preferenceStore: PreferenceStore
     val basePreferences: BasePreferences
+    val downloadCleaner: eu.kanade.tachiyomi.data.download.DownloadCleaner
     val uiPreferences: UiPreferences
     val modePreferences: eu.kanade.domain.ui.ModePreferences
     val extensionHealthPreferences: eu.kanade.tachiyomi.extension.health.ExtensionHealthPreferences

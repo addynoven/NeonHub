@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.data.backup.create
 
+import eu.kanade.tachiyomi.data.backup.models.BackupFeed
+import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
+import eu.kanade.tachiyomi.data.backup.create.creators.SavedSearchFeedBackupCreator
 import android.content.Context
 import android.net.Uri
 import com.hippo.unifile.UniFile
@@ -77,6 +80,7 @@ class BackupCreator(
     private val mangaSourcesBackupCreator: MangaSourcesBackupCreator,
     private val extensionsBackupCreator: ExtensionsBackupCreator,
     private val mergeBackup: MergeBackup,
+    private val savedSearchFeedBackupCreator: SavedSearchFeedBackupCreator,
     private val backupFileValidator: BackupFileValidator,
 ) {
     @AssistedFactory
@@ -159,6 +163,8 @@ class BackupCreator(
                             backupAnimeExtensionStore = backupAnimeExtensionStores(options),
                             backupCustomButton = backupCustomButtons(options),
                             backupMergedEntries = if (options.libraryEntries) mergeBackup.create() else emptyList(),
+                            backupSavedSearches = backupSavedSearches(options),
+                            backupFeeds = backupFeeds(options),
                         ),
                     )
                     if (writer.isEmpty) {
@@ -181,6 +187,28 @@ class BackupCreator(
             throw e
         }
     }
+
+    private suspend fun backupSavedSearches(options: BackupOptions): List<BackupSavedSearch> {
+        if (!options.savedSearchesFeeds) return emptyList()
+
+        return savedSearchFeedBackupCreator.savedSearches()
+    }
+
+    private suspend fun backupFeeds(options: BackupOptions): List<BackupFeed> {
+        if (!options.savedSearchesFeeds) return emptyList()
+
+        return savedSearchFeedBackupCreator.feeds()
+    }
+
+    /** The parts of a sync upload that are not tied to a single entry or preference. */
+    suspend fun addSyncExtras(backup: Backup, options: BackupOptions): Backup = backup.copy(
+        backupMangaExtensionStore = backupMangaExtensionStores(options),
+        backupAnimeExtensionStore = backupAnimeExtensionStores(options),
+        backupCustomButton = backupCustomButtons(options),
+        backupMergedEntries = if (options.libraryEntries) mergeBackup.create() else emptyList(),
+        backupSavedSearches = backupSavedSearches(options),
+        backupFeeds = backupFeeds(options),
+    )
 
     suspend fun backupAnimeCategories(options: BackupOptions): List<BackupCategory> {
         if (!options.categories) return emptyList()

@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
+import eu.kanade.tachiyomi.data.backup.models.BackupFeed
+import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
+import eu.kanade.tachiyomi.data.backup.restore.restorers.SavedSearchFeedRestorer
 import android.content.Context
 import android.net.Uri
 import dev.zacsweers.metro.Assisted
@@ -43,6 +46,7 @@ import tachiyomi.domain.source.anime.repository.AnimeStubSourceRepository
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.repository.MangaStubSourceRepository
 import tachiyomi.domain.source.manga.service.MangaSourceManager
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import java.io.File
@@ -74,6 +78,7 @@ class BackupRestorer(
     private val animeStubSourceRepository: AnimeStubSourceRepository,
     private val backupDecoder: BackupDecoder,
     private val mergeBackup: MergeBackup,
+    private val savedSearchFeedRestorer: SavedSearchFeedRestorer,
 ) {
 
     @AssistedFactory
@@ -141,6 +146,9 @@ class BackupRestorer(
         if (options.extensionStores) {
             restoreAmount += backup.backupAnimeExtensionStore.size + backup.backupMangaExtensionStore.size
         }
+        if (options.savedSearchesFeeds) {
+            restoreAmount += 1
+        }
         if (options.customButtons) {
             restoreAmount += 1
         }
@@ -184,6 +192,9 @@ class BackupRestorer(
             }
             if (options.extensionStores) {
                 restoreExtensionStores(backup.backupAnimeExtensionStore, backup.backupMangaExtensionStore)
+            }
+            if (options.savedSearchesFeeds) {
+                restoreSavedSearchesFeeds(backup.backupSavedSearches, backup.backupFeeds)
             }
             if (options.customButtons) {
                 restoreCustomButtons(backup.backupCustomButton)
@@ -405,6 +416,22 @@ class BackupRestorer(
                     isSync,
                 )
             }
+    }
+
+    private fun CoroutineScope.restoreSavedSearchesFeeds(
+        savedSearches: List<BackupSavedSearch>,
+        feeds: List<BackupFeed>,
+    ) = launch {
+        ensureActive()
+        savedSearchFeedRestorer(savedSearches, feeds)
+
+        val progress = restoreProgress.incrementAndGet()
+        notifier.showRestoreProgress(
+            context.stringResource(TLMR.strings.saved_searches_feeds),
+            progress,
+            restoreAmount,
+            isSync,
+        )
     }
 
     private fun CoroutineScope.restoreCustomButtons(customButtons: List<BackupCustomButtons>) = launch {

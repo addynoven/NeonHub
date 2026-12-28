@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.browse.manga.migration.sources
 
+import eu.kanade.presentation.browse.sourceNameMatches
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
@@ -21,9 +25,13 @@ fun migrateMangaSourceTab(): TabContent {
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<MigrateMangaSourceViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
 
     return TabContent(
         titleRes = MR.strings.label_migration,
+        searchEnabled = true,
+        searchQuery = searchQuery,
+        onChangeSearchQuery = { searchQuery = it },
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
@@ -35,7 +43,9 @@ fun migrateMangaSourceTab(): TabContent {
         ),
         content = { contentPadding, _ ->
             MigrateMangaSourceScreen(
-                state = state,
+                state = state.copy(
+                    items = state.items.filter { sourceNameMatches(it.first.name, searchQuery) },
+                ),
                 contentPadding = contentPadding,
                 onClickItem = { source ->
                     navigator.push(MigrateMangaRoute(source.id))

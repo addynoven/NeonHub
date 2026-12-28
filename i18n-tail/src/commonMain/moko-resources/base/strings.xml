@@ -1342,4 +1342,16 @@
     <string name="app_icon_red">Red</string>
     <string name="app_icon_blue">Blue</string>
     <string name="app_icon_purple">Purple</string>
+    <string name="pref_split_tall_images">Split tall images</string>
+    <string name="pref_split_tall_images_summary">Cuts very tall manga pages into parts while downloading</string>
+    <string name="pref_clean_downloads">Clean up downloads</string>
+    <string name="pref_clean_downloads_summary">Delete downloads you no longer need. Asks before deleting.</string>
+    <string name="clean_downloads_orphaned">Not matching any entry or chapter/episode</string>
+    <string name="clean_downloads_read">Already read or watched</string>
+    <string name="clean_downloads_not_in_library">Entries not in the library</string>
+    <string name="clean_downloads_queue_busy">Finish or clear the download queue first</string>
+    <string name="clean_downloads_searching">Looking for downloads to clean up…</string>
+    <string name="clean_downloads_nothing">Nothing to clean up</string>
+    <string name="clean_downloads_confirm">Delete %1$d downloaded folders and files? This cannot be undone.</string>
+    <string name="clean_downloads_done">Deleted %1$d folders and files</string>
 </resources>
