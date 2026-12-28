@@ -282,6 +282,10 @@ clock in Home's top bar, which carries the tab's new-chapter badge. It shows a r
 Popular, Latest or saved search) and up to two "More by" rows. Home only reads what is stored; it calls no
 tracker or metadata service. Code: `ui/home/rows`, `tachiyomi.domain.home`, `data/home`.
 
+The banner is always the last title read or watched: partway resumes it (rereads and rewatches too), finished
+gives the next, and with no next it says "Finished" and opens the title's page. The only thing Home hides is
+adult titles ("Mature" alone does not count), with the switch in Settings > Appearance and in Edit Home.
+
 ## Auto-track starts earlier
 
 Auto-track also takes an entry up once it is really being read or watched: three pages of a manga chapter, a

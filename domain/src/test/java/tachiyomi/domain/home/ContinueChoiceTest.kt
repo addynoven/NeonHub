@@ -22,13 +22,35 @@ class ContinueChoiceTest {
     }
 
     @Test
-    fun `a title with nothing left gives way to the one before`() = runTest {
+    fun `a finished one with nothing next stays as finished`() = runTest {
         val done = episode.copy(finished = true)
-        // An older unfinished episode of the same title does not count: the title's latest history decides
+
+        ContinueChoice.choose(listOf(chapter, done)) { null } shouldBe
+            ContinueTarget(done, 20, isNext = false, isFinished = true)
+        ContinueChoice.choose(emptyList()) { null } shouldBe null
+    }
+
+    @Test
+    fun `the newest wins over an older unfinished one`() = runTest {
+        val done = episode.copy(finished = true)
         val older = episode.copy(itemId = 19, readAt = 150)
 
-        ContinueChoice.choose(listOf(chapter, done, older)) { null } shouldBe ContinueTarget(chapter, 10, false)
-        ContinueChoice.choose(listOf(done)) { null } shouldBe null
+        ContinueChoice.choose(listOf(chapter, older, done)) { null }?.history shouldBe done
+    }
+
+    @Test
+    fun `a seen episode watched again and left partway is resumed`() = runTest {
+        val partway = ContinueChoice.leftPartway(secondMillis = 60_000, totalMillis = 150_000, seenFraction = 0.85f)
+        val again = episode.copy(finished = !partway)
+
+        ContinueChoice.choose(listOf(again)) { 21 } shouldBe ContinueTarget(again, 20, isNext = false)
+    }
+
+    @Test
+    fun `a position at the start or past the seen point is not partway`() {
+        ContinueChoice.leftPartway(secondMillis = 0, totalMillis = 150_000, seenFraction = 0.85f) shouldBe false
+        ContinueChoice.leftPartway(secondMillis = 140_000, totalMillis = 150_000, seenFraction = 0.85f) shouldBe false
+        ContinueChoice.leftPartway(secondMillis = 60_000, totalMillis = 0, seenFraction = 0.85f) shouldBe false
     }
 
     @Test

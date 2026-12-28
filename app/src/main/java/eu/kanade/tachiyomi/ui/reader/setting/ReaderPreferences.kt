@@ -304,6 +304,19 @@ class ReaderPreferences(
     // J2K <--
 
     // SY -->
+
+    /**
+     * Ids of chapters that were already read, opened again and left partway: the read mark and the page alone cannot
+     * tell that from a finished one. Home resumes these.
+     */
+    val rereadPartway = preferenceStore.getStringSet(Preference.appStateKey("reread_partway_chapters"), emptySet())
+
+    fun setRereadPartway(chapterId: Long, partway: Boolean) {
+        val ids = rereadPartway.get()
+        val id = chapterId.toString()
+        if ((id in ids) != partway) rereadPartway.set(if (partway) ids + id else ids - id)
+    }
+
     val preserveReadingPosition = preferenceStore.getBoolean("eh_preserve_reading_position", false)
 
     val readerBottomButtons = preferenceStore.getStringSet(

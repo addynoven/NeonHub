@@ -32,6 +32,19 @@ class HomeAdultTest {
     }
 
     @Test
+    fun `Mature alone is not adult on Home`() {
+        hides(genres = listOf("Mature")) shouldBe false
+        hides(genres = listOf("Drama", " MATURE ")) shouldBe false
+    }
+
+    @Test
+    fun `Mature beside a real adult tag or an NSFW source is still left out`() {
+        hides(genres = listOf("Mature", "Smut")) shouldBe true
+        hides(genres = listOf("Mature 18+")) shouldBe true
+        hides(nsfwSource = true, genres = listOf("Mature")) shouldBe true
+    }
+
+    @Test
     fun `rows the user added stay as they are`() {
         listOf(HomeRowType.POPULAR, HomeRowType.LATEST, HomeRowType.SEARCH, HomeRowType.PINNED_AUTHOR)
             .none(HomeAdult::filtersRow) shouldBe true

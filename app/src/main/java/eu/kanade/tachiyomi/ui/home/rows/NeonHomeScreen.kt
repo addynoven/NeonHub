@@ -53,9 +53,11 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.EditHomeRoute
 import mihon.core.navigation.HomeRecentsRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MangaRoute
 import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
@@ -86,13 +88,25 @@ fun NeonHomeScreen() {
     val openCard: (HomeCard) -> Unit = { card -> scope.launch { navigator.push(viewModel.routeFor(card)) } }
     val openRow: (HomeRow) -> Unit = { row -> scope.launch { viewModel.routeFor(row)?.let(navigator::push) } }
     val resume: (HomeBanner) -> Unit = { banner ->
-        if (banner.isAnime) {
-            scope.launch {
+        when {
+            banner.isFinished -> navigator.push(
+                if (banner.isAnime) AnimeRoute(banner.entryId) else MangaRoute(banner.entryId),
+            )
+
+            banner.isAnime -> scope.launch {
                 val external = context.appGraph.playerPreferences.alwaysUseExternalPlayer().get()
-                MainActivity.startPlayerActivity(context, banner.entryId, banner.itemId, external)
+                MainActivity.startPlayerActivity(
+                    context,
+                    banner.entryId,
+                    banner.itemId,
+                    external,
+                    resumeSaved = banner.resumeAgain,
+                )
             }
-        } else {
-            context.startActivity(ReaderActivity.newIntent(context, banner.entryId, banner.itemId))
+
+            else -> context.startActivity(
+                ReaderActivity.newIntent(context, banner.entryId, banner.itemId, banner.resumePage),
+            )
         }
     }
 

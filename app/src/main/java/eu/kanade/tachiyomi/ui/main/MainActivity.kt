@@ -946,12 +946,14 @@ class MainActivity : BaseActivity() {
             hosterIndex: Int = -1,
             videoIndex: Int = -1,
             hosterList: List<Hoster>? = null,
+            /** Open at the saved position even if the episode is already seen. */
+            resumeSaved: Boolean = false,
         ) {
             if (extPlayer) {
                 // Resolving the link can take seconds; the dialogs that call this close right away
                 // and would cancel the launch with them.
                 withContext(NonCancellable) {
-                    startExternalPlayer(context, animeId, episodeId, sourceId, video)
+                    startExternalPlayer(context, animeId, episodeId, sourceId, video, resumeSaved)
                 }
             } else {
                 context.startActivity(
@@ -962,7 +964,7 @@ class MainActivity : BaseActivity() {
                         hosterList,
                         hosterIndex,
                         videoIndex,
-                    ),
+                    ).putExtra(PlayerActivity.RESUME_EPISODE, if (resumeSaved) episodeId else -1L),
                 )
             }
         }
@@ -973,6 +975,7 @@ class MainActivity : BaseActivity() {
             episodeId: Long,
             sourceId: Long?,
             video: Video?,
+            resumeSaved: Boolean,
         ) {
             withUIContext { context.toast(TLMR.strings.opening_external_player) }
             var extVideo = video
@@ -986,7 +989,7 @@ class MainActivity : BaseActivity() {
                 extVideo = extVideo.copyHttpServer(port)
             }
             val intent = try {
-                ExternalIntents.newIntent(context, animeId, episodeId, extVideo)
+                ExternalIntents.newIntent(context, animeId, episodeId, extVideo, resumeSaved)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
                 withUIContext { context.toast(e.message) }
