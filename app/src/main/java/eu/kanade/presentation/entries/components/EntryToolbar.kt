@@ -61,8 +61,6 @@ fun EntryToolbar(
     // KMK -->
     /** Anime only: fetch the Watch order and Recommendations again, past their cache. */
     onClickRefreshRelated: (() -> Unit)?,
-    /** Set when the source has suggestions; listed here if the settings put them in the overflow menu. */
-    onClickSuggestions: (() -> Unit)? = null,
     // KMK <--
     // SY <--
     // For action mode
@@ -82,7 +80,6 @@ fun EntryToolbar(
     onClickHosterPriority: (() -> Unit)? = null,
 ) {
     val navigator = LocalNavigator.current
-    val suggestionsInOverflow = rememberSuggestionsPlacement() == SuggestionsPlacement.OVERFLOW
     var showMergeDialog by remember { mutableStateOf(false) }
     fun onHomeClicked() = navigator.popTo { route ->
         route is SourceFeedRoute || route is BrowseAnimeSourceRoute
@@ -262,14 +259,6 @@ fun EntryToolbar(
                             AppBar.OverflowAction(
                                 title = stringResource(TLMR.strings.action_refresh_related),
                                 onClick = onClickRefreshRelated,
-                            ),
-                        )
-                    }
-                    if (suggestionsInOverflow && onClickSuggestions != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(TLMR.strings.action_see_suggestions),
-                                onClick = onClickSuggestions,
                             ),
                         )
                     }

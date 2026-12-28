@@ -72,12 +72,11 @@ fun <L> RelatedTitlesSectionContent(
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     onSeeAll: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    showRecommendations: Boolean = true,
 ) {
     val merged = remember(local, titles) { WatchOrder.merge(local, titles, titleOf) }
     val recommendations = remember(localRecommendations, titles) {
         WatchOrder.recommendations(localRecommendations, titles, titleOf = titleOf)
-    }.takeIf { showRecommendations }.orEmpty()
+    }
 
     if (!merged.hasOrder && recommendations.isEmpty()) return
 

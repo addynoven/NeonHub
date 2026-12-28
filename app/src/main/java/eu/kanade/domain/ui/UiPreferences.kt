@@ -103,10 +103,6 @@ class UiPreferences(
     // KMK -->
     val showHomeOnRelatedAnimes: Preference<Boolean> = preferenceStore.getBoolean("show_home_on_related_animes", true)
 
-    val expandRelatedEntries: Preference<Boolean> = preferenceStore.getBoolean("expand_related_mangas", true)
-
-    val relatedEntriesInOverflow: Preference<Boolean> = preferenceStore.getBoolean("related_mangas_in_overflow", false)
-
     val showCast: Preference<Boolean> = preferenceStore.getBoolean("show_cast", true)
 
     // KMK - Cover-based theme -->

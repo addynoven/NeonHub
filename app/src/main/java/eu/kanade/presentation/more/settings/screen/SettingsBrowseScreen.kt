@@ -26,7 +26,6 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 
 @Serializable
 data object SettingsBrowseScreen : SearchableSettings {
@@ -55,9 +54,6 @@ data object SettingsBrowseScreen : SearchableSettings {
         val uiPreferences = remember { context.appGraph.uiPreferences }
         val hideFeedTab by remember { uiPreferences.hideFeedTab.asState(scope) }
         // SY <--
-        // KMK -->
-        val expandRelated by uiPreferences.expandRelatedEntries.collectAsState()
-        // KMK <--
 
         return listOf(
             Preference.PreferenceGroup(
@@ -124,20 +120,9 @@ data object SettingsBrowseScreen : SearchableSettings {
                         subtitle = stringResource(TLMR.strings.pref_related_search_fallback_summary),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
-                        preference = uiPreferences.expandRelatedEntries,
-                        title = stringResource(TLMR.strings.pref_expand_related_entries),
-                        subtitle = stringResource(TLMR.strings.pref_expand_related_entries_summary),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = uiPreferences.relatedEntriesInOverflow,
-                        title = stringResource(TLMR.strings.put_related_entries_in_overflow),
-                        subtitle = stringResource(TLMR.strings.put_related_entries_in_overflow_summary),
-                        enabled = !expandRelated,
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
                         preference = uiPreferences.showHomeOnRelatedAnimes,
-                        title = stringResource(TLMR.strings.pref_show_home_on_related_entries),
-                        subtitle = stringResource(TLMR.strings.pref_show_home_on_related_entries_summary),
+                        title = stringResource(TLMR.strings.pref_show_home_on_related_animes),
+                        subtitle = stringResource(TLMR.strings.pref_show_home_on_related_animes_summary),
                     ),
                 ),
             ),

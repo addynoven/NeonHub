@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Launch
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -62,7 +60,6 @@ import kotlinx.collections.immutable.persistentListOf
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -98,16 +95,7 @@ fun AnimeExtensionDetailsScreen(
                 navigateUp = navigateUp,
                 actions = {
                     AppBarActions(
-                        actions = listOfNotNull(
-                            // KMK -->
-                            url?.let {
-                                AppBar.Action(
-                                    title = stringResource(TLMR.strings.action_open_repo),
-                                    icon = Icons.AutoMirrored.Outlined.Launch,
-                                    onClick = { uriHandler.openUri(it) },
-                                )
-                            },
-                            // KMK <--
+                        actions = listOf(
                             AppBar.OverflowAction(
                                 title = stringResource(MR.strings.action_enable_all),
                                 onClick = onClickEnableAll,
@@ -135,7 +123,10 @@ fun AnimeExtensionDetailsScreen(
                 ?.contact
                 ?.website
                 ?.takeIf { it.isNotBlank() }
-                ?.let { website -> { uriHandler.openUri(website) } },
+                // KMK -->
+                .let { website -> website ?: url }
+                // KMK <--
+                ?.let { link -> { uriHandler.openUri(link) } },
             sources = state.sources,
             incognitoMode = state.isIncognito,
             onClickSourcePreferences = onClickSourcePreferences,

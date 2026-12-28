@@ -92,6 +92,6 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, second bat
   Settings that Komikku took from TachiyomiSY or Mihon keep those projects' credit above.
 
 Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, browse, migration and extension settings
-  Suggestions placement settings, filtering sources in categories, the "All sources" toggle, migration options
-  and source selection, migration entry scrolling, extension removal confirmation and the extension repo and
-  redundant extension notices.
+  The Home from Suggestions setting, filtering sources in categories, the "All sources" toggle, migration options
+  and source selection, migration entry scrolling, extension removal confirmation, the extension repo link and
+  the redundant extension notice.

@@ -407,8 +407,6 @@ private fun MangaScreenSmallImpl(
                 isManga = true,
                 sourceId = state.manga.source,
                 onClickRefreshRelated = onRefreshRelatedClick,
-                onClickSuggestions = onRelatedMangasScreenClick
-                    .takeIf { state.relatedSourceRecommendations.isNotEmpty() },
                 entryId = state.manga.id,
             )
         },
@@ -535,7 +533,6 @@ private fun MangaScreenSmallImpl(
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
                             onSeeAll = onRelatedMangasScreenClick.takeIf { state.hasKeywordRecommendations },
-                            onSeeSuggestions = onRelatedMangasScreenClick,
                         )
                     }
                     // KMK <--
@@ -706,8 +703,6 @@ fun MangaScreenLargeImpl(
                 isManga = true,
                 sourceId = state.manga.source,
                 onClickRefreshRelated = onRefreshRelatedClick,
-                onClickSuggestions = onRelatedMangasScreenClick
-                    .takeIf { state.relatedSourceRecommendations.isNotEmpty() },
                 entryId = state.manga.id,
             )
         },
@@ -817,7 +812,6 @@ fun MangaScreenLargeImpl(
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
                             onSeeAll = onRelatedMangasScreenClick.takeIf { state.hasKeywordRecommendations },
-                            onSeeSuggestions = onRelatedMangasScreenClick,
                         )
                         // KMK <--
                     }

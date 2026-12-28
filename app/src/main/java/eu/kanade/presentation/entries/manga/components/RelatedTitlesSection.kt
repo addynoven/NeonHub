@@ -4,9 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.entries.components.RelatedTitlesSectionContent
-import eu.kanade.presentation.entries.components.SuggestionsButton
-import eu.kanade.presentation.entries.components.SuggestionsPlacement
-import eu.kanade.presentation.entries.components.rememberSuggestionsPlacement
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.asMangaCover
 import tachiyomi.domain.related.model.RelatedMedia
@@ -32,13 +29,8 @@ fun RelatedTitlesSection(
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     onSeeAll: (() -> Unit)?,
-    onSeeSuggestions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val placement = rememberSuggestionsPlacement()
-    if (placement == SuggestionsPlacement.BUTTON && sourceRecommendations.isNotEmpty()) {
-        SuggestionsButton(onClick = onSeeSuggestions, modifier = modifier)
-    }
     val localRecommendations = remember(sourceRecommendations) { sourceRecommendations.distinctBy { it.url } }
     RelatedTitlesSectionContent(
         orderTitle = stringResource(TLMR.strings.related_reading_order),
@@ -53,6 +45,5 @@ fun RelatedTitlesSection(
         onRelatedMediaLongClick = onRelatedMediaLongClick,
         onSeeAll = onSeeAll,
         modifier = modifier,
-        showRecommendations = placement == SuggestionsPlacement.ROW,
     )
 }
