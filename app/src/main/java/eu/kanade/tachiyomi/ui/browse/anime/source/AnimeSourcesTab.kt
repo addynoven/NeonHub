@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source
 
+import eu.kanade.presentation.browse.SourceSearchArea
 import eu.kanade.presentation.browse.searchSources
 import eu.kanade.presentation.browse.anime.AnimeSourceUiModel
 import kotlinx.collections.immutable.toImmutableList
@@ -45,9 +46,6 @@ fun animeSourcesTab(): TabContent {
 
     return TabContent(
         titleRes = AYMR.strings.label_anime_sources,
-        searchEnabled = true,
-        searchQuery = searchQuery,
-        onChangeSearchQuery = { searchQuery = it },
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
@@ -69,30 +67,32 @@ fun animeSourcesTab(): TabContent {
             ),
         ),
         content = { contentPadding, snackbarHostState ->
-            AnimeSourcesScreen(
-                state = state.copy(
-                    items = state.items.searchSources(
-                        query = searchQuery,
-                        isHeader = { it is AnimeSourceUiModel.Header },
-                        sourceName = { (it as? AnimeSourceUiModel.Item)?.source?.name },
-                    ).toImmutableList(),
-                ),
-                contentPadding = contentPadding,
-                onClickItem = { source, listing ->
-                    // SY -->
-                    val route = when {
-                        listing == BrowseAnimeSourceViewModel.Listing.Popular &&
-                            viewModel.useNewSourceNavigation -> SourceFeedRoute(source.id)
-
-                        else -> BrowseAnimeSourceRoute(source.id, listing.query)
-                    }
-                    navigator.push(route)
-                    // SY <--
-                },
-                onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
-                onClickPin = viewModel::togglePin,
-                onLongClickItem = viewModel::showSourceDialog,
-            )
+            SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
+                AnimeSourcesScreen(
+                    state = state.copy(
+                        items = state.items.searchSources(
+                            query = searchQuery,
+                            isHeader = { it is AnimeSourceUiModel.Header },
+                            sourceName = { (it as? AnimeSourceUiModel.Item)?.source?.name },
+                        ).toImmutableList(),
+                    ),
+                    contentPadding = listPadding,
+                    onClickItem = { source, listing ->
+                        // SY -->
+                        val route = when {
+                            listing == BrowseAnimeSourceViewModel.Listing.Popular &&
+                                viewModel.useNewSourceNavigation -> SourceFeedRoute(source.id)
+    
+                            else -> BrowseAnimeSourceRoute(source.id, listing.query)
+                        }
+                        navigator.push(route)
+                        // SY <--
+                    },
+                    onClickDownloads = { navigator.push(DownloadedTitlesRoute(anime = true)) },
+                    onClickPin = viewModel::togglePin,
+                    onLongClickItem = viewModel::showSourceDialog,
+                )
+            }
 
             state.dialog?.let { dialog ->
                 val source = dialog.source

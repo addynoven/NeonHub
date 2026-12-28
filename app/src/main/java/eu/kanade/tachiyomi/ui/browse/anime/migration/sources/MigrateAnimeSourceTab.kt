@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.anime.migration.sources
 
+import eu.kanade.presentation.browse.SourceSearchArea
 import kotlinx.collections.immutable.toImmutableList
 import eu.kanade.presentation.browse.sourceNameMatches
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +33,6 @@ fun migrateAnimeSourceTab(): TabContent {
 
     return TabContent(
         titleRes = AYMR.strings.label_migration_anime,
-        searchEnabled = true,
-        searchQuery = searchQuery,
-        onChangeSearchQuery = { searchQuery = it },
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
@@ -45,17 +43,19 @@ fun migrateAnimeSourceTab(): TabContent {
             ),
         ),
         content = { contentPadding, _ ->
-            MigrateAnimeSourceScreen(
-                state = state.copy(
-                    items = state.items.filter { sourceNameMatches(it.first.name, searchQuery) }.toImmutableList(),
-                ),
-                contentPadding = contentPadding,
-                onClickItem = { source ->
-                    navigator.push(MigrateAnimeRoute(source.id))
-                },
-                onToggleSortingDirection = viewModel::toggleSortingDirection,
-                onToggleSortingMode = viewModel::toggleSortingMode,
-            )
+            SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
+                MigrateAnimeSourceScreen(
+                    state = state.copy(
+                        items = state.items.filter { sourceNameMatches(it.first.name, searchQuery) }.toImmutableList(),
+                    ),
+                    contentPadding = listPadding,
+                    onClickItem = { source ->
+                        navigator.push(MigrateAnimeRoute(source.id))
+                    },
+                    onToggleSortingDirection = viewModel::toggleSortingDirection,
+                    onToggleSortingMode = viewModel::toggleSortingMode,
+                )
+            }
         },
     )
 }

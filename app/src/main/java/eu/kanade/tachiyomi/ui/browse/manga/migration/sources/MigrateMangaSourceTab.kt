@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.migration.sources
 
+import eu.kanade.presentation.browse.SourceSearchArea
 import eu.kanade.presentation.browse.sourceNameMatches
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,9 +30,6 @@ fun migrateMangaSourceTab(): TabContent {
 
     return TabContent(
         titleRes = MR.strings.label_migration,
-        searchEnabled = true,
-        searchQuery = searchQuery,
-        onChangeSearchQuery = { searchQuery = it },
         actions = listOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
@@ -42,17 +40,19 @@ fun migrateMangaSourceTab(): TabContent {
             ),
         ),
         content = { contentPadding, _ ->
-            MigrateMangaSourceScreen(
-                state = state.copy(
-                    items = state.items.filter { sourceNameMatches(it.first.name, searchQuery) },
-                ),
-                contentPadding = contentPadding,
-                onClickItem = { source ->
-                    navigator.push(MigrateMangaRoute(source.id))
-                },
-                onToggleSortingDirection = viewModel::toggleSortingDirection,
-                onToggleSortingMode = viewModel::toggleSortingMode,
-            )
+            SourceSearchArea(searchQuery, { searchQuery = it }, contentPadding) { listPadding ->
+                MigrateMangaSourceScreen(
+                    state = state.copy(
+                        items = state.items.filter { sourceNameMatches(it.first.name, searchQuery) },
+                    ),
+                    contentPadding = listPadding,
+                    onClickItem = { source ->
+                        navigator.push(MigrateMangaRoute(source.id))
+                    },
+                    onToggleSortingDirection = viewModel::toggleSortingDirection,
+                    onToggleSortingMode = viewModel::toggleSortingMode,
+                )
+            }
         },
     )
 }
