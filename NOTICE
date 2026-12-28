@@ -26,6 +26,9 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   (domain/src/main/java/tachiyomi/domain/entries/BulkDuplicateResolver.kt,
   eu/kanade/tachiyomi/ui/browse/bulk/BulkFavoriteController.kt and
   eu/kanade/presentation/components/BulkDuplicateDialog.kt, rewritten on this app's data).
+  The library's merge, update selected, clean titles, language icon and empty category options follow its
+  LibraryTab.kt and LibraryScreenModel.kt; the flag emoji are its FlagEmoji
+  (presentation-core/src/main/java/tachiyomi/presentation/core/icons/FlagEmoji.kt, from TachiyomiSY).
   The Komikku name, logo, icons and translation strings are not used.
   The cover color pipeline is adapted from Komikku's MangaCoverMetadata and
   Palette.getBestColor() (original authors Jays2Kings and cuong-tran):

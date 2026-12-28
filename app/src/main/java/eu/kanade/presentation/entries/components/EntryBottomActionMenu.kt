@@ -329,6 +329,11 @@ fun LibraryBottomActionMenu(
     isManga: Boolean,
     modifier: Modifier = Modifier,
     onCastClicked: (() -> Unit)? = null,
+    // KMK -->
+    onMergeClicked: (() -> Unit)? = null,
+    onUpdateClicked: (() -> Unit)? = null,
+    onCleanTitlesClicked: (() -> Unit)? = null,
+    // KMK <--
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -428,6 +433,23 @@ fun LibraryBottomActionMenu(
                             expanded = overflowExpanded,
                             onDismissRequest = { overflowExpanded = false },
                         ) {
+                            // KMK -->
+                            listOf(
+                                TLMR.strings.action_update_selected to onUpdateClicked,
+                                TLMR.strings.action_merge to onMergeClicked,
+                                TLMR.strings.action_clean_titles to onCleanTitlesClicked,
+                            ).forEach { (label, onClick) ->
+                                if (onClick != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(text = stringResource(label)) },
+                                        onClick = {
+                                            onClick()
+                                            overflowExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                            // KMK <--
                             if (onMigrateClicked != null) {
                                 DropdownMenuItem(
                                     text = { Text(text = stringResource(MR.strings.action_migrate)) },

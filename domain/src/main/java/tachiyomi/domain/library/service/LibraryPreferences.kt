@@ -171,6 +171,13 @@ class LibraryPreferences(
 
     val languageBadge: Preference<Boolean> = preferenceStore.getBoolean("display_language_badge", false)
 
+    // KMK -->
+    val useLangIcon: Preference<Boolean> = preferenceStore.getBoolean("display_language_icon", false)
+
+    val showEmptyCategoriesSearch: Preference<Boolean> =
+        preferenceStore.getBoolean("show_empty_categories_search", true)
+    // KMK <--
+
     val newShowUpdatesCount: Preference<Boolean> = preferenceStore.getBoolean("library_show_updates_count", true)
     val newUpdatesCount: Preference<Int> = preferenceStore.getInt("library_unread_updates_count", 0)
 

@@ -28,13 +28,14 @@ import eu.kanade.domain.items.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.items.chapter.model.toSChapter
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateError
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
+import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -248,7 +249,12 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val groupMangaLibraryUpdateType = libraryPreferences.groupMangaLibraryUpdateType.get()
         // SY <--
 
-        val listToUpdate = if (categoryId != -1L) {
+        // KMK -->
+        val listToUpdate = if (inputData.getBoolean(KEY_SELECTION, false)) {
+            val selected = LibraryUpdateSelection.read(context, isManga = true)
+            libraryManga.filter { it.manga.id in selected }
+        } else if (categoryId != -1L) {
+            // KMK <--
             libraryManga.filter { it.category == categoryId }
         } else if (
             group == MangaLibraryGroup.BY_DEFAULT ||
@@ -703,6 +709,10 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         const val KEY_GROUP_EXTRA = "group_extra"
 
         private const val KEY_CHECK_EVERY_ENTRY = "check_every_entry"
+
+        // KMK -->
+        private const val KEY_SELECTION = "selection"
+        // KMK <--
         // SY <--
 
         fun cancelAllWorks(context: Context) {
@@ -769,6 +779,9 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             groupExtra: String? = null,
             // SY <--
             checkEveryEntry: Boolean = false,
+            // KMK -->
+            selectedIds: List<Long>? = null,
+            // KMK <--
         ): Boolean {
             val wm = context.workManager
             // Check if the MangaLibraryUpdateJob is already running
@@ -777,12 +790,19 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 return false
             }
 
+            // KMK -->
+            if (selectedIds != null) LibraryUpdateSelection.write(context, isManga = true, selectedIds)
+            // KMK <--
+
             val inputData = workDataOf(
                 KEY_CATEGORY to category?.id,
                 // SY -->
                 KEY_GROUP to group,
                 KEY_GROUP_EXTRA to groupExtra,
                 KEY_CHECK_EVERY_ENTRY to checkEveryEntry,
+                // KMK -->
+                KEY_SELECTION to (selectedIds != null),
+                // KMK <--
                 // SY <--
             )
 
