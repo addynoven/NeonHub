@@ -13,9 +13,10 @@ import tachiyomi.core.common.util.system.logcat
 class DelayedAnimeTrackingStore(context: Context) {
 
     /**
-     * Preference file where queued tracking updates are stored.
+     * Preference file where queued tracking updates are stored. Anime has its own: manga and anime
+     * track ids overlap, so in a shared file each retry job would take or drop the other's items.
      */
-    private val preferences = context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences("tracking_queue_anime", Context.MODE_PRIVATE)
 
     fun addAnime(trackId: Long, lastEpisodeSeen: Double) {
         val previousLastEpisodeSeen = preferences.getFloat(trackId.toString(), 0f)

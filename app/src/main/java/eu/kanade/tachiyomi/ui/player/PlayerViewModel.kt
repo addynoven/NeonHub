@@ -1850,10 +1850,18 @@ class PlayerViewModel(
             .map { it.toDbEpisode() }
     }
 
+    @Volatile
     private var hasTrackers: Boolean = false
+    private var trackersJob: Job? = null
     private val checkTrackers: (Anime) -> Unit = { anime ->
         val tracks = runBlocking { getTracks.await(anime.id) }
         hasTrackers = tracks.isNotEmpty()
+
+        // Follow later changes, so a tracker linked while the player is open counts at once
+        trackersJob?.cancel()
+        trackersJob = viewModelScope.launchIO {
+            getTracks.subscribe(anime.id).collect { hasTrackers = it.isNotEmpty() }
+        }
     }
 
     private var getHosterVideoLinksJob: Job? = null
