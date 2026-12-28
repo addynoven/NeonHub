@@ -23,7 +23,7 @@ internal class DownloadPageLoader(
     private val source: MangaSource,
     private val downloadManager: MangaDownloadManager,
     private val downloadProvider: MangaDownloadProvider,
-    private val archiveReaderMode: Int,
+    private val archiveReaderMode: Int = 0,
 ) : PageLoader() {
 
     private var archivePageLoader: ArchivePageLoader? = null

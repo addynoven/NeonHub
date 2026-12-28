@@ -100,13 +100,13 @@ class ChapterLoader(
         )
         return when {
             isDownloaded -> DownloadPageLoader(
-                archiveReaderMode = readerPreferences.archiveReaderMode.get(),
                 context,
                 chapter,
                 manga,
                 source,
                 downloadManager,
                 downloadProvider,
+                archiveReaderMode = readerPreferences.archiveReaderMode.get(),
             )
 
             source is LocalMangaSource -> source.getFormat(chapter.chapter).let { format ->
