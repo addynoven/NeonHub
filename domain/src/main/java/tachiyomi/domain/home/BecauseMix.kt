@@ -9,7 +9,13 @@ enum class BecauseLabel { SEQUEL, PREQUEL, SIDE_STORY, ADAPTATION }
 /**
  * One title related to the entry the row is about, from what is already saved.
  */
-data class BecauseCandidate<T>(val item: T, val title: String, val kind: RelatedKind)
+data class BecauseCandidate<T>(
+    val item: T,
+    val title: String,
+    val kind: RelatedKind,
+    /** The service and its id for this title, when it came from one. The same id is the same work. */
+    val id: String? = null,
+)
 
 data class BecauseItem<T>(val item: T, val label: BecauseLabel?)
 
@@ -22,7 +28,9 @@ object BecauseMix {
      * @param candidates in the order they are saved; sequels in reading or watch order.
      * @param isDone whether the user already read or watched this one.
      * @param isExcluded whether it may not be shown, e.g. it is in the library.
-     * @param entryTitle the title the row is about, never listed itself.
+     * @param entryTitle the title the row is about, never listed itself. Neither is anything sharing a name or an
+     * id with the [RelatedKind.CURRENT] candidate, which is that same title as the service knows it. Names are only
+     * ever compared as equal or not.
      */
     fun <T> mix(
         entryTitle: String,
@@ -31,7 +39,12 @@ object BecauseMix {
         isExcluded: (BecauseCandidate<T>) -> Boolean,
         limit: Int,
     ): List<BecauseItem<T>> {
-        val usable = candidates.filter { it.kind != RelatedKind.CURRENT }
+        // Every name and id the entry itself goes by
+        val seen = candidates.filter { it.kind == RelatedKind.CURRENT }.flatMapTo(HashSet()) { keys(it) }
+        seen.add(TitleMatcher.normalize(entryTitle))
+        val usable = candidates.filter { candidate ->
+            candidate.kind != RelatedKind.CURRENT && keys(candidate).none { it in seen }
+        }
         // The first sequel not done is the next one, even when it cannot be shown (it may be in the library)
         val nextSequel = usable.firstOrNull { it.kind == RelatedKind.SEQUEL && !isDone(it) }
         val ordered = listOfNotNull(nextSequel) +
@@ -39,13 +52,19 @@ object BecauseMix {
             usable.filter { tierOf(it.kind) == TIER_ADAPTATION } +
             usable.filter { tierOf(it.kind) == TIER_RECOMMENDATION }
 
-        val seen = mutableSetOf(TitleMatcher.normalize(entryTitle))
+        // Copies of one work: the first in this order stays, and it has the most telling label
         return ordered
-            .filter { seen.add(TitleMatcher.normalize(it.title)) }
+            .filter { candidate ->
+                val keys = keys(candidate)
+                keys.none { it in seen }.also { seen.addAll(keys) }
+            }
             .filterNot { isDone(it) || isExcluded(it) }
             .take(limit)
             .map { BecauseItem(it.item, labelOf(it.kind)) }
     }
+
+    private fun keys(candidate: BecauseCandidate<*>): List<String> =
+        listOfNotNull(TitleMatcher.normalize(candidate.title), candidate.id)
 
     private const val TIER_SEQUEL = 0
     private const val TIER_SIDE = 1

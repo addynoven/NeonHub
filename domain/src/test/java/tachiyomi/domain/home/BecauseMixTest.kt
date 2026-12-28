@@ -55,4 +55,38 @@ class BecauseMixTest {
         BecauseMix.mix("Show", twice, { false }, { false }, 10) shouldBe
             listOf(BecauseItem("Other", BecauseLabel.SIDE_STORY))
     }
+
+    @Test
+    fun `the watched show under the service's own name is left out, by name or id`() {
+        val found = BecauseMix.mix(
+            "Watched Show",
+            listOf(
+                BecauseCandidate("here", "Its Other Name", RelatedKind.CURRENT, "anilist:1"),
+                BecauseCandidate("same name", "Its Other Name", RelatedKind.SIDE_STORY),
+                BecauseCandidate("same id", "Short Name", RelatedKind.RECOMMENDATION, "anilist:1"),
+                BecauseCandidate("other", "The Movie", RelatedKind.SIDE_STORY, "anilist:2"),
+            ),
+            { false },
+            { false },
+            10,
+        )
+
+        found shouldBe listOf(BecauseItem("other", BecauseLabel.SIDE_STORY))
+    }
+
+    @Test
+    fun `one id under two names is listed once, with the more telling label`() {
+        val found = BecauseMix.mix(
+            "Show",
+            listOf(
+                BecauseCandidate("recommended", "Another name", RelatedKind.RECOMMENDATION, "anilist:3"),
+                BecauseCandidate("sequel", "Show 2", RelatedKind.SEQUEL, "anilist:3"),
+            ),
+            { false },
+            { false },
+            10,
+        )
+
+        found shouldBe listOf(BecauseItem("sequel", BecauseLabel.SEQUEL))
+    }
 }

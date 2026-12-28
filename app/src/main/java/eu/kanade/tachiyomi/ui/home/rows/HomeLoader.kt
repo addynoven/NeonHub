@@ -243,7 +243,8 @@ class HomeLoader(
             source = known?.source,
             url = known?.url,
         )
-        return BecauseCandidate(card, media.title, media.kind)
+        val id = media.externalId.takeIf { it.isNotBlank() }?.let { "${media.providerId}:$it" }
+        return BecauseCandidate(card, media.title, media.kind, id)
     }
 
     /** At most [AuthorRule.MAX_AUTOMATIC_ROWS] people worth a row. */
