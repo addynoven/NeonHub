@@ -18,6 +18,7 @@ import tachiyomi.domain.home.BecauseMix
 import tachiyomi.domain.home.BecauseRows
 import tachiyomi.domain.home.ContinueChoice
 import tachiyomi.domain.home.HistoryItem
+import tachiyomi.domain.home.HomeAdult
 import tachiyomi.domain.home.HomeIndex
 import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowOrder
@@ -54,17 +55,18 @@ class HomeLoader(
         fetches: Map<String, Long>,
     ): HomeContent {
         val index = HomeIndex(store.titles())
+        val adult = Adult(index)
         // The history queries already leave the secret categories out
         val mangaHistory = getMangaHistory.subscribeEntries("").first()
         val animeHistory = getAnimeHistory.subscribeEntries("").first()
 
-        val banner = banner(mangaHistory, animeHistory)
+        val banner = banner(mangaHistory, animeHistory, adult)
         val because = if (stored.any { it.key == HomeRowKeys.BECAUSE && it.hidden }) {
             emptyList()
         } else {
-            because(index, stored)
+            because(index, stored, adult)
         }
-        val authors = authorRows(index, stored, items, fetches)
+        val authors = authorRows(index, stored, items, fetches, adult)
 
         val automatic = buildList {
             add(HomeRowKeys.spec(HomeRowType.CONTINUE))
@@ -84,7 +86,8 @@ class HomeLoader(
                     val source = sources.get(spec.source)?.takeIf(sources::isShown) ?: return@mapNotNull null
                     val search = spec.savedSearch?.let { searches[it] ?: return@mapNotNull null }
                     val cards = items[spec.key]?.let { cached ->
-                        cardsOf(index, source, cached, excludeLibrary = spec.type.isAuthor)
+                        val saved = cardsOf(index, source, cached, excludeLibrary = spec.type.isAuthor)
+                        if (HomeAdult.filtersRow(spec.type)) saved.filterNot { adult.hides(it) } else saved
                     } ?: emptyList<HomeCard>().takeIf { spec.key in fetches }
                     // Nothing to show: the row hides itself until a later look finds something
                     HomeRow(spec, sourceName = source.name, savedSearchName = search?.name, cards = cards)
@@ -95,6 +98,24 @@ class HomeLoader(
         }
         val page = HomeRowOrder.spread(rows, { it.spec.type == HomeRowType.BECAUSE }, because.drop(1))
         return HomeContent(banner, onlyOnce(page))
+    }
+
+    /** The adult rule applied to what is stored: genres come from the stored entry a title or cover stands for. */
+    private inner class Adult(private val index: HomeIndex) {
+        val filter = sources.AdultFilter()
+        private val byId = index.visible.associateBy { it.isAnime to it.id }
+
+        suspend fun hides(title: HomeTitle) = filter.hides(title.isAnime, title.source, title.genres)
+
+        suspend fun hides(isAnime: Boolean, entryId: Long, source: Long) =
+            filter.hides(isAnime, source, byId[isAnime to entryId]?.genres)
+
+        suspend fun hides(card: HomeCard): Boolean {
+            val known = card.entryId?.let { byId[card.isAnime to it] } ?: index.known(card.isAnime, card.title)
+            return filter.hides(card.isAnime, card.source ?: known?.source, known?.genres)
+        }
+
+        suspend fun visible(): List<HomeTitle> = index.visible.filterNot { hides(it) }
     }
 
     /** A title shows once on the page, in the first row that has it. A row left with nothing goes. */
@@ -129,11 +150,18 @@ class HomeLoader(
         .filterNot { excludeLibrary && index.isInLibrary(source.isAnime, it.title, source.id, it.url) }
         .map { HomeCard(it.title, source.isAnime, it.coverUrl, source = source.id, url = it.url) }
 
-    private suspend fun banner(manga: List<MangaHistoryEntry>, anime: List<AnimeHistoryEntry>): HomeBanner? {
+    private suspend fun banner(
+        manga: List<MangaHistoryEntry>,
+        anime: List<AnimeHistoryEntry>,
+        adult: Adult,
+    ): HomeBanner? {
         val mangaByChapter = manga.associateBy { it.chapterId }
         val animeByEpisode = anime.associateBy { it.episodeId }
-        val history = manga.map { HistoryItem(false, it.mangaId, it.chapterId, it.readAt.time, it.chapterRead) } +
-            anime.map { HistoryItem(true, it.animeId, it.episodeId, it.seenAt.time, it.episodeSeen) }
+        // Left out before choosing, so the banner falls to the next title instead of staying empty
+        val history = manga.filterNot { adult.hides(false, it.mangaId, it.coverData.sourceId) }
+            .map { HistoryItem(false, it.mangaId, it.chapterId, it.readAt.time, it.chapterRead) } +
+            anime.filterNot { adult.hides(true, it.animeId, it.coverData.sourceId) }
+                .map { HistoryItem(true, it.animeId, it.episodeId, it.seenAt.time, it.episodeSeen) }
 
         val target = ContinueChoice.choose(history) { item ->
             if (item.isAnime) {
@@ -182,17 +210,17 @@ class HomeLoader(
     }
 
     /** Up to [BecauseRows.MAX_ROWS] rows, each about another series. */
-    private suspend fun because(index: HomeIndex, stored: List<HomeRowSpec>): List<HomeRow> {
+    private suspend fun because(index: HomeIndex, stored: List<HomeRowSpec>, adult: Adult): List<HomeRow> {
         val hidden = stored.filter { it.type == HomeRowType.BECAUSE && it.hidden }.mapTo(HashSet()) { it.key }
         val series = BecauseRows.Series()
         val shown = BecauseRows.Shown(::keys)
         val rows = mutableListOf<HomeRow>()
-        for (entry in BecauseRows.seeds(index.visible).take(BECAUSE_TRIES)) {
+        for (entry in BecauseRows.seeds(adult.visible()).take(BECAUSE_TRIES)) {
             if (rows.size == BecauseRows.MAX_ROWS) break
             val source = sources.get(entry.source)
             if (source != null && !sources.isShown(source)) continue
 
-            val candidates = candidates(index, entry)
+            val candidates = candidates(index, entry, adult)
             val own = BecauseMix.keys(entry.isAnime, entry.title, entry.ids)
             val family = candidates
                 .filter { it.kind != RelatedKind.RECOMMENDATION }
@@ -203,7 +231,8 @@ class HomeLoader(
             // Hidden for this title: its series stays taken, so a sibling does not bring the same row back
             if (spec.key in hidden) continue
 
-            val cards = shown.add(cardsFor(index, entry, candidates), if (rows.isEmpty()) GRID_SIZE else BECAUSE_SIZE)
+            val visible = if (rows.isEmpty()) GRID_SIZE else BECAUSE_SIZE
+            val cards = shown.add(cardsFor(index, entry, candidates, adult), visible)
             if (cards.isEmpty()) continue
             rows += HomeRow(
                 spec = spec,
@@ -217,12 +246,16 @@ class HomeLoader(
     }
 
     /** Everything saved as related to [entry], also what will not be shown. */
-    private suspend fun candidates(index: HomeIndex, entry: HomeTitle): List<BecauseCandidate<HomeCard>> {
+    private suspend fun candidates(
+        index: HomeIndex,
+        entry: HomeTitle,
+        adult: Adult,
+    ): List<BecauseCandidate<HomeCard>> {
         val related = if (entry.isAnime) animeRelated.read(entry.id) else mangaRelated.read(entry.id)
         return buildList {
             // What the extension itself relates comes first, it opens straight in the extension
             if (entry.isAnime) addAll(relationCandidates(entry))
-            (related.chain + related.sideStories + related.adaptations).forEach { add(candidate(index, it)) }
+            (related.chain + related.sideStories + related.adaptations).forEach { add(candidate(index, it, adult)) }
             store.suggestions(entry.isAnime, entry.id).forEach {
                 add(
                     BecauseCandidate(
@@ -233,7 +266,7 @@ class HomeLoader(
                     ),
                 )
             }
-            related.recommendations.forEach { add(candidate(index, it)) }
+            related.recommendations.forEach { add(candidate(index, it, adult)) }
         }
     }
 
@@ -241,9 +274,10 @@ class HomeLoader(
         index: HomeIndex,
         entry: HomeTitle,
         candidates: List<BecauseCandidate<HomeCard>>,
+        adult: Adult,
     ): List<HomeCard> = BecauseMix.mix(
         entryTitle = entry.title,
-        candidates = candidates.filterNot { it.item.coverUrl == ADULT },
+        candidates = candidates.filterNot { it.item.coverUrl == ADULT || adult.hides(it.item) },
         isDone = { index.isDone(it.item.isAnime, it.title, it.item.ids) },
         isExcluded = {
             val card = it.item
@@ -279,14 +313,15 @@ class HomeLoader(
         }
     }
 
-    private fun candidate(index: HomeIndex, media: RelatedMedia): BecauseCandidate<HomeCard> {
+    private fun candidate(index: HomeIndex, media: RelatedMedia, adult: Adult): BecauseCandidate<HomeCard> {
         val known = index.known(media.isAnime, media.title)
         val ids = setOfNotNull(media.externalId.takeIf { it.isNotBlank() }?.let { "${media.providerId}:$it" }) +
             known?.ids.orEmpty()
+        val adultHidden = media.isAdult && (sources.hideNsfw || !adult.filter.showAdult)
         val card = HomeCard(
             title = media.title,
             isAnime = media.isAnime,
-            coverUrl = if (media.isAdult && sources.hideNsfw) ADULT else media.coverUrl ?: known?.coverUrl,
+            coverUrl = if (adultHidden) ADULT else media.coverUrl ?: known?.coverUrl,
             entryId = known?.id,
             source = known?.source,
             url = known?.url,
@@ -301,10 +336,11 @@ class HomeLoader(
         stored: List<HomeRowSpec>,
         items: Map<String, List<HomeRowItem>>,
         fetches: Map<String, Long>,
+        adult: Adult,
     ): List<PersonCandidate> {
         val taken = stored.filter { it.hidden || it.type == HomeRowType.PINNED_AUTHOR }.mapTo(HashSet()) { it.key }
         val chosen = mutableListOf<PersonCandidate>()
-        for (person in people(index)) {
+        for (person in people(adult.visible())) {
             if (chosen.size == AuthorRule.MAX_AUTOMATIC_ROWS) break
             val key = HomeRowKeys.of(HomeRowType.AUTHOR, person.source, person = person.name)
             if (key in taken) continue
@@ -315,15 +351,16 @@ class HomeLoader(
                 val age = System.currentTimeMillis() - fetchedAt
                 // Found nothing a while ago: not asked again yet, and someone else gets the place
                 if (found.isEmpty() && age < AUTHOR_RETRY) continue
-                if (found.isNotEmpty() && age < AUTHOR_TTL && cardsOf(index, source, found, true).isEmpty()) continue
+                val fresh = found.isNotEmpty() && age < AUTHOR_TTL
+                if (fresh && cardsOf(index, source, found, true).all { adult.hides(it) }) continue
             }
             chosen += person
         }
         return chosen
     }
 
-    fun people(index: HomeIndex): List<PersonCandidate> = AuthorRule.candidates(
-        index.visible.filter {
+    fun people(titles: List<HomeTitle>): List<PersonCandidate> = AuthorRule.candidates(
+        titles.filter {
             it.lastRead > 0 || (it.favorite && it.started)
         }.map { ReadCredits(it.source, it.author, it.artist, it.lastRead) },
     )

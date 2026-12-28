@@ -9,6 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.FeedSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,7 @@ class NeonHomeViewModel(
     private val habits: HomeHabits,
     private val sources: HomeSources,
     private val sourcePreferences: SourcePreferences,
+    private val uiPreferences: UiPreferences,
     private val getMangaHistory: GetMangaHistory,
     private val getAnimeHistory: GetAnimeHistory,
     private val networkToLocalManga: NetworkToLocalManga,
@@ -98,8 +100,9 @@ class NeonHomeViewModel(
                     getMangaHistory.subscribeEntries(""),
                     getAnimeHistory.subscribeEntries(""),
                     sourcePreferences.hideNsfwSource.changes(),
+                    uiPreferences.showHomeAdult.changes(),
                     visits,
-                ) { _, _, _, _ -> },
+                ) { _, _, _, _, _ -> },
             ) { rows, items, fetched, _ -> Triple(rows, items, fetched) }
                 .collectLatest { (rows, items, fetched) ->
                     fetches = fetched.toMap()

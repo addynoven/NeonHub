@@ -45,7 +45,10 @@ class HomeHabits(
         val tagRows = searches.filter { it.id in addedSearches }
             .mapTo(HashSet()) { it.source to TagScore.normalize(it.name) }
 
-        val tags = index.visible.groupBy { it.source }.flatMap { (sourceId, titles) ->
+        val adult = sources.AdultFilter()
+        val titlesShown = index.visible.filterNot { adult.hides(it.isAnime, it.source, it.genres) }
+
+        val tags = titlesShown.groupBy { it.source }.flatMap { (sourceId, titles) ->
             val suggestions = TagScore.suggest(
                 read = titles.filter { it.lastRead > 0 }.map { it.genres },
                 stored = titles.map { it.genres },
@@ -64,7 +67,7 @@ class HomeHabits(
                 }
         }.sortedByDescending { it.first }.map { it.second }.take(MAX_TAGS)
 
-        val authors = loader.people(index).mapNotNull { person ->
+        val authors = loader.people(titlesShown).mapNotNull { person ->
             val spec = HomeRowKeys.spec(HomeRowType.PINNED_AUTHOR, person.source, person = person.name)
             if (spec.key in taken) return@mapNotNull null
             val source = sources.get(person.source)?.takeIf(sources::isShown) ?: return@mapNotNull null

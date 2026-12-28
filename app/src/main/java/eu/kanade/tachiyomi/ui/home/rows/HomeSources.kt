@@ -6,6 +6,7 @@ import eu.kanade.domain.related.RelatedProviderSetup
 import eu.kanade.domain.source.isNsfwVisible
 import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.FeedSource
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.JsonArray
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.data.home.HomeRowItem
 import tachiyomi.domain.home.AuthorSearchMode
+import tachiyomi.domain.home.HomeAdult
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -45,6 +47,7 @@ class HomeSources(
     private val mangaExtensionManager: MangaExtensionManager,
     private val getEnabledMangaSources: GetEnabledMangaSources,
     private val sourcePreferences: SourcePreferences,
+    private val uiPreferences: UiPreferences,
 ) {
 
     class Source(
@@ -74,6 +77,30 @@ class HomeSources(
 
     val hideNsfw: Boolean
         get() = sourcePreferences.hideNsfwSource.get()
+
+    /** The adult rule of Home, for one build of it: each source is looked up once. */
+    inner class AdultFilter {
+        val showAdult = uiPreferences.showHomeAdult.get()
+
+        /** Whether the source is marked NSFW, and its name. */
+        private val known = HashMap<Pair<Boolean, Long>, Pair<Boolean, String>>()
+
+        suspend fun hides(isAnime: Boolean, source: Long?, genres: List<String>?): Boolean {
+            if (showAdult) return false
+            val (nsfw, name) = source?.let { id ->
+                known.getOrPut(isAnime to id) {
+                    get(id)?.let { it.isNsfw to it.name }
+                        // Not installed any more: its stored name still tells
+                        ?: (false to if (isAnime) {
+                            animeSourceManager.getOrStub(id).name
+                        } else {
+                            mangaSourceManager.getOrStub(id).name
+                        })
+                }
+            } ?: (false to null)
+            return HomeAdult.hides(showAdult, nsfw, name, genres)
+        }
+    }
 
     /** The extensions a row can be added for, pinned first. */
     suspend fun addable(): List<FeedSource> {
