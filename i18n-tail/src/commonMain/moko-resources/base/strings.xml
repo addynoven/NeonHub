@@ -1395,4 +1395,13 @@
     <string name="pref_show_empty_categories_search">Show empty categories while searching or filtering</string>
     <string name="merge_selection_message">Merge %1$d entries into \"%2$s\"? Their chapters and episodes are listed together.</string>
     <string name="merge_selection_remove">Also remove the other entries from the library</string>
+    <string name="action_open_folder">Open folder</string>
+    <string name="error_opening_folder">No download folder to open</string>
+    <string name="action_clear_entry">Clear entry</string>
+    <string name="action_merge_settings">Merge settings</string>
+    <string name="clear_entry_downloads">Downloaded data</string>
+    <string name="clear_entry_chapters">Chapters from the database, with their read progress and history</string>
+    <string name="clear_entry_episodes">Episodes from the database, with their watch progress and history</string>
+    <string name="merge_source_updates">Check for new</string>
+    <string name="merge_source_downloads">Download new</string>
 </resources>

@@ -68,14 +68,16 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import eu.kanade.tachiyomi.data.torrent.service.TorrentServerService
 import eu.kanade.tachiyomi.data.track.EnhancedAnimeTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.anime.isSourceForTorrents
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime.Companion.isLoading
@@ -229,6 +231,9 @@ class AnimeViewModel(
     // AM (FILE_SIZE) -->
     private val storagePreferences: StoragePreferences,
     // <-- AM (FILE_SIZE)
+    // KMK -->
+    private val mergedSourceRefresher: MergedSourceRefresher,
+    // KMK <--
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -319,6 +324,9 @@ class AnimeViewModel(
                 merge(
                     downloadCache.changes,
                     MergedEntryStore.mergesFlow(context).map {},
+                    // KMK -->
+                    MergedSourceSettings.refreshed.map {},
+                    // KMK <--
                 ),
                 downloadManager.queueState,
                 basePreferences.downloadedOnly.changes(),
@@ -520,6 +528,9 @@ class AnimeViewModel(
                             downloadNewEpisodes(update.newEpisodes)
                         }
                     }
+                    // KMK -->
+                    if (fetchEpisodes) mergedSourceRefresher.refreshAnime(state.anime, download = manualFetch)
+                    // KMK <--
                 }
 
                 FetchType.Seasons -> {

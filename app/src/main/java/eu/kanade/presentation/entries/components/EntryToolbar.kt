@@ -88,6 +88,9 @@ fun EntryToolbar(
     val isHomeEnabled = remember(context) { context.appGraph.uiPreferences.showHomeOnRelatedAnimes.get() }
 
     val isActionMode = actionModeCounter > 0
+    // KMK -->
+    val extraActions = if (entryId != null) entryExtraActions(entryId, isManga) else emptyList()
+    // KMK <--
     AppBar(
         titleContent = {
             if (isActionMode) {
@@ -277,6 +280,9 @@ fun EntryToolbar(
                             ),
                         )
                     }
+                    // KMK -->
+                    addAll(extraActions)
+                    // KMK <--
                     if (onClickHosterPriority != null) {
                         add(
                             AppBar.OverflowAction(

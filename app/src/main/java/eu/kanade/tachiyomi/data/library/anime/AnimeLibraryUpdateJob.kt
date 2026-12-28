@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -111,6 +112,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     private val graph: AppGraph = context.metroGraph()
 
     @Inject private lateinit var sourceManager: AnimeSourceManager
+
+    // KMK -->
+    @Inject private lateinit var mergedSourceRefresher: MergedSourceRefresher
+    // KMK <--
 
     @Inject private lateinit var libraryPreferences: LibraryPreferences
 
@@ -466,6 +471,9 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     try {
                                         val newEpisodes = updateAnime(anime, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+                                        // KMK -->
+                                        mergedSourceRefresher.refreshAnime(anime, download = true, skipFavorites = true)
+                                        // KMK <--
                                         DeadLinkTracker.instance.recordSuccess(
                                             DeadLinkTracker.Key(isManga = false, entryId = anime.id),
                                             anime.source,

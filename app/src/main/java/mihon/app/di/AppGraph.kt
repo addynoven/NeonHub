@@ -413,6 +413,10 @@ interface AppGraph : ViewModelGraph {
     val getNextEpisodes: GetNextEpisodes
     val getNextChapters: GetNextChapters
     val getChaptersByMangaId: GetChaptersByMangaId
+
+    // KMK -->
+    val entryTools: eu.kanade.tachiyomi.data.library.EntryTools
+    // KMK <--
     val setSeenStatus: SetSeenStatus
     val setReadStatus: SetReadStatus
     val updateAnime: UpdateAnime

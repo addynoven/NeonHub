@@ -51,11 +51,13 @@ import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.library.MergedChapters
 import eu.kanade.tachiyomi.data.library.MergedEntryStore
+import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
+import eu.kanade.tachiyomi.data.library.MergedSourceSettings
 import eu.kanade.tachiyomi.data.track.EnhancedMangaTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import eu.kanade.tachiyomi.data.library.DeadLinkTracker
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.MangaSource
@@ -173,6 +175,9 @@ class MangaViewModel(
     // KMK <--
     private val refreshTracks: RefreshMangaTracks,
     private val coverCache: MangaCoverCache,
+    // KMK -->
+    private val mergedSourceRefresher: MergedSourceRefresher,
+    // KMK <--
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -255,6 +260,9 @@ class MangaViewModel(
                 merge(
                     downloadCache.changes,
                     MergedEntryStore.mergesFlow(context).map {},
+                    // KMK -->
+                    MergedSourceSettings.refreshed.map {},
+                    // KMK <--
                 ),
                 downloadManager.queueState,
                 basePreferences.downloadedOnly.changes(),
@@ -499,6 +507,9 @@ class MangaViewModel(
                 if (manualFetch) {
                     downloadNewChapters(newChapters)
                 }
+                // KMK -->
+                mergedSourceRefresher.refreshManga(state.manga, download = manualFetch)
+                // KMK <--
                 deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
