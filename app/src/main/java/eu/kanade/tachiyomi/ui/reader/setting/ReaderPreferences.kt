@@ -285,6 +285,9 @@ class ReaderPreferences(
     // sy -->
     val readerInstantRetry = preferenceStore.getBoolean("eh_reader_instant_retry", true)
 
+    // Page cache limit in MB, "0" for no limit
+    val cacheSize = preferenceStore.getString("eh_cache_size", "0")
+
     val autoscrollInterval = preferenceStore.getFloat("eh_util_autoscroll_interval", 3f)
 
     val smoothAutoScroll = preferenceStore.getBoolean("smooth_auto_scroll", true)

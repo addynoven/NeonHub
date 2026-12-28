@@ -1390,4 +1390,8 @@
     <string name="pref_auto_install_updates_summary">Needs the background update check. Android may still ask you to confirm.</string>
     <string name="notification_app_update_ready">Tap to install the app update</string>
     <string name="reader_confirm_delete_download">Delete the download of this chapter?</string>
+    <string name="reader_cache_size">Page cache size</string>
+    <string name="reader_cache_size_unlimited">No limit</string>
+    <string name="skip_queue_on_retry">Skip queue on retry</string>
+    <string name="skip_queue_on_retry_summary">Retry a failed page at once, without waiting for the pages already loading</string>
 </resources>

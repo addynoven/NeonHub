@@ -7,6 +7,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.DownloadStream
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,9 @@ class ChapterCache(
     private val context: Context,
     private val json: Json,
     @AppCoroutineScope scope: CoroutineScope,
+    // SY -->
+    readerPreferences: ReaderPreferences,
+    // SY <--
 ) {
 
     private val root = File(context.cacheDir, "chapter_cache")
@@ -45,7 +49,15 @@ class ChapterCache(
 
     private val pageLists = TtlDiskCache(File(root, "pages"), File(indexes, "pages.index"), 1.hours, scope)
 
-    private val images = TtlDiskCache(File(root, "images"), File(indexes, "images.index"), 1.days, scope)
+    private val images = TtlDiskCache(
+        File(root, "images"),
+        File(indexes, "images.index"),
+        1.days,
+        scope,
+        // SY --> the chosen page cache size, in MB
+        maxSize = { (readerPreferences.cacheSize.get().toLongOrNull() ?: 0L) * 1024 * 1024 },
+        // SY <--
+    )
 
     init {
         scope.launch {

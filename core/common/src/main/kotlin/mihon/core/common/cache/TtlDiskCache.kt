@@ -22,7 +22,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A disk cache whose entries expire [ttl] after they're written, which is all that bounds its size.
+ * A disk cache whose entries expire [ttl] after they're written. [maxSize] can bound its size too: when a write takes
+ * it past that many bytes, the oldest entries go first. 0 means no limit.
  *
  * An entry is one file named after its key's hash. It's written to a temporary file and moved into place, so a
  * crash or a failed write leaves either the old entry or none, never a partial one.
@@ -40,6 +41,7 @@ class TtlDiskCache(
     private val saveDelay: Duration = 2.seconds,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
+    private val maxSize: () -> Long = { 0L },
 ) {
 
     private class Entry(val file: File, val size: Long, val writtenAt: Long)
@@ -138,6 +140,7 @@ class TtlDiskCache(
                 size += entry.size
                 latestWrite = maxOf(latestWrite, entry.writtenAt)
                 removeExpired()
+                trimToMaxSize()
                 changed()
             }
             file
@@ -259,6 +262,21 @@ class TtlDiskCache(
             removed = true
         }
         if (removed) changed()
+    }
+
+    /**
+     * Removes the oldest entries until the rest fit in [maxSize]. The newest one stays however big it is.
+     */
+    private fun trimToMaxSize() {
+        val limit = maxSize()
+        if (limit <= 0) return
+        val iterator = entries.values.iterator()
+        while (size > limit && entries.size > 1 && iterator.hasNext()) {
+            val entry = iterator.next()
+            iterator.remove()
+            entry.file.delete()
+            size -= entry.size
+        }
     }
 
     private fun remove(entry: Entry) {
