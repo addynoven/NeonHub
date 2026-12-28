@@ -167,7 +167,7 @@ def lettering_svg(pal):
     groups = {g.get("id"): [p.get("d") for p in g.findall(NS + "path")] for g in LETTERS.findall(NS + "g")}
     hub_box = "M386,916 L652,894 L646,1002 L376,1022 Z"
     # outer contour only, so the depth also fills the counter of the O
-    solid = [d.split("Z")[0] + "Z" for d in groups["neon"]] + [hub_box]
+    solid = [d.split("Z")[0] + "Z" for d in groups["neon"]]
 
     def depth(width, colour):
         return "".join(
@@ -177,9 +177,14 @@ def lettering_svg(pal):
             for dx, dy in ((-step, 2 * step) for step in range(13))
         )
 
+    def plate(width, colour):
+        return f'<path d="{hub_box}" fill="{colour}" stroke="{colour}" stroke-width="{width}"/>'
+
     return (
         depth(56, pal["outline"])
+        + plate(40, pal["outline"])
         + depth(32, pal["ink"])
+        + plate(16, pal["ink"])
         + "".join(f'<path d="{d}" fill="{pal["accent"]}" fill-rule="evenodd"/>' for d in groups["neon"])
         + "".join(f'<path d="{d}" fill="#F4FFD6"/>' for d in groups["shine"])
         + "".join(f'<path d="{d}" fill="{pal["paper"]}" fill-rule="evenodd"/>' for d in groups["hub"])
@@ -196,7 +201,6 @@ def badge_svg(dark, variant="lime"):
 
     if dark:
         base = (
-            f'<rect width="1024" height="1024" fill="{NIGHT}"/>'
             f'<defs><radialGradient id="glow" cx="512" cy="500" r="530" gradientUnits="userSpaceOnUse">'
             f'<stop offset="0.9" stop-color="{pal["accent"]}" stop-opacity="0.35"/>'
             f'<stop offset="1" stop-color="{pal["accent"]}" stop-opacity="0"/></radialGradient></defs>'
@@ -207,11 +211,14 @@ def badge_svg(dark, variant="lime"):
         )
     else:
         base = (
-            f'<rect width="1024" height="1024" fill="{paper}"/>'
-            + ring(459.5, 35, ink) + ring(421.5, 7, ink)
+            ring(459.5, 35, ink) + ring(421.5, 7, ink)
         )
     names, _, _ = POSES["reading"]
-    return svg((0, 0, 1024, 1024), base + art_svg(names, pal) + lettering_svg(pal))
+    # the art hangs below the ring, so shrink and lift all of it to leave the same space top and bottom
+    background = f'<rect width="1024" height="1024" fill="{NIGHT if dark else paper}"/>'
+    content = base + art_svg(names, pal) + lettering_svg(pal)
+    return svg((0, 0, 1024, 1024), f'{background}<g transform="translate(512 512) scale(0.885) '
+               f'translate(-512 -530)">{content}</g>')
 
 
 def horizontal_svg(dark, variant="lime", tagline=False, size=(1280, 640)):
@@ -441,6 +448,7 @@ def export():
     # TV banner, store art, README and repository images
     render(horizontal_svg(True, size=(320, 180)), MAIN_RES / "mipmap-xhdpi/ic_banner.png", 320, 180)
     render(store_icon(), ROOT / "app/src/main/ic_launcher-playstore.png", 512)
+    render(store_icon(), MAIN_RES / "mipmap/ic_official_store.png", 200)
     render(store_icon(), ROOT / "fastlane/metadata/android/en-US/images/icon.png", 512)
     assets = ROOT / ".github/assets"
     render(badge_svg(True), assets / "neon-hub-logo-dark.png", 512)

@@ -121,10 +121,9 @@ private fun DrawScope.drawMascot(pose: MascotPose, state: MascotState, brush: Ma
     }
     pose.parts.filterNot { it in Behind }.forEach { part ->
         if (part in Pupils) {
-            // Turned upside down, the eyes still have to look to the same side of the screen.
-            val mirror = if (part in pose.turned && pose.turn == 180f) -1f else 1f
+            // The move is outside the pose's turn, so left stays screen left even upside down.
             withTransform({
-                translate(state.lookX * PUPIL_REACH_X * mirror, state.lookY * PUPIL_REACH_Y * mirror)
+                translate(state.lookX * PUPIL_REACH_X, state.lookY * PUPIL_REACH_Y)
             }) { drawPart(part, pose, brush) }
         } else {
             drawPart(part, pose, brush)

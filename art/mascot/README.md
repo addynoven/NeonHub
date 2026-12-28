@@ -24,7 +24,7 @@ Needs `rsvg-convert`; the sheet also needs Pillow.
 | `out/` | Exported SVGs: one per pose, the round badge and the horizontal logo, dark and light. |
 
 It also writes `MascotArt.kt` (the art for the in-app `Mascot` component), the launcher, themed,
-notification, TV banner and store icons under `app/src`, `fastlane/.../icon.png` and the images in
+notification, TV banner, official-store and store-art icons under `app/src`, `fastlane/.../icon.png` and the images in
 `.github/assets`.
 
 ## Colours
@@ -49,8 +49,11 @@ Variants change only `accent` and `spark`: **lime** (default), **midnight** (Mid
 | Reading (default) | app screens, launcher icon | 48 px |
 | Sleeping, happy | moments in the app | 64 px |
 | Peeking | hanging from an edge | 48 px |
-| Head | small spaces | 24 px |
+| Head | small spaces, and anything at 24 px | 24 px |
 | Single colour | notification and themed icons | 16 px |
+
+**At 24 px and below use the head or the single-colour mascot, never the reading pose**: the book
+turns into noise.
 
 **Clear space:** keep a margin of one eye width (about a tenth of the mascot's width) on every side.
 Launcher icons already sit inside Android's safe circle; do not scale them up.
