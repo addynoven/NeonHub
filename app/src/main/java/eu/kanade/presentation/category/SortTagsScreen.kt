@@ -95,10 +95,16 @@ fun SortTagsScreen() {
                         ) {
                             Text(text = tag, modifier = Modifier.weight(1f))
                             IconButton(onClick = { viewModel.move(tag, index - 1) }, enabled = index > 0) {
-                                Icon(imageVector = Icons.Outlined.ArrowUpward, contentDescription = null)
+                                Icon(
+                                    imageVector = Icons.Outlined.ArrowUpward,
+                                    contentDescription = stringResource(MR.strings.action_move_up),
+                                )
                             }
                             IconButton(onClick = { viewModel.move(tag, index + 1) }, enabled = index < tags.lastIndex) {
-                                Icon(imageVector = Icons.Outlined.ArrowDownward, contentDescription = null)
+                                Icon(
+                                    imageVector = Icons.Outlined.ArrowDownward,
+                                    contentDescription = stringResource(MR.strings.action_move_down),
+                                )
                             }
                             IconButton(onClick = { deleting = tag }) {
                                 Icon(

@@ -1496,4 +1496,10 @@
     <string name="a11y_player_pip">Picture in picture</string>
     <string name="a11y_player_aspect">Aspect ratio</string>
     <string name="a11y_player_next_episode">Next episode</string>
+    <string name="a11y_skip_entry">Skip this title</string>
+    <string name="a11y_see_all_results">See all results</string>
+    <string name="a11y_episode_bookmark">Bookmark episode</string>
+    <string name="a11y_remove_episode_bookmark">Remove episode bookmark</string>
+    <string name="a11y_filler_mark">Mark as filler</string>
+    <string name="a11y_remove_filler_mark">Remove filler mark</string>
 </resources>

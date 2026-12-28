@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.history.HistoryProgressState
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 
 /**
  * End of an episode row: a button on the newest row, which is the main action; a check once finished and a plain play
@@ -25,7 +27,10 @@ fun HistoryEpisodeTrailing(
 ) {
     when {
         isLatest -> FilledTonalIconButton(onClick = onResume, modifier = modifier.size(36.dp)) {
-            Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(MR.strings.action_resume),
+            )
         }
 
         state == HistoryProgressState.Finished -> Icon(

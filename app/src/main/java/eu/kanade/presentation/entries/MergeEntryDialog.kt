@@ -146,7 +146,10 @@ fun MergeEntryDialog(
                                             MergedEntryStore.removeMerge(context, isManga, entryId, id)
                                         },
                                     ) {
-                                        Icon(Icons.Outlined.Close, contentDescription = null)
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = stringResource(MR.strings.action_remove),
+                                        )
                                     }
                                 }
                                 val flags = sourceFlags[MergedSourceSettings.key(isManga, entryId, id)] ?: 0
