@@ -10,6 +10,8 @@ data class Source(
     val isUsedLast: Boolean = false,
     // SY -->
     val isExcludedFromDataSaver: Boolean = false,
+    val category: String? = null,
+    val categories: Set<String> = emptySet(),
     // SY <--
 ) {
 
@@ -22,6 +24,7 @@ data class Source(
     val key: () -> String = {
         when {
             isUsedLast -> "$id-lastused"
+            category != null -> "$id-$category"
             else -> "$id"
         }
     }

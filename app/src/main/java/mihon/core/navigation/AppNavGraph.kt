@@ -31,6 +31,7 @@ import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColo
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStorePluginsScreen
+import eu.kanade.presentation.category.SourceCategoriesScreen
 import eu.kanade.presentation.more.settings.screen.browse.NovelStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.CreateBackupScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
@@ -395,6 +396,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SyncSettingsSelectorRoute> {
         SyncSettingsSelector()
+    }
+    entry<SourceCategoriesRoute> {
+        SourceCategoriesScreen()
     }
     entry<SyncTriggerOptionsRoute> {
         SyncTriggerOptionsScreen()

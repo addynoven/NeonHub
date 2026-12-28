@@ -213,6 +213,7 @@ fun AnimeSourceOptionsDialog(
     source: AnimeSource,
     onClickPin: () -> Unit,
     onClickDisable: () -> Unit,
+    onClickCategories: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -226,6 +227,13 @@ fun AnimeSourceOptionsDialog(
                     text = stringResource(textId),
                     modifier = Modifier
                         .clickable(onClick = onClickPin)
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                )
+                Text(
+                    text = stringResource(MR.strings.categories),
+                    modifier = Modifier
+                        .clickable(onClick = onClickCategories)
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
                 )

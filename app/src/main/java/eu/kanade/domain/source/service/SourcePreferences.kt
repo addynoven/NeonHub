@@ -94,6 +94,10 @@ class SourcePreferences(
     val pinnedMangaSources = preferenceStore.getStringSet("pinned_catalogues", emptySet())
     val pinnedSources: Preference<Set<String>> = pinnedMangaSources
 
+    val sourceCategories = preferenceStore.getStringSet("source_categories", emptySet())
+    val animeSourcesInCategories = preferenceStore.getStringSet("anime_sources_in_categories", emptySet())
+    val mangaSourcesInCategories = preferenceStore.getStringSet("manga_sources_in_categories", emptySet())
+
     val lastUsedAnimeSource = preferenceStore.getLong(
         Preference.appStateKey("last_anime_catalogue_source"),
         -1,

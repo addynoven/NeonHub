@@ -401,6 +401,9 @@
     <string name="save_search_invalid">Saved search invalid, filters have changed</string>
     <string name="save_search_invalid_name">Invalid saved search name</string>
 
+    <string name="source_categories">Source categories</string>
+    <string name="source_categories_summary">Your own groups for anime, manga and novel sources</string>
+    <string name="source_categories_empty">No groups yet. Add one, then hold a source to put it there</string>
     <string name="no_source_categories">No source categories available</string>
     <string name="invalid_category_name">Invalid category name</string>
 

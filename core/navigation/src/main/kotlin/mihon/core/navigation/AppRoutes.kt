@@ -305,6 +305,9 @@ data object WorkerInfoRoute : NavKey {
 data object SyncSettingsSelectorRoute : NavKey
 
 @Serializable
+data object SourceCategoriesRoute : NavKey
+
+@Serializable
 data object SyncTriggerOptionsRoute : NavKey
 
 @Serializable

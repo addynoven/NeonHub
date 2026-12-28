@@ -1,0 +1,57 @@
+package eu.kanade.domain.source.category
+
+import eu.kanade.domain.source.service.SourcePreferences
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
+import tachiyomi.domain.source.anime.model.AnimeSource
+import tachiyomi.domain.source.anime.model.Pins
+
+class SourceCategoriesTest {
+
+    private val categories = SourceCategories(SourcePreferences(InMemoryPreferenceStore()))
+
+    @Test
+    fun `anime and manga sources with the same id are kept apart`() = runTest {
+        categories.create("Best")
+        categories.assignAnimeSource(0, setOf("Best"))
+
+        categories.ofAnimeSources().first() shouldBe mapOf(0L to setOf("Best"))
+        categories.ofMangaSources().first() shouldBe emptyMap()
+    }
+
+    @Test
+    fun `renaming keeps the sources and deleting only drops that category`() = runTest {
+        categories.create("Best")
+        categories.create("A|B")
+        categories.assignAnimeSource(1, setOf("Best", "A|B"))
+        categories.assignMangaSource(2, setOf("Best"))
+
+        categories.rename("Best", "Top")
+        categories.names().first() shouldBe listOf("A|B", "Top")
+        categories.ofAnimeSources().first() shouldBe mapOf(1L to setOf("Top", "A|B"))
+        categories.ofMangaSources().first() shouldBe mapOf(2L to setOf("Top"))
+
+        categories.delete("Top")
+        categories.ofAnimeSources().first() shouldBe mapOf(1L to setOf("A|B"))
+        categories.ofMangaSources().first() shouldBe emptyMap()
+    }
+
+    @Test
+    fun `a source moves to its categories but stays pinned and last used`() {
+        val plain = source(1)
+        val grouped = source(2)
+        val pinned = source(3).copy(pin = Pins.pinned)
+        val lastUsed = source(2).copy(isUsedLast = true)
+
+        val shown = listOf(plain, grouped, pinned, lastUsed)
+            .inCategories(mapOf(2L to setOf("Best"), 3L to setOf("Best")))
+
+        shown.map { it.key() } shouldBe listOf("1", "2-Best", "3", "3-Best", "2-lastused")
+    }
+
+    private fun source(id: Long) =
+        AnimeSource(id = id, lang = "en", name = "Source $id", supportsLatest = true, isStub = false)
+}

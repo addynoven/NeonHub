@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.anime.AnimeSourceOptionsDialog
 import eu.kanade.presentation.browse.anime.AnimeSourcesScreen
+import eu.kanade.presentation.category.SourceCategoryPickerDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceViewModel
@@ -23,6 +24,7 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.DownloadedTitlesRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.SourceCategoriesRoute
 import mihon.core.navigation.SourceFeedRoute
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -78,6 +80,23 @@ fun animeSourcesTab(): TabContent {
 
             state.dialog?.let { dialog ->
                 val source = dialog.source
+                if (dialog.pickingCategories) {
+                    SourceCategoryPickerDialog(
+                        sourceName = source.visualName,
+                        selected = source.categories,
+                        categories = state.categories,
+                        onConfirm = { categories ->
+                            viewModel.setCategories(source, categories)
+                            viewModel.closeDialog()
+                        },
+                        onEditCategories = {
+                            viewModel.closeDialog()
+                            navigator.push(SourceCategoriesRoute)
+                        },
+                        onDismissRequest = viewModel::closeDialog,
+                    )
+                    return@let
+                }
                 AnimeSourceOptionsDialog(
                     source = source,
                     onClickPin = {
@@ -88,6 +107,7 @@ fun animeSourcesTab(): TabContent {
                         viewModel.toggleSource(source)
                         viewModel.closeDialog()
                     },
+                    onClickCategories = { viewModel.showCategoriesDialog(source) },
                     onDismiss = viewModel::closeDialog,
                 )
             }
