@@ -1156,6 +1156,6 @@
     <string name="auto_track_suggestion">Is this it? “%1$s” on %2$s</string>
     <string name="auto_track_suggestion_public">Is this it? “%1$s” on %2$s, on your public list</string>
     <string name="auto_track_link">Yes, link</string>
-    <string name="track_not_listed">%1$s does not list this title</string>
-    <string name="track_listed_on">These trackers do:</string>
+    <string name="track_not_listed">No match found on %1$s</string>
+    <string name="track_listed_on">These trackers have one:</string>
 </resources>
