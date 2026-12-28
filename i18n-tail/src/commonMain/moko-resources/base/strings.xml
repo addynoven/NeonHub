@@ -1399,4 +1399,5 @@
     <string name="az_recommends">See Recommendations</string>
     <string name="action_merge_button">Merge</string>
     <string name="action_panorama_cover">Panorama cover</string>
+    <string name="label_to_be_updated">To be updated</string>
 </resources>
