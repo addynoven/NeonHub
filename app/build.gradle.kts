@@ -296,6 +296,7 @@ dependencies {
     // Disk
     implementation(libs.unifile)
     implementation(libs.junrar)
+    implementation(libs.zxing.android.embedded)
     // SY -->
     implementation(libs.zip4j)
     // SY <--

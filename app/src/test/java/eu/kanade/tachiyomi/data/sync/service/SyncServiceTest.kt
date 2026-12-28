@@ -22,6 +22,13 @@ class SyncServiceTest {
             return mergeSyncData(syncData(local), syncData(remote)).backup!!.backupManga.single().chapters.single()
         }
 
+        fun mergeTitles(local: String, remote: String): List<String> {
+            fun data(title: String) = SyncData(
+                backup = Backup(backupManga = listOf(BackupManga(source = 1, url = "/manga", title = title))),
+            )
+            return mergeSyncData(data(local), data(remote)).backup!!.backupManga.map { it.title }
+        }
+
         private fun syncData(chapter: BackupChapter): SyncData {
             val manga = BackupManga(source = 1, url = "/manga", chapters = listOf(chapter))
             return SyncData(backup = Backup(backupManga = listOf(manga)))
@@ -58,5 +65,10 @@ class SyncServiceTest {
         val remote = local.copy(read = false, lastPageRead = 0, version = 2)
 
         service.merge(local, remote) shouldBe remote
+    }
+
+    @Test
+    fun `an entry renamed on one device is not duplicated`() {
+        service.mergeTitles("Original", "Edited") shouldBe listOf("Original")
     }
 }

@@ -286,7 +286,13 @@ fun WebViewScreenContent(
                         navigationIcon = MaterialSymbols.Rounded.Close,
                         actions = {
                             AppBarActions(
-                                listOf(
+                                // KMK -->
+                                listOfNotNull(
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.action_webview_close_tab),
+                                        onClick = popState,
+                                    ).takeIf { windowStack.size > 1 },
+                                    // KMK <--
                                     AppBar.Action(
                                         title = stringResource(MR.strings.action_webview_back),
                                         icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,

@@ -38,17 +38,19 @@ class TrackEpisode(
                 async {
                     runCatching {
                         if (context.isOnline()) {
-                            val updatedTrack = service.animeService.refresh(track.toDbTrack())
-                                .toDomainTrack(idRequired = true)!!
-                                .copy(lastEpisodeSeen = episodeNumber)
-                            service.animeService.update(updatedTrack.toDbTrack(), true)
-                            insertTrack.await(updatedTrack)
-                            delayedTrackingStore.removeAnimeItem(track.id)
-                        } else {
-                            delayedTrackingStore.addAnime(track.id, episodeNumber)
-                            if (setupJobOnFailure) {
-                                DelayedAnimeTrackingUpdateJob.setupTask(context)
+                            try {
+                                val updatedTrack = service.animeService.refresh(track.toDbTrack())
+                                    .toDomainTrack(idRequired = true)!!
+                                    .copy(lastEpisodeSeen = episodeNumber)
+                                service.animeService.update(updatedTrack.toDbTrack(), true)
+                                insertTrack.await(updatedTrack)
+                                delayedTrackingStore.removeAnimeItem(track.id)
+                            } catch (e: Exception) {
+                                queue(context, track.id, episodeNumber, setupJobOnFailure)
+                                throw e
                             }
+                        } else {
+                            queue(context, track.id, episodeNumber, setupJobOnFailure)
                         }
                     }
                 }
@@ -56,6 +58,13 @@ class TrackEpisode(
                 .awaitAll()
                 .mapNotNull { it.exceptionOrNull() }
                 .forEach { logcat(LogPriority.INFO, it) }
+        }
+    }
+
+    private fun queue(context: Context, trackId: Long, episodeNumber: Double, setupJob: Boolean) {
+        delayedTrackingStore.addAnime(trackId, episodeNumber)
+        if (setupJob) {
+            DelayedAnimeTrackingUpdateJob.setupTask(context)
         }
     }
 }

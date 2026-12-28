@@ -76,12 +76,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.ResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
-import neonmanga.feature.mpvfiles.MpvConfig
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
@@ -114,9 +114,9 @@ import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreenType
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.player.ExternalIntents
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
-import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.components.CastBubble
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -176,12 +176,14 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
 import mihon.presentation.core.util.isTabletUi
+import neonmanga.feature.mpvfiles.MpvConfig
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
@@ -222,6 +224,12 @@ class MainActivity : BaseActivity() {
     }
 
     @Inject lateinit var libraryPreferences: LibraryPreferences
+
+    // KMK -->
+    @Inject lateinit var backupPreferences: BackupPreferences
+
+    @Inject lateinit var syncPreferences: SyncPreferences
+    // KMK <--
 
     @Inject lateinit var libraryJobProgress: LibraryJobProgress
 
@@ -328,7 +336,12 @@ class MainActivity : BaseActivity() {
             val showProgressBanner by libraryPreferences.showProgressBanner.collectAsState()
             val progressBannerStyle by libraryPreferences.progressBannerStyle.collectAsState()
             val progressBannerExpanded by libraryPreferences.progressBannerExpanded.collectAsState()
-            val libraryJobs by libraryJobProgress.state.collectAsState()
+            // KMK -->
+            val allLibraryJobs by libraryJobProgress.state.collectAsState()
+            val showRestoringBanner by backupPreferences.showRestoringProgressBanner.collectAsState()
+            val showSyncingBanner by syncPreferences.showSyncingProgressBanner().collectAsState()
+            val libraryJobs = allLibraryJobs.hiding(restoring = !showRestoringBanner, syncing = !showSyncingBanner)
+            // KMK <--
             val progressBannerVisible = showProgressBanner && !libraryJobs.isIdle
 
             val isSystemInDarkTheme = isSystemInDarkTheme()

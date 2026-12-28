@@ -131,6 +131,11 @@ class SyncSettingsSelectorModel(
                 appSettings = syncSettings.appSettings,
                 sourceSettings = syncSettings.sourceSettings,
                 privateSettings = syncSettings.privateSettings,
+                extensionStores = syncSettings.extensionStores,
+                customButton = syncSettings.customButton,
+                savedSearchesFeeds = syncSettings.savedSearchesFeeds,
+                customInfo = syncSettings.customInfo,
+                readEntries = syncSettings.readEntries,
             )
         }
 
@@ -144,6 +149,11 @@ class SyncSettingsSelectorModel(
                 appSettings = backupOptions.appSettings,
                 sourceSettings = backupOptions.sourceSettings,
                 privateSettings = backupOptions.privateSettings,
+                extensionStores = backupOptions.extensionStores,
+                customButton = backupOptions.customButton,
+                savedSearchesFeeds = backupOptions.savedSearchesFeeds,
+                customInfo = backupOptions.customInfo,
+                readEntries = backupOptions.readEntries,
             )
         }
     }
