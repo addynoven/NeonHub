@@ -17,7 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -33,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +49,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.EditHomeRoute
@@ -53,6 +61,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -89,13 +98,9 @@ fun NeonHomeScreen() {
             AppBar(
                 title = stringResource(MR.strings.label_home),
                 actions = {
+                    RecentsAction(onClick = { navigator.push(HomeRecentsRoute) })
                     AppBarActions(
                         persistentListOf(
-                            AppBar.Action(
-                                title = stringResource(TLMR.strings.label_recents),
-                                icon = Icons.Outlined.History,
-                                onClick = { navigator.push(HomeRecentsRoute) },
-                            ),
                             AppBar.Action(
                                 title = stringResource(TLMR.strings.home_edit),
                                 icon = Icons.Outlined.Edit,
@@ -151,6 +156,38 @@ fun NeonHomeScreen() {
             shown = state.content?.rows.orEmpty().mapTo(HashSet()) { it.spec.key },
             onDismiss = { adding = false },
         )
+    }
+}
+
+/** The clock that opens Recents. It carries the badge the Recents tab has while Home is off. */
+@Composable
+private fun RecentsAction(onClick: () -> Unit) {
+    val preferences = LocalContext.current.appGraph.libraryPreferences
+    val count by produceState(initialValue = 0) {
+        combine(
+            preferences.newAnimeUpdatesCount.changes(),
+            preferences.newMangaUpdatesCount.changes(),
+            preferences.newShowUpdatesCount.changes(),
+        ) { anime, manga, show -> if (show) anime + manga else 0 }
+            .collect { value = it }
+    }
+    val title = stringResource(TLMR.strings.label_recents)
+    val label = if (count > 0) {
+        "$title, " + pluralStringResource(MR.plurals.notification_chapters_generic, count = count, count)
+    } else {
+        title
+    }
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        BadgedBox(
+            badge = {
+                if (count > 0) {
+                    // Read out as part of the button's own label
+                    Badge(modifier = Modifier.clearAndSetSemantics {}) { Text(count.toString()) }
+                }
+            },
+        ) {
+            Icon(Icons.Outlined.History, contentDescription = null)
+        }
     }
 }
 
