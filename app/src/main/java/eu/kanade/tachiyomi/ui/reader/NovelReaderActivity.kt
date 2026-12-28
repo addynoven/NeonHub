@@ -567,6 +567,7 @@ class NovelReaderActivity : BaseActivity() {
                 graph.upsertMangaHistory.await(
                     MangaHistoryUpdate(chapter.id, Date(), duration),
                 )
+                graph.readerPreferences.setRereadPartway(chapter.id, chapter.read && !completed)
             }
             if (completed) runCatching { deleteIfNeeded(chapter) }
             val begun = autoTrackStart.paragraph(chapter.mangaId, paragraphIdx, totalParagraphs)
