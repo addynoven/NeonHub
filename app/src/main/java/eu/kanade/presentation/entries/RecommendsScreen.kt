@@ -31,7 +31,11 @@ import eu.kanade.tachiyomi.ui.browse.smartsearch.recommendationTapRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -49,7 +53,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 
-private data class RecommendedEntry(
+internal data class RecommendedEntry(
     val id: Int,
     val title: String,
     val coverUrl: String?,
@@ -197,16 +201,23 @@ private suspend fun fetchAniListRecommendations(
             ?.get("nodes")?.jsonArray
             ?: return@runCatching emptyList()
 
-        nodes.mapNotNull { node ->
-            val rec = node.jsonObject["mediaRecommendation"]?.jsonObject ?: return@mapNotNull null
-            val id = rec["id"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
-            val titleObj = rec["title"]?.jsonObject
-            val recTitle = titleObj?.get("english")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-                ?: titleObj?.get("romaji")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-                ?: return@mapNotNull null
-            val cover = rec["coverImage"]?.jsonObject?.get("large")?.jsonPrimitive?.content
-            val score = rec["averageScore"]?.jsonPrimitive?.intOrNull
-            RecommendedEntry(id = id, title = recTitle, coverUrl = cover, score = score)
-        }
+        nodes.mapNotNull(::parseRecommendation)
     }.getOrDefault(emptyList())
 }
+
+/** One node of AniList's recommendations, `null` when it has no id or no name. A JSON null is not the text "null". */
+internal fun parseRecommendation(node: JsonElement): RecommendedEntry? {
+    val rec = (node as? JsonObject)?.get("mediaRecommendation") as? JsonObject ?: return null
+    val id = (rec["id"] as? JsonPrimitive)?.intOrNull ?: return null
+    val titles = rec["title"] as? JsonObject
+    val title = titles.text("english") ?: titles.text("romaji") ?: return null
+    return RecommendedEntry(
+        id = id,
+        title = title,
+        coverUrl = (rec["coverImage"] as? JsonObject).text("large"),
+        score = (rec["averageScore"] as? JsonPrimitive)?.intOrNull,
+    )
+}
+
+private fun JsonObject?.text(key: String): String? =
+    (this?.get(key) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
