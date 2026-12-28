@@ -322,6 +322,7 @@ fun LibraryBottomActionMenu(
     onDownloadClicked: ((DownloadAction) -> Unit)?,
     onDeleteClicked: () -> Unit,
     onMigrateClicked: (() -> Unit)? = null,
+    onRecommendClicked: (() -> Unit)? = null,
     // SY -->
     onClickResetInfo: (() -> Unit)?,
     // SY <--
@@ -432,6 +433,15 @@ fun LibraryBottomActionMenu(
                                     text = { Text(text = stringResource(MR.strings.action_migrate)) },
                                     onClick = {
                                         onMigrateClicked()
+                                        overflowExpanded = false
+                                    },
+                                )
+                            }
+                            if (onRecommendClicked != null) {
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(TLMR.strings.batch_recommendations)) },
+                                    onClick = {
+                                        onRecommendClicked()
                                         overflowExpanded = false
                                     },
                                 )

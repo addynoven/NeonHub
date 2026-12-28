@@ -67,6 +67,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.BatchRecommendationsRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
@@ -110,6 +111,7 @@ fun MangaLibraryTab() {
     val libraryPreferences = context.appGraph.libraryPreferences
     val updateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
     val manualUpdateChecksEverything by libraryPreferences.manualUpdateIgnoresReleasePeriod.collectAsState()
+    val showBatchRecommendations by libraryPreferences.showBatchRecommendations.collectAsState()
 
     var lastUpdatedCategory by remember { mutableStateOf<Category?>(null) }
 
@@ -258,6 +260,9 @@ fun MangaLibraryTab() {
                     val selection = state.selection.map { it.manga.id }
                     navigator.push(MangaMigrationConfigRoute(selection))
                 },
+                onRecommendClicked = {
+                    navigator.push(BatchRecommendationsRoute(anime = false, ids = state.selection.map { it.manga.id }))
+                }.takeIf { showBatchRecommendations },
                 // SY -->
                 onClickResetInfo = viewModel::resetInfo.takeIf { state.showResetInfo },
                 // SY <--

@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeMigrationConfigRoute
 import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.BatchRecommendationsRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LiveSourcesRoute
@@ -116,6 +117,7 @@ fun AnimeLibraryTab() {
     val libraryPreferences = context.appGraph.libraryPreferences
     val updateRestrictions by libraryPreferences.autoUpdateMangaRestrictions.collectAsState()
     val manualUpdateChecksEverything by libraryPreferences.manualUpdateIgnoresReleasePeriod.collectAsState()
+    val showBatchRecommendations by libraryPreferences.showBatchRecommendations.collectAsState()
 
     var lastUpdatedCategory by remember { mutableStateOf<Category?>(null) }
 
@@ -281,6 +283,9 @@ fun AnimeLibraryTab() {
                     val selection = state.selection.map { it.anime.id }
                     navigator.push(AnimeMigrationConfigRoute(selection))
                 },
+                onRecommendClicked = {
+                    navigator.push(BatchRecommendationsRoute(anime = true, ids = state.selection.map { it.anime.id }))
+                }.takeIf { showBatchRecommendations },
                 onClickResetInfo = viewModel::resetInfo.takeIf { state.showResetInfo },
                 isManga = false,
                 onCastClicked = ::castSelection.takeIf { cast.canSendEpisodes },

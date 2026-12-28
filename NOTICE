@@ -46,3 +46,20 @@ Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
   The source categories (eu/kanade/domain/source/category/SourceCategories.kt and
   eu/kanade/presentation/category/SourceCategoriesScreen.kt) follow the feature of TachiyomiSY, Komikku and
   Anikku, rewritten for this app's separate anime and manga sources.
+  The app lock times and days (core/common SecurityPreferences, SecureActivityDelegate.canLockNow,
+  eu/kanade/tachiyomi/ui/category/biometric/TimeRange.kt, LockTimesViewModel.kt and
+  eu/kanade/presentation/category/LockTimesScreen.kt) are adapted from the biometric lock times and days of
+  TachiyomiSY via Anikku (SecureActivityDelegate, BiometricTimesScreen); the time picker is this app's Compose one.
+  The lewd library filter (domain/library/service/LewdChecker.kt) is adapted from LewdMangaChecker and filterLewd
+  of TachiyomiSY via Anikku, working on plain values so manga, novels and anime share it.
+  Sorting the library by tags (domain/library/service/SortTags.kt, the TagList sort mode,
+  eu/kanade/presentation/category/SortTagsScreen.kt and SortTagsViewModel.kt) is adapted from TachiyomiSY's
+  SortTag screens, GetSortTag, CreateSortTag, DeleteSortTag and ReorderSortTag via Anikku. An entry with none of the
+  tags goes last here, not first.
+  The phone's own fonts for subtitles (SubtitleSettingsTypographyCard.systemFontFamilies) are adapted from
+  PlayerViewModel.fetchFonts and subtitleSystemFonts.
+  Recommendations for many selected titles (domain/related/service/BatchRecommendations.kt,
+  eu/kanade/domain/related/BatchRecommendationsRunner.kt, ui/library/recs/BatchRecommendationsViewModel.kt and
+  presentation/library/BatchRecommendationsScreen.kt) are adapted from exh/recs/batch/RecommendationSearchHelper
+  (counting how often a title is recommended, slowing down as it goes), run on this app's AniList, Jikan, Kitsu and
+  MangaUpdates providers instead of Anikku's recommendation sources.

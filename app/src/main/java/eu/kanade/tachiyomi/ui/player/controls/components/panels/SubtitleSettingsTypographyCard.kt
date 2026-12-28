@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components.panels
 
+import `is`.xyz.mpv.MPV
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -67,7 +68,6 @@ import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleJustification
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
-import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,6 +77,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import java.io.File
 
 @SuppressLint("MutableCollectionMutableState")
 @Composable
@@ -98,13 +99,14 @@ fun SubtitleSettingsTypographyCard(
         }
         mutableStateOf(indicator)
     }
+    val includeSystemFonts = remember { preferences.subtitleSystemFonts().get() }
     LaunchedEffect(Unit) {
-        if (fontsDir == null) {
+        if (fontsDir == null && !includeSystemFonts) {
             fontsLoadingIndicator = null
             return@LaunchedEffect
         }
         withContext(Dispatchers.IO) {
-            fontsDir.listFiles()?.filter { file ->
+            fontsDir?.listFiles()?.filter { file ->
                 file.name?.lowercase()?.matches(FONT_EXTENSION_REGEX) == true
             }?.mapNotNull {
                 runCatching { TTFFile.open(it.openInputStream()).families.values.first() }.getOrNull()
@@ -112,6 +114,10 @@ fun SubtitleSettingsTypographyCard(
                 fonts.addAll(
                     it.distinct(),
                 )
+            }
+            // The phone's own fonts, adapted from Anikku's PlayerViewModel.fetchFonts
+            if (includeSystemFonts) {
+                fonts.addAll(systemFontFamilies().filter { it !in fonts })
             }
             fontsLoadingIndicator = null
         }
@@ -358,6 +364,20 @@ fun SubtitleSettingsTypographyCard(
 }
 
 private val FONT_EXTENSION_REGEX = Regex(""".*\.[ot]tf${'$'}""")
+
+private val SYSTEM_FONT_DIRECTORIES = listOf("/system/fonts/", "/product/fonts/")
+
+/** Family names of the fonts that ship with the phone, each once and sorted; unreadable files are skipped. */
+private fun systemFontFamilies(): List<String> {
+    return SYSTEM_FONT_DIRECTORIES
+        .flatMap { directory -> File(directory).listFiles()?.toList().orEmpty() }
+        .filter { it.isFile && it.name.lowercase().matches(FONT_EXTENSION_REGEX) }
+        .mapNotNull { file ->
+            runCatching { file.inputStream().use { TTFFile.open(it).families.values.first() } }.getOrNull()
+        }
+        .distinct()
+        .sorted()
+}
 
 fun resetTypography(mpv: MPV, preferences: SubtitlePreferences) {
     mpv.setPropertyBoolean("sub-bold", preferences.boldSubtitles().deleteAndGet())

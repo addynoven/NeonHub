@@ -35,11 +35,32 @@ class SecurityPreferences(
         0,
     )
 
+    /** Times of day the app lock applies to, as "startMinute,endMinute". Empty means any time. */
+    val authenticatorTimeRanges: Preference<Set<String>> = preferenceStore.getStringSet(
+        "biometric_time_ranges",
+        emptySet(),
+    )
+
+    /** Days of the week the app lock applies to, one bit per day (see [LOCK_ALL_DAYS]). */
+    val authenticatorDays: Preference<Int> = preferenceStore.getInt("biometric_days", LOCK_ALL_DAYS)
+
     fun useAuthenticator() = useAuthenticator
     fun lockAppAfter() = lockAppAfter
     fun secureScreen() = secureScreen
     fun hideNotificationContent() = hideNotificationContent
     fun lastAppClosed() = lastAppClosed
+
+    companion object {
+        // Adapted from Komikku's/Anikku's SecureActivityDelegate (TachiyomiSY lock days)
+        const val LOCK_SUNDAY = 0x40
+        const val LOCK_MONDAY = 0x20
+        const val LOCK_TUESDAY = 0x10
+        const val LOCK_WEDNESDAY = 0x8
+        const val LOCK_THURSDAY = 0x4
+        const val LOCK_FRIDAY = 0x2
+        const val LOCK_SATURDAY = 0x1
+        const val LOCK_ALL_DAYS = 0x7F
+    }
 
     enum class SecureScreenMode(val titleRes: StringResource) {
         ALWAYS(MR.strings.lock_always),

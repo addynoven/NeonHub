@@ -34,6 +34,7 @@ data class MangaLibrarySort(
         data object DateAdded : Type(0b00011100)
         data object TrackerMean : Type(0b000100000)
         data object DragAndDrop : Type(0b00100100)
+        data object TagList : Type(0b00101000)
         data object Random : Type(0b00111100)
 
         companion object {
@@ -82,6 +83,7 @@ data class MangaLibrarySort(
                 Type.DateAdded,
                 Type.TrackerMean,
                 Type.DragAndDrop,
+                Type.TagList,
                 Type.Random,
             )
         }
@@ -111,6 +113,7 @@ data class MangaLibrarySort(
                     "DATE_ADDED" -> Type.DateAdded
                     "TRACKER_MEAN" -> Type.TrackerMean
                     "DRAG_AND_DROP" -> Type.DragAndDrop
+                    "TAG_LIST" -> Type.TagList
                     "RANDOM" -> Type.Random
                     else -> Type.Alphabetical
                 }
@@ -134,6 +137,7 @@ data class MangaLibrarySort(
             Type.DateAdded -> "DATE_ADDED"
             Type.TrackerMean -> "TRACKER_MEAN"
             Type.DragAndDrop -> "DRAG_AND_DROP"
+            Type.TagList -> "TAG_LIST"
             Type.Random -> "RANDOM"
         }
         val direction = if (direction == Direction.Ascending) "ASCENDING" else "DESCENDING"

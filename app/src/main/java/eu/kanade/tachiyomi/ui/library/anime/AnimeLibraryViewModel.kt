@@ -91,7 +91,9 @@ import tachiyomi.domain.library.anime.model.AnimeLibraryGroup
 import tachiyomi.domain.library.anime.model.AnimeLibrarySort
 import tachiyomi.domain.library.anime.model.sort
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.domain.library.service.LewdChecker
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.SortTags
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.interactor.GetTracksPerAnime
@@ -185,7 +187,8 @@ class AnimeLibraryViewModel(
                         libraryPreferences.animeSortingMode.changes(),
                         libraryPreferences.randomAnimeSortSeed.changes(),
                         libraryPreferences.randomAnimeCategorySeeds.changes(),
-                    ) { sort, _, _ -> sort },
+                        libraryPreferences.sortTagsForLibrary.changes(),
+                    ) { sort, _, _, _ -> sort },
                     ::Pair,
                 ),
                 // SY <--
@@ -252,6 +255,7 @@ class AnimeLibraryViewModel(
                     prefs.filterBookmarked,
                     prefs.filterCompleted,
                     prefs.filterIntervalCustom,
+                    prefs.filterLewd,
                 ) +
                     trackFilter.values
                 ).any { it != TriState.DISABLED }
@@ -288,6 +292,7 @@ class AnimeLibraryViewModel(
         val filterBookmarked = prefs.filterBookmarked
         val filterCompleted = prefs.filterCompleted
         val filterIntervalCustom = prefs.filterIntervalCustom
+        val filterLewd = prefs.filterLewd
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
@@ -313,6 +318,10 @@ class AnimeLibraryViewModel(
 
         val filterFnCompleted: (AnimeLibraryItem) -> Boolean = {
             applyFilter(filterCompleted) { it.libraryAnime.anime.status.toInt() == SAnime.COMPLETED }
+        }
+
+        val filterFnLewd: (AnimeLibraryItem) -> Boolean = {
+            applyFilter(filterLewd) { LewdChecker.isLewd(it.sourceName, it.libraryAnime.anime.genre) }
         }
 
         val filterFnIntervalCustom: (AnimeLibraryItem) -> Boolean = {
@@ -342,6 +351,7 @@ class AnimeLibraryViewModel(
                 filterFnStarted(it) &&
                 filterFnBookmarked(it) &&
                 filterFnCompleted(it) &&
+                filterFnLewd(it) &&
                 filterFnIntervalCustom(it) &&
                 filterFnTracking(it)
         }
@@ -372,6 +382,8 @@ class AnimeLibraryViewModel(
                 }
             }
         }
+
+        val sortTags by lazy { SortTags.parse(libraryPreferences.sortTagsForLibrary.get()) }
 
         fun AnimeLibrarySort.comparator(): Comparator<AnimeLibraryItem> = Comparator { i1, i2 ->
             // SY -->
@@ -444,6 +456,11 @@ class AnimeLibraryViewModel(
 
                 AnimeLibrarySort.Type.DragAndDrop -> 0
 
+                AnimeLibrarySort.Type.TagList -> {
+                    SortTags.rank(sortTags, i1.libraryAnime.anime.genre)
+                        .compareTo(SortTags.rank(sortTags, i2.libraryAnime.anime.genre))
+                }
+
                 AnimeLibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
                 }
@@ -489,6 +506,8 @@ class AnimeLibraryViewModel(
             libraryPreferences.filterBookmarkedAnime.changes(),
             libraryPreferences.filterCompletedAnime.changes(),
             libraryPreferences.filterIntervalCustom.changes(),
+            libraryPreferences.showLewdFilter.changes(),
+            libraryPreferences.filterLewdAnime.changes(),
             transform = {
                 ItemPreferences(
                     downloadBadge = it[0] as Boolean,
@@ -503,6 +522,7 @@ class AnimeLibraryViewModel(
                     filterBookmarked = it[9] as TriState,
                     filterCompleted = it[10] as TriState,
                     filterIntervalCustom = it[11] as TriState,
+                    filterLewd = if (it[12] as Boolean) it[13] as TriState else TriState.DISABLED,
                 )
             },
         )
@@ -1141,6 +1161,7 @@ class AnimeLibraryViewModel(
         val filterBookmarked: TriState,
         val filterCompleted: TriState,
         val filterIntervalCustom: TriState,
+        val filterLewd: TriState,
     )
 
     @Immutable

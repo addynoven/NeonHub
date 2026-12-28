@@ -244,6 +244,19 @@ class LibraryPreferences(
     val filterCompleted: Preference<TriState> =
         preferenceStore.getEnum("pref_filter_library_completed_v2", TriState.DISABLED)
 
+    /** Tags the library can be sorted by, as "position|tag" (see [SortTags]). Empty hides the sort option. */
+    val sortTagsForLibrary = preferenceStore.getStringSet("sort_tags_for_library", emptySet())
+
+    /** Power-user: a Recommendations action for the selected library entries. Off by default. */
+    val showBatchRecommendations = preferenceStore.getBoolean("power_library_batch_recommendations", false)
+
+    /** Power-user: show the lewd filter in the library filters. Off by default. */
+    val showLewdFilter = preferenceStore.getBoolean("power_library_lewd_filter", false)
+
+    val filterLewdAnime = preferenceStore.getEnum("pref_filter_animelib_lewd_v2", TriState.DISABLED)
+
+    val filterLewdManga = preferenceStore.getEnum("pref_filter_library_lewd_v2", TriState.DISABLED)
+
     fun filterTrackedAnime(id: Int) =
         preferenceStore.getEnum("pref_filter_animelib_tracked_${id}_v2", TriState.DISABLED)
 

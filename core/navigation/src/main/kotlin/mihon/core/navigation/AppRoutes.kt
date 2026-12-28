@@ -89,7 +89,6 @@ data class GlobalMangaSearchRoute(
     val extensionFilter: String? = null,
 ) : NavKey
 
-
 @Serializable
 data object UpcomingMangaRoute : NavKey
 
@@ -307,6 +306,15 @@ data object SyncSettingsSelectorRoute : NavKey
 
 @Serializable
 data object SourceCategoriesRoute : NavKey
+
+@Serializable
+data object LockTimesRoute : NavKey
+
+@Serializable
+data object SortTagsRoute : NavKey
+
+@Serializable
+data class BatchRecommendationsRoute(val anime: Boolean, val ids: List<Long>) : NavKey
 
 @Serializable
 data object SyncTriggerOptionsRoute : NavKey

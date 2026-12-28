@@ -22,6 +22,7 @@ data object SettingsPowerUserScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
         val uiPreferences = remember { context.appGraph.uiPreferences }
+        val libraryPreferences = remember { context.appGraph.libraryPreferences }
 
         return listOf(
             Preference.PreferenceItem.SwitchPreference(
@@ -49,6 +50,16 @@ data object SettingsPowerUserScreen : SearchableSettings {
                 preference = uiPreferences.browseFastScroller,
                 title = stringResource(TLMR.strings.pref_power_browse_fast_scroller),
                 subtitle = stringResource(TLMR.strings.pref_power_browse_fast_scroller_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = libraryPreferences.showLewdFilter,
+                title = stringResource(TLMR.strings.pref_power_library_lewd_filter),
+                subtitle = stringResource(TLMR.strings.pref_power_library_lewd_filter_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = libraryPreferences.showBatchRecommendations,
+                title = stringResource(TLMR.strings.pref_power_batch_recommendations),
+                subtitle = stringResource(TLMR.strings.pref_power_batch_recommendations_summary),
             ),
         )
     }

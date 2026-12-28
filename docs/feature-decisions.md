@@ -177,3 +177,18 @@ Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Te
 | Only once | `default_sources_setup_pending` (app state, default off). Existing users get nothing; a removed extension does not come back. An entry that fails on 3 separate starts is given up. |
 | Removed | Simple mode and its screens, including the Neko-style Library, Feed, Browse and title header. |
 | Code | `data/defaultsources/`, `domain/ui/defaults/`, `presentation/more/onboarding/SourcesStep.kt`, `config/default-sources.json` (identical to the asset). |
+
+## Anikku batch: lock times, lewd filter, tag sort, phone fonts, batch recommendations (2026-12-28)
+
+Copied from Anikku (TachiyomiSY lineage), credited in `NOTICE`. All off or invisible until the user turns them on.
+
+| Feature | What it does | Default | Anime / manga / novels |
+|---|---|---|---|
+| T-18 App lock times and days | Settings > Security: "Lock times" (time-of-day ranges, a time picker) and "Lock days". The app only asks to unlock inside a range and on a ticked day. Code: `SecureActivityDelegate.canLockNow`, `ui/category/biometric/`, `presentation/category/LockTimesScreen.kt`. | No range, all days: locks as before | One lock for the whole app |
+| T-19 Lewd filter | A tri-state "Lewd" row in the library filter sheet. An entry is lewd when a tag (hentai, adult, smut, lewd, nsfw, erotica, pornographic, mature, 18+) or its source name says so. Code: `domain/library/service/LewdChecker.kt`. | Settings > Power-user toggle, off | Manga and novels share the manga library; anime has its own filter |
+| T-20 Sort by tags | Settings > Library > Sorting > "Sort by tags": an ordered list of tags. "Tags" then appears in the library sort options and sorts by the first listed tag an entry has; entries with none go last (Anikku puts them first). New sort mode `TagList` (flag `0b00101000`). Code: `domain/library/service/SortTags.kt`, `SortTagsScreen`. | No tags: the sort option is hidden | Manga, novels and anime |
+| T-21 Phone fonts for subtitles | Settings > Player > Subtitles: also list the fonts in `/system/fonts` and `/product/fonts` in the player's subtitle font picker. | Off | Anime only (the player is the only place with subtitles) |
+| T-22 Recommendations for many titles | Select titles in the library, More > "Recommendations for these": asks AniList, Jikan, Kitsu and MangaUpdates (the providers the user left on, no keys) about each, one after the other with a growing pause, and ranks titles by how many of the picks they were recommended for. Titles you already own and the picks are left out. Code: `domain/related/service/BatchRecommendations.kt`, `eu/kanade/domain/related/BatchRecommendationsRunner.kt`. | Settings > Power-user toggle, off | Manga, novels and anime (one kind per run) |
+
+Left out: "show empty categories in search". Here the library keeps empty categories visible while searching or filtering, which is what that toggle turns on in Anikku, so there is nothing to add.
+

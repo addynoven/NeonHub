@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.SortTagsRoute
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.inverted
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
@@ -82,6 +83,23 @@ data object SettingsLibraryScreen : SearchableSettings {
             getAnimeBehaviorGroup(libraryPreferences),
             getBehaviorGroup(libraryPreferences),
             getRemovalGroup(libraryPreferences),
+            getSortTagsGroup(libraryPreferences),
+        )
+    }
+
+    @Composable
+    private fun getSortTagsGroup(libraryPreferences: LibraryPreferences): Preference.PreferenceGroup {
+        val navigator = LocalNavigator.current
+        val tags by libraryPreferences.sortTagsForLibrary.collectAsState()
+        return Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.sort_tags_group),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TLMR.strings.sort_tags),
+                    subtitle = pluralStringResource(TLMR.plurals.sort_tags_count, tags.size, tags.size),
+                    onClick = { navigator.push(SortTagsRoute) },
+                ),
+            ),
         )
     }
 

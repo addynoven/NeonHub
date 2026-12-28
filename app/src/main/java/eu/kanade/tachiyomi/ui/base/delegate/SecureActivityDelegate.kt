@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.ui.category.biometric.TimeRange
 import eu.kanade.tachiyomi.ui.security.UnlockActivity
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
@@ -19,6 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
+import java.util.Calendar
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 interface SecureActivityDelegate {
     fun registerSecureActivity(activity: AppCompatActivity)
@@ -46,6 +50,36 @@ interface SecureActivityDelegate {
         }
 
         /**
+         * The lock only applies at the chosen times of day and on the chosen days. Adapted from TachiyomiSY's
+         * SecureActivityDelegate (via Komikku/Anikku). With nothing chosen the app locks at any time.
+         */
+        private fun canLockNow(preferences: SecurityPreferences): Boolean {
+            val today = Calendar.getInstance()
+            val timeRanges = preferences.authenticatorTimeRanges.get().mapNotNull { TimeRange.fromPreferenceString(it) }
+            val canLockNow = if (timeRanges.isNotEmpty()) {
+                val now = today.get(Calendar.HOUR_OF_DAY).hours + today.get(Calendar.MINUTE).minutes
+                timeRanges.any { now in it }
+            } else {
+                true
+            }
+
+            val lockedDays = preferences.authenticatorDays.get()
+            val canLockToday = lockedDays == SecurityPreferences.LOCK_ALL_DAYS ||
+                when (today.get(Calendar.DAY_OF_WEEK)) {
+                    Calendar.SUNDAY -> (lockedDays and SecurityPreferences.LOCK_SUNDAY) != 0
+                    Calendar.MONDAY -> (lockedDays and SecurityPreferences.LOCK_MONDAY) != 0
+                    Calendar.TUESDAY -> (lockedDays and SecurityPreferences.LOCK_TUESDAY) != 0
+                    Calendar.WEDNESDAY -> (lockedDays and SecurityPreferences.LOCK_WEDNESDAY) != 0
+                    Calendar.THURSDAY -> (lockedDays and SecurityPreferences.LOCK_THURSDAY) != 0
+                    Calendar.FRIDAY -> (lockedDays and SecurityPreferences.LOCK_FRIDAY) != 0
+                    Calendar.SATURDAY -> (lockedDays and SecurityPreferences.LOCK_SATURDAY) != 0
+                    else -> false
+                }
+
+            return canLockNow && canLockToday
+        }
+
+        /**
          * Checks if unlock is needed when app comes foreground.
          */
         fun onApplicationStart(context: Context) {
@@ -56,7 +90,7 @@ interface SecureActivityDelegate {
 
             // `requireUnlock` can be true on process start or if app was closed in locked state
             if (!AuthenticatorUtil.isAuthenticating && !requireUnlock) {
-                requireUnlock = when (val lockDelay = preferences.lockAppAfter.get()) {
+                requireUnlock = canLockNow(preferences) && when (val lockDelay = preferences.lockAppAfter.get()) {
                     -1 -> false
 
                     // Never
