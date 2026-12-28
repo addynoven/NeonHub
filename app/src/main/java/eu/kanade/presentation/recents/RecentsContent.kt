@@ -218,7 +218,7 @@ private fun updateDetail(row: RecentsRow<RecentsValue>, isToday: Boolean, now: I
     ).joinToString(" · ")
 }
 
-/** "Episode 6 · 9 min left", "Chapter 3794 · Page 12", "Chapter 13 · paragraph 40" or "finished". */
+/** "Episode 6 · 9 min left", "Chapter 3794 · Page 12", "Chapter 13" or "Chapter 13 · finished". */
 @Composable
 private fun historyDetail(kind: RecentsKind, history: RecentsValue.History): String {
     val entry = history.entry
@@ -227,7 +227,8 @@ private fun historyDetail(kind: RecentsKind, history: RecentsValue.History): Str
     val where = when {
         entry.isSeen -> stringResource(TLMR.strings.recents_finished)
         progress == null || progress.position <= 0 -> null
-        kind == RecentsKind.NOVEL -> stringResource(TLMR.strings.recents_paragraph, progress.position + 1)
+        // A novel only stores the paragraph, which tells a reader nothing
+        kind == RecentsKind.NOVEL -> null
         else -> media.progressLabel(progress)
     }
     return listOfNotNull(media.itemLabel(entry), where).joinToString(" · ")

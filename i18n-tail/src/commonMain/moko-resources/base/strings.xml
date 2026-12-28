@@ -59,7 +59,6 @@
     <string name="recents_kind_novel">Novel</string>
     <string name="recents_history_empty">Nothing watched or read yet</string>
     <string name="recents_finished">finished</string>
-    <string name="recents_paragraph">paragraph %1$d</string>
     <string name="recents_clear_filters">Clear filters</string>
     <string name="recents_show_all">Show all</string>
     <string name="recents_show_less">Show less</string>
