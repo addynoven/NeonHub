@@ -1,5 +1,10 @@
 package mihon.feature.migration.config
 
+import androidx.compose.foundation.layout.padding
+import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.components.AppBarTitle
+import androidx.compose.foundation.lazy.items
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.remember
 import mihon.app.di.appGraph
 import androidx.compose.ui.platform.LocalContext
@@ -7,7 +12,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -84,6 +88,11 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
     val sourcePreferences = remember(context) { context.appGraph.sourcePreferences }
     // KMK <--
 
+    // KMK -->
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = searchQuery != null) { searchQuery = null }
+    // KMK <--
+
     fun continueMigration(openSheet: Boolean, extraSearchQuery: String?) {
         val animeId = animeIds.singleOrNull()
         // KMK -->
@@ -110,8 +119,12 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
 
     Scaffold(
         topBar = { scrollBehavior ->
-            AppBar(
-                title = stringResource(MR.strings.migrationConfigScreen_selectedHeader),
+            // KMK -->
+            SearchToolbar(
+                titleContent = { AppBarTitle(stringResource(MR.strings.migrationConfigScreen_selectedHeader)) },
+                searchQuery = searchQuery,
+                onChangeSearchQuery = { searchQuery = it },
+                // KMK <--
                 navigateUp = navigator::pop,
                 actions = {
                     AppBarActions(
@@ -131,6 +144,12 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                                 icon = Icons.Outlined.Deselect,
                                 onClick = { screenModel.unselectAll() },
                             ),
+                            // KMK -->
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.migrationConfigScreen_selectAllLabel),
+                                onClick = { screenModel.selectAll() },
+                            ),
+                            // KMK <--
                         ),
                     )
                 },
@@ -153,33 +172,60 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
         },
     ) { contentPadding ->
         val lazyListState = rememberLazyListState()
+        // KMK -->
         val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-            screenModel.reorderSources(from.index, to.index)
+            val fromId = from.key as? Long ?: return@rememberReorderableLazyListState
+            val toId = to.key as? Long ?: return@rememberReorderableLazyListState
+            screenModel.reorderSources(fromId, toId)
         }
+        val (selected, available) = migrationSourceSections(
+            sources = state.sources,
+            includedIds = state.includedSourceIds,
+            query = searchQuery.orEmpty(),
+            id = { it.id },
+            name = { it.name },
+        )
 
         FastScrollLazyColumn(
             state = lazyListState,
             contentPadding = contentPadding,
         ) {
-            itemsIndexed(
-                items = state.sources,
-                key = { _, source -> source.id },
-            ) { index, source ->
-                ReorderableItem(reorderableState, key = source.id) { isDragging ->
-                    val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
-                    ElevatedCard(
-                        shape = RoundedCornerShape(0.dp),
-                        elevation = CardDefaults.elevatedCardElevation(defaultElevation = elevation),
-                    ) {
-                        MigrationSourceItem(
-                            source = source,
-                            isSelected = source.id in state.includedSourceIds,
-                            onSelect = { screenModel.toggleSource(source.id) },
-                        )
+            listOf(
+                MR.strings.migrationConfigScreen_selectedHeader to selected,
+                MR.strings.migrationConfigScreen_availableHeader to available,
+            ).forEachIndexed { section, (header, sources) ->
+                if (sources.isEmpty()) return@forEachIndexed
+                item(key = "header-$section") {
+                    Text(
+                        text = stringResource(header),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(MaterialTheme.padding.medium),
+                    )
+                }
+                items(
+                    items = sources,
+                    key = { it.id },
+                ) { source ->
+                    val isSelected = source.id in state.includedSourceIds
+                    ReorderableItem(reorderableState, key = source.id, enabled = isSelected) { isDragging ->
+                        val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
+                        ElevatedCard(
+                            shape = RoundedCornerShape(0.dp),
+                            elevation = CardDefaults.elevatedCardElevation(defaultElevation = elevation),
+                        ) {
+                            MigrationSourceItem(
+                                source = source,
+                                isSelected = isSelected,
+                                onSelect = { screenModel.toggleSource(source.id) },
+                            )
+                        }
                     }
                 }
             }
         }
+        // KMK <--
     }
 
     if (migrationSheetOpen) {
@@ -278,21 +324,23 @@ class AnimeMigrationConfigViewModel(
         }
     }
 
-    fun reorderSources(fromIndex: Int, toIndex: Int) {
+    // KMK -->
+    fun selectAll() {
         mutableState.update { state ->
-            val sources = state.sources.toMutableList()
-            val source = sources.removeAt(fromIndex)
-            sources.add(toIndex, source)
-
-            val includedSourceIds = sources.map { it.id }.filter { it in state.includedSourceIds }
+            val includedSourceIds = (state.includedSourceIds + state.sources.map { it.id }).distinct()
             sourcePreferences.migrationAnimeSources.set(includedSourceIds)
-
-            state.copy(
-                sources = sources,
-                includedSourceIds = includedSourceIds,
-            )
+            state.copy(includedSourceIds = includedSourceIds)
         }
     }
+
+    fun reorderSources(fromId: Long, toId: Long) {
+        mutableState.update { state ->
+            val includedSourceIds = moveMigrationSource(state.includedSourceIds, fromId, toId)
+            sourcePreferences.migrationAnimeSources.set(includedSourceIds)
+            state.copy(includedSourceIds = includedSourceIds)
+        }
+    }
+    // KMK <--
 
     data class State(
         val isLoading: Boolean = false,
