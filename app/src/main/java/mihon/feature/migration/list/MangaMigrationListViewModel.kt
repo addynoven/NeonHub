@@ -381,6 +381,6 @@ class MangaMigrationListViewModel(
 }
 
 // SY -->
-/** Whether the match goes further than the entry being migrated, for "Hide entries without newer updates". */
+/** Whether the match has a later chapter or episode than the entry, for "Hide entries without newer updates". */
 internal fun hasNewerChapters(current: Double?, match: Double?): Boolean = (match ?: 0.0) > (current ?: 0.0)
 // SY <--

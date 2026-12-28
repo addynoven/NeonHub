@@ -229,7 +229,10 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
     }
 
     if (migrationSheetOpen) {
-        AnimeMigrationConfigScreenSheet(
+        // KMK -->
+        // The options are the same for anime, so the sheet is shared with manga.
+        // KMK <--
+        MangaMigrationConfigScreenSheet(
             onDismissRequest = { migrationSheetOpen = false },
             onStartMigration = { extraSearchQuery ->
                 migrationSheetOpen = false
