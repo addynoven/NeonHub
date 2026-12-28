@@ -1170,7 +1170,7 @@
     <string name="downloads_order_modified">Recently modified</string>
     <string name="downloads_order_number_ascending">Number: lowest first</string>
     <string name="downloads_order_number_descending">Number: highest first</string>
-    <string name="downloads_more_summary">Anime and manga saved on this device</string>
+    <string name="downloads_more_summary">Episodes and chapters saved on this device</string>
     <string name="downloads_delete_all">Delete all downloads</string>
     <string name="downloads_delete_selected">Delete selected downloads</string>
     <string name="downloads_select">Select</string>
@@ -1485,4 +1485,5 @@
     <string name="eh_import_progress">Added %1$d, already in library %2$d, failed %3$d</string>
     <string name="eh_gallery_info">Gallery info and previews</string>
     <string name="eh_more_previews">Load more previews</string>
+    <string name="incognito_more_summary">Pauses reading and watching history</string>
 </resources>
