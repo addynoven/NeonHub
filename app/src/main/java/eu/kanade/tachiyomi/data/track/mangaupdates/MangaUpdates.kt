@@ -129,6 +129,12 @@ class MangaUpdates(
             }
     }
 
+    override suspend fun searchNovels(query: String): List<MangaTrackSearch> {
+        if (query.startsWith(SEARCH_ID_PREFIX)) return searchManga(query)
+
+        return api.search(query, novels = true).map { it.toTrackSearch(id) }
+    }
+
     override suspend fun getMangaMetadata(track: DomainTrack): TrackMangaMetadata? {
         val series = api.getSeries(track)
         return series.let {

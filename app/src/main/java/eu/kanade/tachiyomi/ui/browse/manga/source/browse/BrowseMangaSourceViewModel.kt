@@ -83,6 +83,7 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
 class BrowseMangaSourceViewModel(
     @Assisted private val sourceId: Long,
     @Assisted listingQuery: String?,
+    @Assisted private val savedSearch: Long?,
     private val sourceManager: MangaSourceManager,
     sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -110,7 +111,7 @@ class BrowseMangaSourceViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(sourceId: Long, listingQuery: String?): BrowseMangaSourceViewModel
+        fun create(sourceId: Long, listingQuery: String?, savedSearch: Long?): BrowseMangaSourceViewModel
     }
 
     /** Selection and bulk "add to library" of this screen. */
@@ -140,6 +141,9 @@ class BrowseMangaSourceViewModel(
                         filters = source.getFilterList(),
                         toolbarQuery = query,
                     )
+                }
+                if (savedSearch != null) {
+                    getSavedSearchBySourceId.await(sourceId).find { it.id == savedSearch }?.let { onSavedSearch(it) {} }
                 }
             } else {
                 state.update { it.copy(source = source) }

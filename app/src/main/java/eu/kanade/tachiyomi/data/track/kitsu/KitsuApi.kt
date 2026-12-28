@@ -251,7 +251,7 @@ class KitsuApi(
             }
     }
 
-    suspend fun search(search: String): List<MangaTrackSearch> {
+    suspend fun search(search: String, novels: Boolean = false): List<MangaTrackSearch> {
         return graphQlClient
             .query(
                 KitsuSearchMangaByTitleQuery(
@@ -264,7 +264,7 @@ class KitsuApi(
                 default = { emptyList() },
             ) {
                 it.searchMangaByTitle.nodes
-                    ?.filterNot { node -> node?.mangaFragment?.subtype == MangaSubtypeEnum.NOVEL }
+                    ?.filter { node -> (node?.mangaFragment?.subtype == MangaSubtypeEnum.NOVEL) == novels }
                     ?.mapNotNull { node -> node?.toTrackSearch(trackerId) }
             }
             ?: emptyList()

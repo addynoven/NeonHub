@@ -136,6 +136,7 @@ fun feedTab(
                                 BrowseAnimeSourceRoute(
                                     source.id,
                                     listingQuery = null,
+                                    savedSearch = savedSearch.id,
                                 ),
                             )
                         },
@@ -180,7 +181,10 @@ fun feedTab(
                             navigator.push(
                                 BrowseMangaSourceRoute(
                                     source.id,
-                                    listingQuery = savedSearch?.query ?: if (source.supportsLatest) {
+                                    savedSearch = savedSearch?.id,
+                                    listingQuery = if (savedSearch != null) {
+                                        null
+                                    } else if (source.supportsLatest) {
                                         tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_LATEST
                                     } else {
                                         tachiyomi.domain.source.manga.interactor.GetRemoteManga.QUERY_POPULAR

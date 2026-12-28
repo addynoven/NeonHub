@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.canTrack
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
+import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -829,6 +830,8 @@ class TrackerSearchViewModel(
     @Assisted initialQuery: String,
     @Assisted private val trackerId: Long,
     trackerManager: TrackerManager,
+    private val getManga: GetManga,
+    private val sourceManager: MangaSourceManager,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -864,7 +867,8 @@ class TrackerSearchViewModel(
 
             val result = withIOContext {
                 try {
-                    val results = tracker.mangaService.searchManga(query)
+                    val isNovel = getManga.await(mangaId)?.let { sourceManager.get(it.source) } is NovelSource
+                    val results = with(tracker.mangaService) { if (isNovel) searchNovels(query) else searchManga(query) }
                     Result.success(results)
                 } catch (e: Throwable) {
                     Result.failure(e)

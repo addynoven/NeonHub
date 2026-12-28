@@ -167,7 +167,7 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<BrowseMangaSourceRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {
-            BrowseMangaSourceScreen(route.sourceId, route.listingQuery)
+            BrowseMangaSourceScreen(route.sourceId, route.listingQuery, route.savedSearch)
         }
     }
     entry<FindInSourceRoute> { route ->

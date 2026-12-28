@@ -128,7 +128,7 @@ class BangumiApi(
         }
     }
 
-    suspend fun search(search: String): List<MangaTrackSearch> {
+    suspend fun search(search: String, novels: Boolean = false): List<MangaTrackSearch> {
         // This API is marked as experimental in the documentation
         // but that has been the case since 2022 with few significant
         // changes to the schema for this endpoint since
@@ -151,7 +151,7 @@ class BangumiApi(
                     .awaitSuccess()
                     .parseAs<BGMSearchResult>()
                     .data
-                    .filter { it.platform == null || it.platform == "漫画" }
+                    .filter { it.platform == null || it.platform == if (novels) "小说" else "漫画" }
                     .map { it.toMangaTrackSearch(trackerId) }
             }
         }

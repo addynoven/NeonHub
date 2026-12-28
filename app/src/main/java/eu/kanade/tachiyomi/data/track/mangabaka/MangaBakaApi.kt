@@ -176,11 +176,11 @@ class MangaBakaApi(
         }
     }
 
-    suspend fun search(search: String): List<MangaTrackSearch> {
+    suspend fun search(search: String, novels: Boolean = false): List<MangaTrackSearch> {
         return withIOContext {
             val url = "$API_BASE_URL/v1/series/search".toUri().buildUpon()
                 .appendQueryParameter("q", search)
-                .appendQueryParameter("type_not", "novel")
+                .appendQueryParameter(if (novels) "type" else "type_not", "novel")
                 .build()
             with(json) {
                 client.newCall(GET(url.toString()))

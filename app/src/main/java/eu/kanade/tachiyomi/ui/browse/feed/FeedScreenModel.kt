@@ -12,12 +12,16 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.entries.anime.model.toDomainAnime
 import eu.kanade.domain.entries.manga.model.toDomainManga
+import eu.kanade.domain.source.manga.interactor.GetEnabledMangaSources
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.FeedItemUI
+import eu.kanade.presentation.browse.FeedSource
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.source.novel.LocalNovelSource
+import eu.kanade.tachiyomi.source.novel.NovelSource
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.MangaFilterSerializer
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.collections.immutable.ImmutableList
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -61,6 +66,7 @@ import tachiyomi.domain.source.anime.model.FeedSavedSearchUpdate
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
+import tachiyomi.source.local.entries.manga.isLocal
 import xyz.nulldev.ts.api.http.serializer.FilterSerializer
 import java.util.concurrent.Executors
 import tachiyomi.domain.entries.anime.model.Anime as DomainAnime
@@ -74,6 +80,7 @@ import tachiyomi.domain.entries.anime.model.Anime as DomainAnime
 open class FeedScreenModel(
     val sourceManager: AnimeSourceManager,
     val mangaSourceManager: MangaSourceManager,
+    private val getEnabledMangaSources: GetEnabledMangaSources,
     val sourcePreferences: SourcePreferences,
     private val getAnime: GetAnime,
     val networkToLocalAnime: NetworkToLocalAnime,
@@ -152,7 +159,7 @@ open class FeedScreenModel(
         }
     }
 
-    fun openAddSearchDialog(source: AnimeCatalogueSource) {
+    fun openAddSearchDialog(source: FeedSource) {
         viewModelScope.launchIO {
             mutableState.update { state ->
                 state.copy(
@@ -205,25 +212,31 @@ open class FeedScreenModel(
         return countFeedSavedSearchGlobal.await() > MAX_FEED_ITEMS
     }
 
-    private fun getEnabledSources(): ImmutableList<AnimeCatalogueSource> {
+    private suspend fun getEnabledSources(): ImmutableList<FeedSource> {
         val languages = sourcePreferences.enabledLanguages.get()
-        val pinnedSources = sourcePreferences.pinnedSources.get()
-        val disabledSources = sourcePreferences.disabledSources.get()
-            .mapNotNull { it.toLongOrNull() }
+        val disabledAnime = sourcePreferences.disabledAnimeSources.get()
+        val pinned = sourcePreferences.pinnedAnimeSources.get() + sourcePreferences.pinnedMangaSources.get()
 
-        val list = sourceManager.getVisibleCatalogueSources()
-            .filter { it.lang in languages }
-            .filterNot { it.id in disabledSources }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.lang}) ${it.name}" })
+        val anime = sourceManager.getVisibleCatalogueSources()
+            .filter { it.lang in languages && it.id.toString() !in disabledAnime }
+            .map(FeedSource::Anime)
+        val mangaAndNovels = getEnabledMangaSources.subscribe().first()
+            .distinctBy { it.id }
+            .mapNotNull { mangaSourceManager.get(it.id) as? CatalogueSource }
+            .filterNot { it.isLocal() || it is LocalNovelSource }
+            .sortedBy { it is NovelSource }
+            .map(FeedSource::Manga)
 
-        return list.sortedBy { it.id.toString() !in pinnedSources }.toImmutableList()
+        return (anime.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.lang}) ${it.name}" }) + mangaAndNovels)
+            .sortedBy { it.id.toString() !in pinned }
+            .toImmutableList()
     }
 
     private suspend fun getSourceSavedSearches(sourceId: Long): ImmutableList<SavedSearch> {
         return getSavedSearchBySourceId.await(sourceId).toImmutableList()
     }
 
-    fun createFeed(source: AnimeCatalogueSource, savedSearch: SavedSearch?) {
+    fun createFeed(source: FeedSource, savedSearch: SavedSearch?) {
         viewModelScope.launchNonCancellable {
             insertFeedSavedSearch.await(
                 FeedSavedSearch(
@@ -476,8 +489,8 @@ open class FeedScreenModel(
     }
 
     sealed class Dialog {
-        data class AddFeed(val options: ImmutableList<AnimeCatalogueSource>) : Dialog()
-        data class AddFeedSearch(val source: AnimeCatalogueSource, val options: ImmutableList<SavedSearch?>) : Dialog()
+        data class AddFeed(val options: ImmutableList<FeedSource>) : Dialog()
+        data class AddFeedSearch(val source: FeedSource, val options: ImmutableList<SavedSearch?>) : Dialog()
         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
 
         // KMK -->

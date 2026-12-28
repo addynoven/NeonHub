@@ -87,10 +87,11 @@ data class BrowseMangaSearchEvent(
 fun BrowseMangaSourceScreen(
     sourceId: Long,
     listingQuery: String?,
+    savedSearch: Long? = null,
 ) {
     val viewModel =
         assistedMetroViewModel<BrowseMangaSourceViewModel, BrowseMangaSourceViewModel.Factory> {
-            create(sourceId = sourceId, listingQuery = listingQuery)
+            create(sourceId = sourceId, listingQuery = listingQuery, savedSearch = savedSearch)
         }
     val state by viewModel.state.collectAsState()
     val bulkState by viewModel.bulk.state.collectAsState()

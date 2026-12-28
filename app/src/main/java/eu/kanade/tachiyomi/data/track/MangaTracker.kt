@@ -44,6 +44,9 @@ interface MangaTracker : Tracker {
 
     suspend fun searchManga(query: String): List<MangaTrackSearch>
 
+    /** Same as [searchManga], for an entry read from a novel source. Trackers leave novels out of the manga search. */
+    suspend fun searchNovels(query: String): List<MangaTrackSearch> = searchManga(query)
+
     suspend fun refresh(track: MangaTrack): MangaTrack
 
     suspend fun register(item: MangaTrack, mangaId: Long) {

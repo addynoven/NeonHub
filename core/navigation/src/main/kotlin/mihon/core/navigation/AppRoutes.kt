@@ -97,6 +97,7 @@ data object UpcomingMangaRoute : NavKey
 data class BrowseMangaSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,
+    val savedSearch: Long? = null,
 ) : NavKey
 
 /** A recommendation that has only a title: pick the source to look for it in (manga or anime sources). */

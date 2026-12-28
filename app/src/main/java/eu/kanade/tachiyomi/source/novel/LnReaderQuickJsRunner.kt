@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.POST
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -38,6 +39,15 @@ class LnReaderQuickJsRunner(
             callExpr = "plugin.popularNovels($page, { showLatestNovels: false, filters: plugin.filters || {} })",
         )
         return json.decodeFromString(raw)
+    }
+
+    /**
+     * The filters the plugin declares, or none when it has no filters. They are a plain property, so they are read
+     * without a promise: this engine does not run pending promises.
+     */
+    fun filters(script: String): JsonObject {
+        val raw = runPluginCall(script, "plugin.filters", waitForPromise = false)
+        return json.parseToJsonElement(raw) as? JsonObject ?: JsonObject(emptyMap())
     }
 
     fun latestNovels(script: String, page: Int): List<LnNovelItem> {
@@ -75,7 +85,17 @@ class LnReaderQuickJsRunner(
         return runCatching { json.decodeFromString<String>(raw) }.getOrDefault(raw)
     }
 
-    internal fun runPluginCall(script: String, callExpr: String): String {
+    internal fun runPluginCall(script: String, callExpr: String, waitForPromise: Boolean = true): String {
+        val storeResult = if (waitForPromise) {
+            """
+                Promise.resolve($callExpr).then(
+                    function(res) { __out = JSON.stringify(res); },
+                    function(err) { __err = (err && err.stack) ? err.stack : String(err); }
+                );
+            """
+        } else {
+            "__out = JSON.stringify(($callExpr) || null);"
+        }
         QuickJs.create().use { qjs ->
             val bridge = object : NativeBridge {
                 override fun fetch(url: String, method: String, headersJson: String, body: String?): String {
@@ -138,10 +158,7 @@ class LnReaderQuickJsRunner(
                 var plugin = (module.exports && module.exports.default) ? module.exports.default : (exports.default || module.exports);
                 var __out = null;
                 var __err = null;
-                Promise.resolve($callExpr).then(
-                    function(res) { __out = JSON.stringify(res); },
-                    function(err) { __err = (err && err.stack) ? err.stack : String(err); }
-                );
+                $storeResult
             """.trimIndent()
 
             qjs.evaluate(wrapped)

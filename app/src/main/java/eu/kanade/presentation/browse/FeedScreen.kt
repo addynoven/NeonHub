@@ -33,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.manga.components.GlobalMangaSearchCardRow
+import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
+import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -47,6 +49,7 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
+import tachiyomi.domain.source.manga.model.Source as MangaSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -69,6 +72,28 @@ data class FeedItemUI(
     val mangaSource: CatalogueSource? = null,
     val mangaResults: List<Manga>? = null,
 )
+
+/** A source that can be added to the feed. A novel source counts as a manga source here, as in the rest of the app. */
+sealed interface FeedSource {
+    val id: Long
+    val name: String
+    val lang: String
+    val supportsLatest: Boolean
+
+    data class Anime(val source: AnimeCatalogueSource) : FeedSource {
+        override val id get() = source.id
+        override val name get() = source.name
+        override val lang get() = source.lang
+        override val supportsLatest get() = source.supportsLatest
+    }
+
+    data class Manga(val source: CatalogueSource) : FeedSource {
+        override val id get() = source.id
+        override val name get() = source.name
+        override val lang get() = source.lang
+        override val supportsLatest get() = source.supportsLatest
+    }
+}
 
 @Composable
 fun FeedScreen(
@@ -204,9 +229,9 @@ fun FeedItem(
 
 @Composable
 fun FeedAddDialog(
-    sources: ImmutableList<AnimeCatalogueSource>,
+    sources: ImmutableList<FeedSource>,
     onDismiss: () -> Unit,
-    onClickAdd: (AnimeCatalogueSource?) -> Unit,
+    onClickAdd: (FeedSource?) -> Unit,
 ) {
     // KMK -->
     var query by remember { mutableStateOf("") }
@@ -225,16 +250,21 @@ fun FeedAddDialog(
     val composeOptions: List<@Composable () -> Unit> = sourceList
         .map {
             {
-                val source = AnimeSource(
-                    id = it.id,
-                    lang = it.lang,
-                    name = it.name,
-                    supportsLatest = it.supportsLatest,
-                    isStub = false,
-                )
-                AnimeSourceIcon(source = source)
+                when (it) {
+                    is FeedSource.Anime -> AnimeSourceIcon(
+                        source = AnimeSource(it.id, it.lang, it.name, it.supportsLatest, isStub = false),
+                    )
+                    is FeedSource.Manga -> MangaSourceIcon(
+                        source = MangaSource(it.id, it.lang, it.name, it.supportsLatest, isStub = false),
+                    )
+                }
                 Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
-                Text(text = it.getNameForAnimeInfo(sourcePreferences))
+                Text(
+                    text = when (it) {
+                        is FeedSource.Anime -> it.source.getNameForAnimeInfo(sourcePreferences)
+                        is FeedSource.Manga -> it.source.getNameForMangaInfo(sourcePreferences)
+                    },
+                )
             }
         }
     // KMK <--
@@ -268,10 +298,10 @@ fun FeedAddDialog(
 
 @Composable
 fun FeedAddSearchDialog(
-    source: AnimeCatalogueSource,
+    source: FeedSource,
     savedSearches: ImmutableList<SavedSearch?>,
     onDismiss: () -> Unit,
-    onClickAdd: (AnimeCatalogueSource, SavedSearch?) -> Unit,
+    onClickAdd: (FeedSource, SavedSearch?) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Int?>(null) }
     AlertDialog(
