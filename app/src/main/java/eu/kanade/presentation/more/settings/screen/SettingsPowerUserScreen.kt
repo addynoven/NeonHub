@@ -52,6 +52,11 @@ data object SettingsPowerUserScreen : SearchableSettings {
                 subtitle = stringResource(TLMR.strings.pref_power_browse_fast_scroller_summary),
             ),
             Preference.PreferenceItem.SwitchPreference(
+                preference = uiPreferences.fillerTags,
+                title = stringResource(TLMR.strings.pref_power_filler_tags),
+                subtitle = stringResource(TLMR.strings.pref_power_filler_tags_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
                 preference = libraryPreferences.showLewdFilter,
                 title = stringResource(TLMR.strings.pref_power_library_lewd_filter),
                 subtitle = stringResource(TLMR.strings.pref_power_library_lewd_filter_summary),

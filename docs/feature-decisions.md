@@ -196,6 +196,12 @@ Left out: "show empty categories in search". Here the library keeps empty catego
 
 | Feature | What it does | Default |
 |---|---|---|
-| T-23 App icon choice | Settings > Appearance > Display > App icon: Neon Hub's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias, so an icon pinned to the home screen before this update may disappear and need adding again. | Current icon |
+| T-23 App icon choice | Settings > Appearance > Display > App icon: Neon Hub's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias. An icon pinned before this update stays on the Pixel launcher (checked on an emulator updating from v0.23.1.1-custom: it moves to the new entry); other launchers are untested. | Current icon |
 | T-24 Reader zoom and seekbar options | From Komikku: paged "disable zoom in" and double tap zoom, webtoon pinch to zoom, smart scale on wide screens (also for long strip with gaps), double zoom for wide images, and hiding the vertical seekbar in landscape. The high quality (WebGPU) renderer does not read the zoom ones. | Reader behaves as before |
+
+## Filler tags (2026-12-28)
+
+| ID | What | Default | Scope |
+|----|------|---------|-------|
+| T-25 Filler tags | Anime episode list shows "Filler" from MyAnimeList's episode pages, adapted from Shushi (GPL-3.0). No key. MAL id from the MAL or AniList tracker, else a strict AniList title match. Display only: the database, filters and filler download setting are untouched. Matches by episode number, so a source that numbers a later season continuing from the first gets wrong or no tags. Code: `data/filler/FillerTags.kt`. | Settings > Power-user toggle, off | Anime entry screen only (not the player's episode list) |
 

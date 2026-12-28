@@ -136,6 +136,9 @@ class UiPreferences(
     val dynamicShortcuts: Preference<Boolean> =
         preferenceStore.getBoolean("power_dynamic_shortcuts", false)
 
+    val fillerTags: Preference<Boolean> =
+        preferenceStore.getBoolean("power_filler_tags", false)
+
     val combinedRecentsTab: Preference<Boolean> =
         preferenceStore.getBoolean("power_combined_recents_tab", false)
 

@@ -1319,6 +1319,8 @@
     <string name="batch_recommendations">Recommendations for these</string>
     <string name="batch_recommendations_progress">Asking about %1$d of %2$d</string>
     <string name="batch_recommendations_count">For %1$d of your picks</string>
+    <string name="pref_power_filler_tags">Filler tags</string>
+    <string name="pref_power_filler_tags_summary">Marks filler episodes using MyAnimeList. It looks up the anime you open by its tracking, or by its title on AniList</string>
     <string name="pref_power_batch_recommendations">Recommendations for many titles</string>
     <string name="pref_power_batch_recommendations_summary">Adds a Recommendations action to the library\'s selection menu. It asks AniList, MyAnimeList, Kitsu and MangaUpdates about every selected title and ranks what they suggest, leaving out what you already have</string>
     <!-- Komikku reader options and Anikku app icon choice -->
