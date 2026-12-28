@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  "NEON HUB" lettering, traced from the original badge, already paths (no font needed).
+  Same coordinates as mascot.svg. export.py adds the ink depth and white edge around these.
+  accent = letters of NEON, paper = HUB, shine = the gloss streaks.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 620 860 450" width="860" height="450">
+  <style>.accent{fill:#B6FF00}.paper{fill:#FBFCF7}.shine{fill:#F4FFD6}.ink{fill:#000000}</style>
+  <g id="neon">
+    <path class="accent" d="M199,733 L250,726 L300,826 L317,713 L379,704 L338,913 L288,920 L236,822 L220,932 L161,940 Z"/>
+    <path class="accent" d="M391,737 L507,726 L500,770 L433,777 L429,800 L483,796 L478,834 L424,839 L420,862 L494,856 L487,900 L364,910 Z"/>
+    <path class="accent" d="M600,720 C638,718 662,746 661,790 C659,852 616,897 563,898 C524,899 503,872 504,828 C506,770 548,723 600,720 Z M590,766 C570,768 553,795 552,822 C552,840 560,851 573,851 C592,850 610,822 612,793 C613,776 605,765 590,766 Z"/>
+    <path class="accent" d="M687,714 L735,709 L780,798 L796,693 L853,686 L813,877 L769,880 L722,795 L708,884 L658,888 Z"/>
+  </g>
+  <g id="shine">
+    <path class="shine" d="M206,742 L241,736 L216,751 L183,861 Z M324,720 L364,713 L333,730 L311,812 Z M398,745 L484,736 L408,755 L383,840 Z M592,729 C556,736 520,768 516,808 C528,776 554,746 592,729 Z M694,721 L726,718 L703,731 L679,817 Z M803,700 L838,695 L813,705 L791,780 Z"/>
+  </g>
+  <g id="hub">
+    <path class="paper" d="M421,930 L438,928 L436,955 L462,953 L463,926 L481,925 L476,995 L459,996 L461,968 L435,970 L433,997 L416,999 Z"/>
+    <path class="paper" d="M493,924 L510,923 L508,964 C507,973 513,978 521,977 C528,976 532,970 533,960 L536,921 L553,920 L549,965 C547,982 537,991 520,992 C500,993 490,983 490,966 Z"/>
+    <path class="paper" d="M565,919 L600,917 C612,916 619,922 618,933 C617,941 613,946 608,949 C616,951 620,957 619,965 C618,977 610,984 596,985 L561,988 Z M582,932 L581,945 L594,944 C599,944 601,940 601,937 C601,933 599,931 594,931 Z M580,958 L579,973 L594,972 C600,971 603,968 603,964 C603,959 600,957 595,957 Z"/>
+  </g>
+</svg>
