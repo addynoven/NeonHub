@@ -29,6 +29,37 @@ object MergedEntryStore {
         return _merges.value
     }
 
+    // KMK --> how duplicates are removed, per primary entry
+    private const val MODES_FILE_NAME = "merged_entries_dedupe.json"
+    private val _modes = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val modes: StateFlow<Map<String, Int>> = _modes.asStateFlow()
+
+    /** Needs the store to be loaded, which reading the merged ids does. */
+    fun dedupeMode(isManga: Boolean, primaryId: Long): Int =
+        _modes.value[key(isManga, primaryId)] ?: MergedChapters.DEDUPE_PRIORITY
+
+    fun setDedupeMode(context: Context, isManga: Boolean, primaryId: Long, mode: Int) {
+        synchronized(lock) {
+            ensureLoadedLocked(context)
+            _modes.value = _modes.value + (key(isManga, primaryId) to mode)
+            runCatching { File(context.filesDir, MODES_FILE_NAME).writeText(json.encodeToString(_modes.value)) }
+        }
+    }
+
+    /** Moves a merged entry one place up the priority list. */
+    fun moveUp(context: Context, isManga: Boolean, primaryId: Long, secondaryId: Long) {
+        synchronized(lock) {
+            ensureLoadedLocked(context)
+            val k = key(isManga, primaryId)
+            val ids = _merges.value[k].orEmpty().toMutableList()
+            val index = ids.indexOf(secondaryId)
+            if (index <= 0) return
+            ids.add(index - 1, ids.removeAt(index))
+            saveLocked(context, _merges.value + (k to ids.toList()))
+        }
+    }
+    // KMK <--
+
     fun key(isManga: Boolean, primaryId: Long): String = "${if (isManga) "manga" else "anime"}:$primaryId"
 
     fun getMergedIds(context: Context, isManga: Boolean, primaryId: Long): List<Long> {
@@ -79,6 +110,11 @@ object MergedEntryStore {
         } else {
             emptyMap()
         }
+        // KMK -->
+        _modes.value = runCatching {
+            json.decodeFromString<Map<String, Int>>(File(context.filesDir, MODES_FILE_NAME).readText())
+        }.getOrDefault(emptyMap())
+        // KMK <--
         loaded = true
     }
 

@@ -164,6 +164,13 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     true
                 },
             ),
+            // KMK -->
+            Preference.PreferenceItem.SwitchPreference(
+                preference = basePreferences.autoInstallUpdates,
+                title = stringResource(TLMR.strings.pref_auto_install_updates),
+                subtitle = stringResource(TLMR.strings.pref_auto_install_updates_summary),
+            ),
+            // KMK <--
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_manage_notifications),
                 onClick = {

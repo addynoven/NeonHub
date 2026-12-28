@@ -104,11 +104,11 @@ ON manga.id = chapter.manga_id
 WHERE history.read_at > 0
 AND lower(manga.remote_title) LIKE ('%' || :query || '%')
 -- History filters: -1 is off, 1 keeps only matches, 0 keeps only the rest
-AND (:unfinishedTitle = -1 OR :unfinishedTitle = EXISTS (
+AND (:unfinishedTitle = -1 OR :unfinishedTitle = CASE WHEN EXISTS (
     SELECT 1 FROM chapter AS unread WHERE unread.manga_id = manga.id AND unread.user_read = 0
-))
-AND (:unfinishedItem = -1 OR :unfinishedItem = (chapter.user_read = 0))
-AND (:notInLibrary = -1 OR :notInLibrary = (manga.user_favorite_at IS NULL))
+) THEN 1 ELSE 0 END)
+AND (:unfinishedItem = -1 OR :unfinishedItem = CASE WHEN chapter.user_read = 0 THEN 1 ELSE 0 END)
+AND (:notInLibrary = -1 OR :notInLibrary = CASE WHEN manga.user_favorite_at IS NULL THEN 1 ELSE 0 END)
 -- Entries in a secret category stay out of history so they only show in the unlocked library
 AND manga.id NOT IN (
     SELECT MC.manga_id FROM manga_category MC

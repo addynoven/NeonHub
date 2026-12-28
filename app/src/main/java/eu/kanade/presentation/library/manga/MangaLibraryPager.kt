@@ -1,5 +1,7 @@
 package eu.kanade.presentation.library.manga
 
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -119,17 +121,19 @@ fun MangaLibraryPager(
                 }
 
                 LibraryDisplayMode.ComfortableGridPanorama -> {
-                    MangaLibraryComfortableGrid(
-                        items = library,
-                        columns = columns,
-                        contentPadding = contentPadding,
-                        selection = selectedManga,
-                        onClick = onClickManga,
-                        onLongClick = onLongClickManga,
-                        onClickContinueReading = onClickContinueReading,
-                        searchQuery = searchQuery,
-                        onGlobalSearchClicked = onGlobalSearchClicked,
-                    )
+                    CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                        MangaLibraryComfortableGrid(
+                            items = library,
+                            columns = columns,
+                            contentPadding = contentPadding,
+                            selection = selectedManga,
+                            onClick = onClickManga,
+                            onLongClick = onLongClickManga,
+                            onClickContinueReading = onClickContinueReading,
+                            searchQuery = searchQuery,
+                            onGlobalSearchClicked = onGlobalSearchClicked,
+                        )
+                    }
                 }
             }
         }

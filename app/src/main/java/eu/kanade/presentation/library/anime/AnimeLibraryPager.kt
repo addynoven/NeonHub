@@ -1,5 +1,7 @@
 package eu.kanade.presentation.library.anime
 
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -120,17 +122,19 @@ fun AnimeLibraryPager(
 
                 // KMK -->
                 LibraryDisplayMode.ComfortableGridPanorama -> {
-                    AnimeLibraryComfortableGrid(
-                        items = library,
-                        columns = columns,
-                        contentPadding = contentPadding,
-                        selection = selectedAnime,
-                        onClick = onClickAnime,
-                        onLongClick = onLongClickAnime,
-                        onClickContinueWatching = onClickContinueWatching,
-                        searchQuery = searchQuery,
-                        onGlobalSearchClicked = onGlobalSearchClicked,
-                    )
+                    CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                        AnimeLibraryComfortableGrid(
+                            items = library,
+                            columns = columns,
+                            contentPadding = contentPadding,
+                            selection = selectedAnime,
+                            onClick = onClickAnime,
+                            onLongClick = onLongClickAnime,
+                            onClickContinueWatching = onClickContinueWatching,
+                            searchQuery = searchQuery,
+                            onGlobalSearchClicked = onGlobalSearchClicked,
+                        )
+                    }
                 }
                 // KMK <--
             }

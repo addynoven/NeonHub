@@ -1,5 +1,7 @@
 package eu.kanade.presentation.entries.components
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,7 +50,13 @@ enum class ItemCover(val ratio: Float) {
         onClick: (() -> Unit)? = null,
         bgColor: Color? = null,
         tint: Color? = null,
+        // KMK --> show a wide cover whole instead of cropping it
+        fitWideCover: Boolean = false,
+        // KMK <--
     ) {
+        // KMK -->
+        var isWide by remember(data) { mutableStateOf(false) }
+        // KMK <--
         val colors = rememberCoverPlaceholderColors(data, bgColor, tint)
         val placeholderModifier = Modifier
             .fillMaxSize()
@@ -92,7 +100,13 @@ enum class ItemCover(val ratio: Float) {
                         Modifier
                     },
                 ),
-            contentScale = ContentScale.Crop,
+            // KMK -->
+            onSuccess = { state ->
+                val image = state.result.image
+                isWide = fitWideCover && image.width * 3 >= image.height * 4
+            },
+            contentScale = if (isWide) ContentScale.Fit else ContentScale.Crop,
+            // KMK <--
         )
     }
 }

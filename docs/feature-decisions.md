@@ -216,3 +216,28 @@ Left out: "show empty categories in search". Here the library keeps empty catego
 | T-29 Download clean-up | Settings > Downloads > Clean up downloads: folders matching no entry or chapter, optionally read/watched ones and entries not in the library. Shows the count and asks before deleting; never automatic. Only installed sources are looked at; bookmarks and excluded categories are respected for read ones. | Manual | Manga, novels, anime |
 
 Auto webtoon mode (also on Komikku's side of the comparison) was already here: Settings > Reader, webtoon detection.
+
+## Komikku gap batch 2 (2026-12-28)
+
+All new options are off or keep the old behaviour by default.
+
+| Feature | Where | Default |
+|---|---|---|
+| Source icon on library covers | Library filter sheet > Display | Off |
+| Panorama grid (wide covers shown whole) | Library and browse display mode | Not selected |
+| History filters (unfinished title, unfinished chapter/episode, not in library) | History toolbar | Off |
+| Fetch details / chapters when adding to library | Settings > Library | On (as before) |
+| Download rescan interval | Settings > Downloads | 1 hour (as before) |
+| Local source hidden folders | Settings > Browse | Off |
+| Tap scrolls by page (long strip with gaps), smaller tap zones, crop borders for long strip with gaps | Settings > Reader | Off (crop follows the long strip setting) |
+| Loading threads, CBZ reading mode, older long strip decoder, largest tile, display profile | Settings > Reader > Performance and decoding | Automatic / off |
+| Catppuccin theme | Settings > Appearance | Not selected |
+| Merged entries: priority order and duplicate mode | Merge dialog | By priority (as before) |
+| Install app updates automatically | Settings > Advanced | Off |
+
+Not ported: left-handed and horizontal page slider (already here as the vertical slider settings), aggressive
+loading (the whole chapter already loads ahead), page cache size (the cache expires by age, with no size cap),
+instant retry (a retried page already loads at once), hardware bitmap limit (only the largest tile size applies
+here), Pure Red (a retired, unselectable entry in Komikku), data saver for anime (an image proxy cannot shrink
+video), tracker "select using source metadata" (needs the MangaDex extras) and the recommendations-in-overflow
+switch (Komikku moves a button this entry page does not have). Merge dedupe mode is not in backups.

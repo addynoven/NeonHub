@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse.anime
 
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -139,15 +141,17 @@ fun BrowseAnimeSourceContent(
 
         // KMK -->
         LibraryDisplayMode.ComfortableGridPanorama -> {
-            BrowseAnimeSourceComfortableGrid(
-                animeList = animeList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onAnimeClick = onAnimeClick,
-                onAnimeLongClick = onAnimeLongClick,
-                fastScrollerEnabled = browseFastScroller,
-                selection = selection,
-            )
+            CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                BrowseAnimeSourceComfortableGrid(
+                    animeList = animeList,
+                    columns = columns,
+                    contentPadding = contentPadding,
+                    onAnimeClick = onAnimeClick,
+                    onAnimeLongClick = onAnimeLongClick,
+                    fastScrollerEnabled = browseFastScroller,
+                    selection = selection,
+                )
+            }
         }
 
         // KMK <--

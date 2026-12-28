@@ -28,4 +28,26 @@ class MergedChaptersTest {
 
         assertEquals(2, merged.size)
     }
+
+    @Test
+    fun `keeping duplicates returns every chapter`() {
+        val merged = MergedChapters.dedupeByPriority(
+            entry(1, 2, 1) + entry(2, 2, 1),
+            listOf(1L, 2L),
+            MergedChapters.DEDUPE_NONE,
+        )
+
+        assert(merged.size == 4)
+    }
+
+    @Test
+    fun `the source with the most chapters can win over priority`() {
+        val merged = MergedChapters.dedupeByPriority(
+            entry(1, 1) + entry(2, 2, 1),
+            listOf(1L, 2L),
+            MergedChapters.DEDUPE_MOST_ITEMS,
+        )
+
+        assert(merged.map { it.mangaId } == listOf(2L, 2L))
+    }
 }

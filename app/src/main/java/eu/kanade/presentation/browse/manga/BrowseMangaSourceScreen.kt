@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse.manga
 
+import eu.kanade.presentation.library.components.LocalPanoramaCovers
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -138,15 +140,17 @@ fun BrowseSourceContent(
 
         // KMK -->
         LibraryDisplayMode.ComfortableGridPanorama -> {
-            BrowseMangaSourceComfortableGrid(
-                mangaList = mangaList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onMangaClick = onMangaClick,
-                onMangaLongClick = onMangaLongClick,
-                fastScrollerEnabled = browseFastScroller,
-                selection = selection,
-            )
+            CompositionLocalProvider(LocalPanoramaCovers provides true) {
+                BrowseMangaSourceComfortableGrid(
+                    mangaList = mangaList,
+                    columns = columns,
+                    contentPadding = contentPadding,
+                    onMangaClick = onMangaClick,
+                    onMangaLongClick = onMangaLongClick,
+                    fastScrollerEnabled = browseFastScroller,
+                    selection = selection,
+                )
+            }
         }
 
         // KMK <--

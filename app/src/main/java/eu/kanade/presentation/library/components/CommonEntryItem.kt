@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -171,6 +172,11 @@ private fun BoxScope.CoverTextOverlay(
     }
 }
 
+// KMK -->
+/** Set for the panorama display mode, where wide covers are shown whole. */
+val LocalPanoramaCovers = staticCompositionLocalOf { false }
+// KMK <--
+
 /**
  * Layout of grid list item with title below the cover.
  */
@@ -200,6 +206,7 @@ fun EntryComfortableGridItem(
                             .fillMaxWidth()
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
+                        fitWideCover = LocalPanoramaCovers.current,
                     )
                 },
                 badgesStart = coverBadgeStart,

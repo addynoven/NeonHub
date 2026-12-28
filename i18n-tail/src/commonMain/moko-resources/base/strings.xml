@@ -1381,4 +1381,12 @@
     <string name="history_filter_unfinished_title">Unfinished title</string>
     <string name="history_filter_unfinished_item">Unfinished chapter or episode</string>
     <string name="history_filter_not_in_library">Not in library</string>
+    <string name="merge_move_up">Raise priority</string>
+    <string name="merge_dedupe_priority">By priority</string>
+    <string name="merge_dedupe_none">Keep duplicates</string>
+    <string name="merge_dedupe_most">Most chapters first</string>
+    <string name="merge_dedupe_highest">Latest numbering first</string>
+    <string name="pref_auto_install_updates">Install app updates automatically</string>
+    <string name="pref_auto_install_updates_summary">Needs the background update check. Android may still ask you to confirm.</string>
+    <string name="notification_app_update_ready">Tap to install the app update</string>
 </resources>
