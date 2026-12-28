@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalNavigator
+import neonmanga.core.NeonSite
 import tachiyomi.domain.custombuttons.model.CustomButtonUpdate
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -37,7 +38,7 @@ fun PlayerSettingsCustomButtonScreen() {
 
     CustomButtonScreen(
         state = successState,
-        onClickFAQ = { uriHandler.openUri("https://aniyomi.org/docs/guides/player-settings/custom-buttons") },
+        onClickFAQ = { uriHandler.openUri(NeonSite.CUSTOM_BUTTONS) },
         onClickCreate = { screenModel.showDialog(CustomButtonDialog.Create) },
         onClickPrimary = { screenModel.togglePrimaryButton(it) },
         onClickEdit = { screenModel.showDialog(CustomButtonDialog.Edit(it)) },

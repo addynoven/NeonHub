@@ -1,8 +1,10 @@
 package eu.kanade.tachiyomi.core.common
 
+import neonmanga.core.NeonSite
+
 object Constants {
-    const val URL_HELP = "https://aniyomi.org/docs/guides/troubleshooting/"
-    const val URL_HELP_UPCOMING = "https://aniyomi.org/docs/faq/updates/upcoming"
+    const val URL_HELP = NeonSite.TROUBLESHOOTING
+    const val URL_HELP_UPCOMING = NeonSite.UPCOMING
 
     const val MANGA_EXTRA = "manga"
     const val CHAPTER_EXTRA = "chapter"

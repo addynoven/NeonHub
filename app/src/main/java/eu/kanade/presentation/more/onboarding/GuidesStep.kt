@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import neonmanga.core.NeonSite
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -56,7 +57,7 @@ internal class GuidesStep(
     }
 }
 
-const val GETTING_STARTED_URL = "https://aniyomi.org/docs/guides/getting-started"
+const val GETTING_STARTED_URL = NeonSite.GETTING_STARTED
 
 @PreviewLightDark
 @Composable
