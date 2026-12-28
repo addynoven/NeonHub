@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.ui.home.rows.HomeSuggestion
 import eu.kanade.tachiyomi.ui.home.rows.NeonHomeViewModel
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import neonhub.screentest.WithViewModel
 import org.junit.Test
@@ -26,18 +27,18 @@ class EditHomeScreenTest : ScreenTest() {
         content = HomeContent(
             banner = null,
             rows = listOf(
-                HomeRow(Invented.becauseSpec, becauseTitle = Invented.GALLERY_TITLE),
+                HomeRow(HomeFakes.becauseSpec, becauseTitle = Invented.GALLERY_TITLE),
             ),
         ),
         editRows = listOf(
             HomeEditRow(HomeRowKeys.spec(HomeRowType.CONTINUE)),
             HomeEditRow(HomeRowKeys.spec(HomeRowType.BECAUSE)),
-            HomeEditRow(Invented.rowSpec(HomeRowType.POPULAR), sourceName = Invented.SOURCE_NAME),
-            HomeEditRow(Invented.rowSpec(HomeRowType.LATEST), sourceName = Invented.SOURCE_NAME),
+            HomeEditRow(HomeFakes.rowSpec(HomeRowType.POPULAR), sourceName = Invented.SOURCE_NAME),
+            HomeEditRow(HomeFakes.rowSpec(HomeRowType.LATEST), sourceName = Invented.SOURCE_NAME),
         ),
         suggestions = listOf(
             HomeSuggestion.Author(
-                spec = HomeRowKeys.spec(HomeRowType.PINNED_AUTHOR, Invented.SOURCE, person = "Aki Toru"),
+                spec = HomeRowKeys.spec(HomeRowType.PINNED_AUTHOR, HomeFakes.SOURCE, person = "Aki Toru"),
                 sourceName = Invented.SOURCE_NAME,
                 name = "Aki Toru",
                 titleCount = 4,
@@ -46,7 +47,7 @@ class EditHomeScreenTest : ScreenTest() {
     )
 
     private fun showEditHome() {
-        val viewModel = Invented.viewModel(state)
+        val viewModel = HomeFakes.viewModel(state)
         show { WithViewModel(viewModel) { EditHomeScreen() } }
     }
 

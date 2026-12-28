@@ -21,6 +21,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import neonhub.screentest.WithViewModel
 import org.junit.Test
@@ -126,11 +127,11 @@ class HomeBehaviourTest : ScreenTest() {
 
     @Test
     fun `pull to refresh shows and ends`() {
-        val spec = Invented.rowSpec(HomeRowType.POPULAR)
+        val spec = HomeFakes.rowSpec(HomeRowType.POPULAR)
         val content = HomeContent(
             banner = null,
             rows = listOf(
-                HomeRow(spec, sourceName = Invented.SOURCE_NAME, cards = listOf(Invented.card(Invented.titles[2]))),
+                HomeRow(spec, sourceName = Invented.SOURCE_NAME, cards = listOf(HomeFakes.card(Invented.titles[2]))),
             ),
         )
         val loader = mockk<HomeLoader> {
@@ -141,7 +142,7 @@ class HomeBehaviourTest : ScreenTest() {
         val answer = CompletableDeferred<Unit>()
         val source = mockk<HomeSources.Source>()
         val sources = mockk<HomeSources> {
-            coEvery { this@mockk.get(Invented.SOURCE) } returns source
+            coEvery { this@mockk.get(HomeFakes.SOURCE) } returns source
             coEvery { row(source, any(), any()) } coAnswers {
                 answer.await()
                 emptyList()
@@ -180,7 +181,7 @@ class HomeBehaviourTest : ScreenTest() {
         readAt = Date(readAt),
         chapterRead = false,
         lastPageRead = 0,
-        coverData = MangaCover(id, Invented.SOURCE, false, "fake://$title", 0),
+        coverData = MangaCover(id, HomeFakes.SOURCE, false, "fake://$title", 0),
     )
 
     private fun chapter(mangaId: Long) = Chapter.create().copy(
@@ -193,7 +194,7 @@ class HomeBehaviourTest : ScreenTest() {
     private fun title(id: Long, name: String, genres: List<String>) = HomeTitle(
         isAnime = false,
         id = id,
-        source = Invented.SOURCE,
+        source = HomeFakes.SOURCE,
         url = "/$id",
         title = name,
         author = null,

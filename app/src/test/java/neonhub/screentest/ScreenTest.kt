@@ -18,10 +18,14 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyTaskType
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import org.junit.Rule
@@ -39,6 +43,7 @@ import java.net.SocketAddress
 import java.net.URI
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.time.Clock
 
 /** The same phone for every run: English, UTC, fake covers, no network, and an activity to draw into. */
 private class ScreenTestEnvironment : TestWatcher() {
@@ -67,6 +72,7 @@ private class ScreenTestEnvironment : TestWatcher() {
     }
 
     override fun finished(description: Description) {
+        unmockkObject(Clock.System)
         Locale.setDefault(locale)
         TimeZone.setDefault(zone)
         ProxySelector.setDefault(proxies)
@@ -94,6 +100,12 @@ abstract class ScreenTest {
 
     fun string(resource: StringResource, vararg args: Any): String = app.stringResource(resource, *args)
 
+    /** Stops Kotlin's clock at [Invented.NOW], for a screen that shows today's date. Undone after the test. */
+    fun fixToday() {
+        mockkObject(Clock.System)
+        every { Clock.System.now() } returns Invented.NOW
+    }
+
     /** Draws [content] in the app's theme. */
     fun show(content: @Composable () -> Unit) {
         compose.setContent {
@@ -114,16 +126,23 @@ abstract class ScreenTest {
 
     /**
      * Records or compares `<name>-light.png` and `<name>-dark.png`. The clock stands still while the picture is
-     * taken, so whatever keeps moving (a spinner) is caught at the same moment every time.
+     * taken, so whatever keeps moving (a spinner) is caught at the same moment every time. With [wholeScreen] the
+     * picture also has the dialogs, sheets and menus that are open in windows of their own.
      */
-    fun snapshot(name: String) {
+    @OptIn(ExperimentalRoborazziApi::class)
+    fun snapshot(name: String, wholeScreen: Boolean = false) {
         compose.mainClock.autoAdvance = false
         for (night in listOf(false, true)) {
             dark = night
             // The clock stands still, so the change is handed to the composition by hand
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
-            compose.onRoot().captureRoboImage(picture("$name-${if (night) "dark" else "light"}"), pictureOptions())
+            val file = picture("$name-${if (night) "dark" else "light"}")
+            if (wholeScreen) {
+                captureScreenRoboImage(file, pictureOptions())
+            } else {
+                compose.onRoot().captureRoboImage(file, pictureOptions())
+            }
         }
         dark = false
         compose.mainClock.autoAdvance = true

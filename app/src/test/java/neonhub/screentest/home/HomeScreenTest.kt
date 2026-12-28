@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.ui.home.rows.HomeContent
 import eu.kanade.tachiyomi.ui.home.rows.HomeRow
 import eu.kanade.tachiyomi.ui.home.rows.NeonHomeScreen
 import eu.kanade.tachiyomi.ui.home.rows.NeonHomeViewModel
+import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import neonhub.screentest.WithViewModel
 import org.junit.Test
@@ -16,13 +17,13 @@ import tachiyomi.i18n.tail.TLMR
 class HomeScreenTest : ScreenTest() {
 
     private fun showHome(state: NeonHomeViewModel.State) {
-        val viewModel = Invented.viewModel(state)
+        val viewModel = HomeFakes.viewModel(state)
         show { WithViewModel(viewModel) { NeonHomeScreen() } }
     }
 
     @Test
     fun `home with a banner and rows`() {
-        showHome(NeonHomeViewModel.State(content = Invented.content))
+        showHome(NeonHomeViewModel.State(content = HomeFakes.content))
 
         compose.onAllNodesWithText(Invented.titles[0])[0].assertIsDisplayed()
         snapshot("home/filled")
@@ -38,7 +39,7 @@ class HomeScreenTest : ScreenTest() {
 
     @Test
     fun `home while rows load and fail`() {
-        val failing = Invented.rowSpec(HomeRowType.POPULAR)
+        val failing = HomeFakes.rowSpec(HomeRowType.POPULAR)
         showHome(
             NeonHomeViewModel.State(
                 content = HomeContent(
@@ -46,7 +47,7 @@ class HomeScreenTest : ScreenTest() {
                     rows = listOf(
                         HomeRow(failing, sourceName = Invented.SOURCE_NAME, cards = null),
                         HomeRow(
-                            Invented.rowSpec(HomeRowType.LATEST),
+                            HomeFakes.rowSpec(HomeRowType.LATEST),
                             sourceName = Invented.SOURCE_NAME,
                             cards = null,
                         ),
