@@ -281,9 +281,7 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
+        DiscordRpcManager.setHostActivity(this)
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -302,8 +300,8 @@ class MainActivity : BaseActivity() {
         if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
+        // Loads the SDK now only for a connected account with the status turned on
+        DiscordRpcManager.initIfConnected(applicationContext)
         // <-- AM (DISCORD)
 
         setComposeContent {
@@ -910,9 +908,7 @@ class MainActivity : BaseActivity() {
         mpvConfig.copyFiles()
     }
     override fun onDestroy() {
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
-        } catch (_: Exception) {}
+        DiscordRpcManager.clearHostActivity(this)
         super.onDestroy()
     }
 

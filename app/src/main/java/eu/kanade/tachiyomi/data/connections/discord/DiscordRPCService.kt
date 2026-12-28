@@ -32,10 +32,8 @@ class DiscordRPCService : Service() {
     @OptIn(DelicateCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
-        // Initialize the native SDK if not already done
-        if (!DiscordRpcManager.isInitialized()) {
-            DiscordRpcManager.init(applicationContext)
-        }
+        // Initialize the native SDK if not already done; without a connected account it stays unloaded
+        DiscordRpcManager.initIfConnected(applicationContext)
 
         // Get stored OAuth token for the native SDK
         val effectiveToken = DiscordTokenStore.retrieve()
