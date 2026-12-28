@@ -67,7 +67,8 @@ object SearchTitle {
     private val BRACKET_GROUP = Regex("""[$OPEN]([^$OPEN$CLOSE]*)[$CLOSE]""")
     private val BRACKET_CHARS = Regex("""[\[\]\(\)\{\}（）［］｛｝【】〔〕《》]""")
     private val SEASON_OR_PART = Regex(
-        """(?:(?:season|part|cour|vol\.?|volume|book|arc)\s*(?:\d+|[ivx]+)|\d+(?:st|nd|rd|th)\s+(?:season|part|cour)|[ivx]+)""",
+        """(?:(?:season|part|cour|vol\.?|volume|book|arc)\s*(?:\d+|[ivx]+)|""" +
+            """\d+(?:st|nd|rd|th)\s+(?:season|part|cour)|[ivx]+)""",
         RegexOption.IGNORE_CASE,
     )
     private val TRAILING_NOISE = Regex(

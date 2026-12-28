@@ -64,7 +64,10 @@ object TrackerTitleSearch {
     fun <T> certainMatch(names: Names, results: List<T>, titleOf: (T) -> String): T? {
         return results.singleOrNull { result ->
             val title = titleOf(result)
-            names.all.any { TitleMatcher.isSameTitle(it, title) || TitleMatcher.isSameTitle(it, SearchTitle.clean(title)) }
+            names.all.any {
+                TitleMatcher.isSameTitle(it, title) ||
+                    TitleMatcher.isSameTitle(it, SearchTitle.clean(title))
+            }
         }
     }
 

@@ -23,7 +23,8 @@ class SearchTitleTest {
         SearchTitle.clean("Vinland Saga Season 2 (Dub)") shouldBe "Vinland Saga Season 2"
         SearchTitle.clean("Mob Psycho 100 (Season 3)") shouldBe "Mob Psycho 100 Season 3"
         SearchTitle.clean("Overlord (III) [Sub]") shouldBe "Overlord III"
-        SearchTitle.clean("JoJo's Bizarre Adventure Part 5 (Official Colored)") shouldBe "JoJo's Bizarre Adventure Part 5"
+        SearchTitle.clean("JoJo's Bizarre Adventure Part 5 (Official Colored)") shouldBe
+            "JoJo's Bizarre Adventure Part 5"
     }
 
     @Test

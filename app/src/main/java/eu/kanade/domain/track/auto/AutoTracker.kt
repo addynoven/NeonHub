@@ -191,7 +191,10 @@ class AutoTracker(
         store.suggestionFor(entry).collectLatest { suggestion ->
             val tracker = suggestion?.let { trackerManager.get(it.trackerId) }
             if (suggestion == null || tracker == null || !tracker.isLoggedIn) return@collectLatest
-            val message = if (suggestion.public) MR.strings.auto_track_suggestion_public else MR.strings.auto_track_suggestion
+            val message = when {
+                suggestion.public -> MR.strings.auto_track_suggestion_public
+                else -> MR.strings.auto_track_suggestion
+            }
             val result = snackbar.showSnackbar(
                 message = context.stringResource(message, suggestion.title, tracker.name),
                 actionLabel = context.stringResource(MR.strings.auto_track_link),
