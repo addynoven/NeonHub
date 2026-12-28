@@ -415,14 +415,12 @@ class SyncManager(
 
         val elapsedTimeMillis = measureTimeMillis {
             val databaseManga = getAllMangaFromDB()
-            val localMangaMap = databaseManga.associateBy {
-                Triple(it.source, it.url, it.ogTitle)
-            }
+            val localMangaMap = databaseManga.associateBy { it.source to it.url }
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
 
             backup.backupManga.forEach { remoteManga ->
-                val compositeKey = Triple(remoteManga.source, remoteManga.url, remoteManga.title)
+                val compositeKey = remoteManga.source to remoteManga.url
                 val localManga = localMangaMap[compositeKey]
                 when {
                     // Checks if the manga is in favorites and needs updating or adding
@@ -462,14 +460,12 @@ class SyncManager(
 
         val elapsedTimeMillis = measureTimeMillis {
             val databaseAnime = getAllAnimeFromDB()
-            val localAnimeMap = databaseAnime.associateBy {
-                Triple(it.source, it.url, it.ogTitle)
-            }
+            val localAnimeMap = databaseAnime.associateBy { it.source to it.url }
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
 
             backup.backupAnime.forEach { remoteAnime ->
-                val compositeKey = Triple(remoteAnime.source, remoteAnime.url, remoteAnime.title)
+                val compositeKey = remoteAnime.source to remoteAnime.url
                 val localAnime = localAnimeMap[compositeKey]
                 when {
                     // Checks if the anime is in favorites and needs updating or adding
@@ -508,10 +504,10 @@ class SyncManager(
     private suspend fun mangaUpdateNonFavorites(nonFavorites: List<BackupManga>) {
         val localMangaList = getAllMangaFromDB()
 
-        val localMangaMap = localMangaList.associateBy { Triple(it.source, it.url, it.ogTitle) }
+        val localMangaMap = localMangaList.associateBy { it.source to it.url }
 
         nonFavorites.filter { it.favoriteModifiedAt != null }.forEach { nonFavorite ->
-            val key = Triple(nonFavorite.source, nonFavorite.url, nonFavorite.title)
+            val key = nonFavorite.source to nonFavorite.url
             localMangaMap[key]?.let { localManga ->
                 if (localManga.favorite != nonFavorite.favorite) {
                     val updatedManga = localManga.copy(
@@ -536,10 +532,10 @@ class SyncManager(
     private suspend fun animeUpdateNonFavorites(nonFavorites: List<BackupAnime>) {
         val localAnimeList = getAllAnimeFromDB()
 
-        val localAnimeMap = localAnimeList.associateBy { Triple(it.source, it.url, it.ogTitle) }
+        val localAnimeMap = localAnimeList.associateBy { it.source to it.url }
 
         nonFavorites.filter { it.favoriteModifiedAt != null }.forEach { nonFavorite ->
-            val key = Triple(nonFavorite.source, nonFavorite.url, nonFavorite.title)
+            val key = nonFavorite.source to nonFavorite.url
             localAnimeMap[key]?.let { localAnime ->
                 if (localAnime.favorite != nonFavorite.favorite) {
                     val updatedAnime = localAnime.copy(favorite = nonFavorite.favorite)

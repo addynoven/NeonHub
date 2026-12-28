@@ -1409,6 +1409,4 @@
     <string name="custom_theme_palette_lcd">LCD</string>
     <string name="custom_theme_palette_pop">Pop</string>
     <string name="custom_theme_palette_pico">PICO-8</string>
-    <string name="onboarding_permission_external_storage">Access media files permission</string>
-    <string name="onboarding_permission_external_storage_description">Allow using custom covers in entry\'s Edit Info</string>
 </resources>
