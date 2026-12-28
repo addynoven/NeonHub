@@ -702,11 +702,13 @@ data object SettingsDataScreen : SearchableSettings {
 
     @Composable
     private fun getWebDavPreferences(syncPreferences: SyncPreferences): List<Preference> {
+        val url by syncPreferences.webDavUrl().collectAsState()
+        val folder by syncPreferences.webDavFolder().collectAsState()
         return listOf(
             Preference.PreferenceItem.EditTextPreference(
                 preference = syncPreferences.webDavUrl(),
                 title = stringResource(TLMR.strings.pref_webdav_url),
-                subtitle = stringResource(TLMR.strings.pref_webdav_url_summary),
+                subtitle = url.ifBlank { stringResource(TLMR.strings.pref_webdav_url_summary) },
             ),
             Preference.PreferenceItem.EditTextPreference(
                 preference = syncPreferences.webDavUsername(),
@@ -720,7 +722,7 @@ data object SettingsDataScreen : SearchableSettings {
             Preference.PreferenceItem.EditTextPreference(
                 preference = syncPreferences.webDavFolder(),
                 title = stringResource(TLMR.strings.pref_webdav_folder),
-                subtitle = stringResource(TLMR.strings.pref_webdav_folder_summary),
+                subtitle = folder.ifBlank { stringResource(TLMR.strings.pref_webdav_folder_summary) },
             ),
         )
     }

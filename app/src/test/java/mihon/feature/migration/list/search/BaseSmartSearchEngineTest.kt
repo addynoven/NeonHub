@@ -3,6 +3,7 @@ package mihon.feature.migration.list.search
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The title lookup a tapped recommendation runs in the chosen source (the Komikku SmartSearch pick). */
 class BaseSmartSearchEngineTest {
@@ -43,7 +44,8 @@ class BaseSmartSearchEngineTest {
     @Test
     fun `a longer title is found by its longest words`() = runTest {
         val engine = Engine()
-        val queries = mutableListOf<String>()
+        // The searches run in parallel
+        val queries = CopyOnWriteArrayList<String>()
 
         val found = engine.find("The Extraordinary Adventures of Detective Holmes") { query ->
             queries += query
