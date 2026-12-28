@@ -51,7 +51,7 @@ fun MangaSourceSearchScreen(
 
     val viewModel =
         assistedMetroViewModel<BrowseMangaSourceViewModel, BrowseMangaSourceViewModel.Factory> {
-            create(sourceId = sourceId, listingQuery = query, savedSearch = null)
+            create(sourceId = sourceId, listingQuery = query, savedSearch = null, filtersJson = null)
         }
     val state by viewModel.state.collectAsState()
 

@@ -84,6 +84,7 @@ class BrowseMangaSourceViewModel(
     @Assisted private val sourceId: Long,
     @Assisted listingQuery: String?,
     @Assisted private val savedSearch: Long?,
+    @Assisted private val filtersJson: String?,
     private val sourceManager: MangaSourceManager,
     sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -111,7 +112,12 @@ class BrowseMangaSourceViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(sourceId: Long, listingQuery: String?, savedSearch: Long?): BrowseMangaSourceViewModel
+        fun create(
+            sourceId: Long,
+            listingQuery: String?,
+            savedSearch: Long?,
+            filtersJson: String?,
+        ): BrowseMangaSourceViewModel
     }
 
     /** Selection and bulk "add to library" of this screen. */
@@ -141,6 +147,13 @@ class BrowseMangaSourceViewModel(
                         filters = source.getFilterList(),
                         toolbarQuery = query,
                     )
+                }
+                // Filters picked on the source's own page
+                if (filtersJson != null) {
+                    val filters = source.getFilterList()
+                    runCatching {
+                        MangaFilterSerializer.deserialize(filters, Json.decodeFromString<JsonArray>(filtersJson))
+                    }.onSuccess { search(filters = filters) }
                 }
                 if (savedSearch != null) {
                     getSavedSearchBySourceId.await(sourceId).find { it.id == savedSearch }?.let { onSavedSearch(it) {} }
