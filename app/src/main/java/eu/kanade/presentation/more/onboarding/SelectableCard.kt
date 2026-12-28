@@ -15,6 +15,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +43,9 @@ internal fun SelectableCard(
             .fillMaxWidth()
             .selectable(selected = selected, role = role, onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) colors.secondaryContainer else colors.surface,
-            contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+            // A quiet lift plus the accent border: a filled slab reads as disabled.
+            containerColor = if (selected) colors.surfaceColorAtElevation(8.dp) else colors.surface,
+            contentColor = colors.onSurface,
         ),
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
@@ -55,7 +57,12 @@ internal fun SelectableCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(32.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+                tint = if (selected) colors.primary else colors.onSurfaceVariant,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
                 Text(text = description, style = MaterialTheme.typography.bodyMedium)
