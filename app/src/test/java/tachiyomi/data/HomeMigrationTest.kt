@@ -1,7 +1,6 @@
 package tachiyomi.data
 
 import app.cash.sqldelight.async.coroutines.await
-import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
@@ -19,12 +18,13 @@ class HomeMigrationTest {
     private suspend fun SqlDriver.tables(names: List<String>): List<String> = executeQuery(
         identifier = null,
         sql = "SELECT sql FROM sqlite_master WHERE name IN (${names.joinToString { "'$it'" }}) ORDER BY name",
+        // Read inside the mapper: the JDBC cursor is closed as soon as it returns
         mapper = { cursor ->
-            QueryResult.AsyncValue {
+            QueryResult.Value(
                 buildList {
-                    while (cursor.next().await()) add(cursor.getString(0)!!.replace(Regex("\\s+"), " "))
-                }
-            }
+                    while (cursor.next().value) add(cursor.getString(0)!!.replace(Regex("\\s+"), " "))
+                },
+            )
         },
         parameters = 0,
     ).await()
