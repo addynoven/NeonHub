@@ -116,7 +116,13 @@ internal class HttpPageLoader(
 
         val pageIndex = page.index
         downloadJobs.remove(pageIndex)?.cancel()
-        scope.launch { internalLoadPage(page, force = true) }.trackAsDownloadJob(pageIndex)
+        // EXH --> without "skip queue on retry" the retry waits for the loads already running
+        val running = if (readerPreferences.readerInstantRetry.get()) emptyList() else downloadJobs.values.toList()
+        scope.launch {
+            running.joinAll()
+            internalLoadPage(page, force = true)
+        }.trackAsDownloadJob(pageIndex)
+        // EXH <--
     }
 
     override fun recycle() {

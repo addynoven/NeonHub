@@ -18,6 +18,7 @@ enum class ReaderBottomButton(val value: String, val stringRes: StringResource) 
 
     companion object {
         val BUTTONS_DEFAULTS = setOf(
+            ViewChapters,
             ReadingMode,
             Rotation,
             Crop,

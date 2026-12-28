@@ -65,6 +65,14 @@ object WebtoonDetection {
         else -> appDefault
     }
 
+    // SY -->
+    /**
+     * Whether the series reads as a webtoon because it was detected as one, which the reader says when it opens it.
+     */
+    fun isAutoWebtoon(seriesMode: ReadingMode, detectEnabled: Boolean, verdict: WebtoonVerdict): Boolean =
+        detectEnabled && seriesMode == ReadingMode.DEFAULT && verdict == WebtoonVerdict.WEBTOON
+    // SY <--
+
     /**
      * Whether detection still has to run: it is on, the series has no reading mode of its own and nothing was
      * decided for it yet.

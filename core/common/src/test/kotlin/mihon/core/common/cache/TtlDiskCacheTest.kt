@@ -56,6 +56,32 @@ class TtlDiskCacheTest {
     }
 
     @Test
+    fun `drops the oldest entries past the size limit`() = runTest {
+        val cache = TtlDiskCache(
+            directory,
+            index,
+            1.hours,
+            backgroundScope,
+            Duration.ZERO,
+            StandardTestDispatcher(testScheduler),
+            now = { time },
+            maxSize = { 8 },
+        )
+        cache.put("a", "one")
+        cache.put("b", "two")
+        cache.put("c", "six")
+
+        cache.read("a") shouldBe null
+        cache.read("b") shouldBe "two"
+        cache.totalSize() shouldBe 6
+
+        // An entry bigger than the limit is still kept
+        cache.put("d", "a long value")
+        cache.read("d") shouldBe "a long value"
+        cache.read("c") shouldBe null
+    }
+
+    @Test
     fun `replaces a key's value`() = runTest {
         val cache = cache()
         cache.put("a", "one")

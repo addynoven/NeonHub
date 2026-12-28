@@ -103,3 +103,8 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, browse, mi
   The Home from Suggestions setting, filtering sources in categories, the "All sources" toggle, migration options
   and source selection, migration entry scrolling, extension removal confirmation, the extension repo link and
   the redundant extension notice.
+Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, reader ports
+  The reader's chapter list (eu/kanade/presentation/reader/ChapterListDialog.kt and
+  eu/kanade/tachiyomi/ui/reader/chapter/ReaderChapterItem.kt), page cache size, skip queue on retry, custom hardware
+  bitmap limit, the "Reading webtoon style" notice and copying the second or combined page follow Komikku (several
+  of them from TachiyomiSY and Mihon, whose credit above applies).

@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.interceptor.FlareSolverrInterceptor
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.reader.viewer.HARDWARE_BITMAP_LIMITS
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import eu.kanade.tachiyomi.util.system.powerManager
@@ -527,6 +528,16 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     preference = basePreferences.highQualityRenderer,
                     title = stringResource(MR.strings.pref_high_quality_renderer),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = context.appGraph.readerPreferences.hardwareBitmapThreshold,
+                    entries = HARDWARE_BITMAP_LIMITS.associateWith {
+                        if (it == 0) stringResource(TLMR.strings.reader_cache_size_unlimited) else it.toString()
+                    },
+                    title = stringResource(TLMR.strings.pref_hardware_bitmap_threshold),
+                    subtitle = stringResource(TLMR.strings.pref_hardware_bitmap_threshold_summary),
+                ),
+                // KMK <--
             ),
         )
     }
