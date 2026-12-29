@@ -3,6 +3,7 @@ package eu.kanade.domain.related
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.entries.manga.model.toDomainManga
 import eu.kanade.domain.entries.manga.model.toSManga
+import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.related.AnilistRelatedProvider
 import eu.kanade.tachiyomi.data.related.JikanRelatedProvider
@@ -20,6 +21,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.home.HomeStore
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.related.RelatedCachePolicy
 import tachiyomi.domain.related.model.RelatedEntryType
@@ -49,6 +51,8 @@ class SyncMangaRelatedTitles(
     private val jikan: JikanRelatedProvider,
     private val kitsu: KitsuRelatedProvider,
     private val mangaUpdates: MangaUpdatesRelatedProvider,
+    private val homeStore: HomeStore,
+    private val getMangaIncognitoState: GetMangaIncognitoState,
 ) {
 
     /**
@@ -78,7 +82,11 @@ class SyncMangaRelatedTitles(
 
         val catalogue = source.takeIf { !it.isLocalOrStub() } as? CatalogueSource
         // What the source searches found a moment ago for this entry: sent again only on a refresh.
-        val cached = RelatedProviderSetup.mangaSuggestions.get(manga.id).takeIf { !forceRefresh }
+        val cached = if (forceRefresh) {
+            null
+        } else {
+            RelatedProviderSetup.mangaSuggestions.get(manga.id) ?: saved(manga.id)
+        }
         // The tiers run side by side, so they add to these at the same time.
         val sourceSuggestions = java.util.Collections.synchronizedList(mutableListOf<Pair<String, List<Manga>>>())
         val genreSuggestions = java.util.Collections.synchronizedList(mutableListOf<Manga>())
@@ -142,6 +150,14 @@ class SyncMangaRelatedTitles(
                     outcome,
                     RelatedCachePolicy.ttlMillis(result.titles),
                 )
+                // Incognito leaves nothing behind
+                if (!getMangaIncognitoState.await(manga.source)) {
+                    homeStore.saveSuggestions(
+                        false,
+                        manga.id,
+                        outcome.toRows(System.currentTimeMillis() + RelatedCachePolicy.ttlMillis(result.titles)),
+                    )
+                }
             }
             return outcome
         } catch (e: Exception) {
@@ -149,6 +165,14 @@ class SyncMangaRelatedTitles(
             logcat(LogPriority.ERROR, e) { "Failed to fetch related titles" }
         }
         return cached ?: Outcome(sourceSuggestions.toList(), genreSuggestions.toList())
+    }
+
+    /** What the searches found before the app was closed, put back in memory. */
+    private suspend fun saved(entryId: Long): Outcome? {
+        val rows = homeStore.suggestions(false, entryId)
+        val timeLeft = (rows.firstOrNull()?.expiresAt ?: return null) - System.currentTimeMillis()
+        if (timeLeft <= 0) return null
+        return rows.toMangaOutcome().also { RelatedProviderSetup.mangaSuggestions.put(entryId, it, timeLeft) }
     }
 
     private fun keywordSearch(

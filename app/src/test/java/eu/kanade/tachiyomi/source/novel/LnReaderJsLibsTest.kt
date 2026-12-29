@@ -216,7 +216,7 @@ class LnReaderJsLibsTest {
             console.log(msg + '|' + (${'$'}('p').then === undefined) + '|' + JSON.stringify(${'$'}('p').length));
             """.trimIndent(),
         )
-        assertEquals("cheerio method '.noSuchMethod()' is not supported by the Animetail LNReader runtime|true|1", out)
+        assertEquals("cheerio method '.noSuchMethod()' is not supported by the Neon Hub LNReader runtime|true|1", out)
     }
 
     @Test

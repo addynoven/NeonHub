@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Ogiltigt kategorinamn</string>
   <string name="pref_source_related_mangas">Förslag</string>
   <string name="pref_source_related_mangas_summary">Visa käll-webbplatsens förslag vid visning av post</string>
-  <string name="related_mangas_website_suggestions">Webbplatsens förslag</string>
-  <string name="related_mangas_more">Mer som dessa...</string>
   <string name="saved_searches_delete">Sparade sökningar (gamla att radera)</string>
   <string name="pref_expand_related_animes">Expandera förslag</string>
   <string name="pref_expand_related_animes_summary">Om inaktiverad, kommer förslagen inte automatiskt att ladda &amp; visa utökad</string>

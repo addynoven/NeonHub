@@ -313,6 +313,7 @@ fun BrowseAnimeSourceScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         BrowseAnimeSourceContent(
+            searching = !(state.listing as? Listing.Search)?.query.isNullOrBlank(),
             source = viewModel.source,
             animeList = animeList,
             columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),

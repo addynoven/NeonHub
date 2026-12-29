@@ -7,6 +7,7 @@ import tachiyomi.domain.related.model.RelatedEntryType
 import tachiyomi.domain.related.model.RelatedKind
 import tachiyomi.domain.related.model.RelatedQuery
 import tachiyomi.domain.related.model.RelatedWant
+import tachiyomi.domain.related.service.GraphNode
 import tachiyomi.domain.related.service.GraphRelatedProvider
 import tachiyomi.domain.related.service.RelatedProviderChain
 
@@ -124,5 +125,15 @@ class GraphRelatedProviderTest {
         airing.fetch("9", query("x"), RelatedWant.ALL).finished shouldBe false
         val done = provider(FakeGraphApi.standalone(finished = true))
         done.fetch("9", query("x"), RelatedWant.ALL).finished shouldBe true
+    }
+
+    @Test
+    fun `every recommendation of the answer is kept`() = runTest {
+        val found = (1..25).map { FakeGraphApi.media("r$it", kind = RelatedKind.RECOMMENDATION) }
+        val api = FakeGraphApi(mapOf("1" to GraphNode(FakeGraphApi.media("1"), edges = emptyList(), recommendations = found)))
+
+        val titles = provider(api).fetch("1", query("Show 1"), RelatedWant.ALL)
+
+        titles.recommendations.size shouldBe 25
     }
 }

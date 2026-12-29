@@ -219,6 +219,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     companion object {
+        /** Id of an already seen episode to open where it was left. */
+        const val RESUME_EPISODE = "resumeEpisodeId"
+
         fun newIntent(
             context: Context,
             animeId: Long?,
@@ -268,6 +271,8 @@ class PlayerActivity : BaseActivity() {
     @Inject private lateinit var connectionsPreferences: ConnectionsPreferences
     // <-- AM (CONNECTIONS)
 
+    private var resumeEpisodeId = -1L
+
     @SuppressLint("MissingSuperCall")
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -291,6 +296,7 @@ class PlayerActivity : BaseActivity() {
             return
         }
 
+        resumeEpisodeId = intent.getLongExtra(RESUME_EPISODE, -1L)
         val animeId = intent.extras?.getLong("animeId") ?: -1
         val episodeId = intent.extras?.getLong("episodeId") ?: -1
         val hostList = intent.extras?.getString("hostList") ?: ""
@@ -1476,7 +1482,7 @@ class PlayerActivity : BaseActivity() {
             viewModel.currentEpisode.value?.let { episode ->
                 val preservePos = playerPreferences.preserveWatchingPosition().get()
                 val resumePosition = position
-                    ?: if (episode.seen && !preservePos) {
+                    ?: if (episode.seen && !preservePos && episode.id != resumeEpisodeId) {
                         0L
                     } else {
                         episode.last_second_seen

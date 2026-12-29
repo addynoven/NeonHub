@@ -60,4 +60,5 @@ data class Backup(
     @ProtoNumber(600) val backupMergedEntries: List<BackupMergedEntry> = emptyList(),
     @ProtoNumber(601) val backupSavedSearches: List<BackupSavedSearch> = emptyList(),
     @ProtoNumber(602) val backupFeeds: List<BackupFeed> = emptyList(),
+    @ProtoNumber(603) val backupHomeRows: List<BackupHomeRow> = emptyList(),
 )

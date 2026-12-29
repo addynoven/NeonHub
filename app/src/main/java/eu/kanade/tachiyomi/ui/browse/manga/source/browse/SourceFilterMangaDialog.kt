@@ -105,6 +105,7 @@ fun SourceFilterMangaDialog(
                         onSavedSearchPressDesc = onSavedSearchPressDesc,
                         onUpdateSearch = onUpdateSearch,
                         onAddToFeed = onAddToFeed,
+                        idOf = { it.id },
                     )
                 }
             }

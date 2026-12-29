@@ -58,6 +58,7 @@ import eu.kanade.domain.items.episode.model.toDbEpisode
 import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
 import eu.kanade.domain.track.anime.interactor.TrackEpisode
 import eu.kanade.domain.track.auto.AutoTrackQueue
+import eu.kanade.domain.track.auto.AutoTrackStart
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.more.settings.screen.player.custombutton.CustomButtonFetchState
@@ -2915,6 +2916,7 @@ class PlayerViewModel(
         }
 
         saveWatchingProgress(currentEp)
+        queueAutoTrackOnStart(currentEp, position)
 
         val inDownloadRange = seconds.toDouble() / totalSeconds > 0.35
         if (inDownloadRange) {
@@ -2923,6 +2925,16 @@ class PlayerViewModel(
         if (seconds.toDouble() / totalSeconds > PRELOAD_NEXT_EPISODE_PROGRESS) {
             preloadNextEpisode()
         }
+    }
+
+    private val autoTrackStart = AutoTrackStart()
+
+    /** Auto-tracking takes a series up once it is really being watched, not only when an episode is finished. */
+    private fun queueAutoTrackOnStart(episode: Episode, second: Int) {
+        if (incognitoMode || isNetworkStreamSession) return
+        val animeId = currentAnime.value?.id ?: return
+        val episodeId = episode.id ?: return
+        if (autoTrackStart.second(animeId, episodeId, second)) autoTrackQueue.anime(animeId)
     }
 
     private var preloadedEpisodeId = -1L

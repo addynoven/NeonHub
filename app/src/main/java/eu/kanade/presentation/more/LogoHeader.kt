@@ -20,6 +20,7 @@ fun LogoHeader(
     iconPadding: PaddingValues = PaddingValues(),
     onClickIcon: (() -> Unit)? = null,
     mascot: MascotState = rememberMascotState(),
+    iconModifier: Modifier = Modifier,
     belowIcon: @Composable () -> Unit = {},
 ) {
     Column(
@@ -31,6 +32,7 @@ fun LogoHeader(
             modifier = Modifier
                 .padding(iconPadding)
                 .size(96.dp)
+                .then(iconModifier)
                 // No ripple: the logo must not look clickable.
                 .then(
                     if (onClickIcon == null) {

@@ -70,6 +70,7 @@ import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.home.rows.NeonHomeScreen
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryTab
@@ -94,6 +95,7 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.HomeRecentsRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.Navigator
@@ -189,7 +191,9 @@ sealed interface TopLevelRoute : NavKey {
             val context = LocalContext.current
             val showNavUpdates by remember { context.appGraph.uiPreferences.showNavUpdates }.collectAsState()
             val combinedRecents by remember { context.appGraph.uiPreferences.combinedRecentsTab }.collectAsState()
-            return showNavUpdates || combinedRecents
+            // Home takes this slot; Recents opens from its top bar
+            val showHomeTab by remember { context.appGraph.uiPreferences.showHomeTab }.collectAsState()
+            return (showNavUpdates || combinedRecents) && !showHomeTab
         }
 
         @Composable
@@ -217,7 +221,8 @@ sealed interface TopLevelRoute : NavKey {
             val context = LocalContext.current
             val showNavHistory by remember { context.appGraph.uiPreferences.showNavHistory }.collectAsState()
             val combinedRecents by remember { context.appGraph.uiPreferences.combinedRecentsTab }.collectAsState()
-            return showNavHistory && !combinedRecents
+            val showHomeTab by remember { context.appGraph.uiPreferences.showHomeTab }.collectAsState()
+            return showNavHistory && !combinedRecents && !showHomeTab
         }
 
         @Composable
@@ -302,7 +307,11 @@ fun HomeScreen() {
         // Combined, History is a page of the Updates tab
         val configuredTab = startScreenPref.tab
             .let { if (combinedRecents && it == TopLevelRoute.History) TopLevelRoute.Updates else it }
-        val resolved = if (configuredTab == TopLevelRoute.Home && !showHomeTab) {
+        val inHome = showHomeTab &&
+            (configuredTab == TopLevelRoute.Updates || configuredTab == TopLevelRoute.History)
+        val resolved = if (inHome) {
+            TopLevelRoute.Home
+        } else if (configuredTab == TopLevelRoute.Home && !showHomeTab) {
             usable(TopLevelRoute.AnimeLibrary)
         } else {
             usable(configuredTab)
@@ -327,6 +336,7 @@ fun HomeScreen() {
             else -> return@LaunchedEffect
         }
         recentsRequests.trySend(RecentsRequest(section))
+        if (showHomeTab) navigator.push(HomeRecentsRoute)
     }
     LaunchedEffect(combinedRecents, tabNavigator.current) {
         if (combinedRecents && tabNavigator.current == TopLevelRoute.History) {
@@ -410,7 +420,7 @@ fun HomeScreen() {
                     predictivePopTransitionSpec = { spec },
                     entryProvider = entryProvider {
                         entry<TopLevelRoute.Home> {
-                            HomeTab()
+                            NeonHomeScreen()
                         }
                         entry<TopLevelRoute.AnimeLibrary> {
                             AnimeLibraryTab()
@@ -478,7 +488,13 @@ fun HomeScreen() {
 
             is TabEvent.More -> TopLevelRoute.More
         }
-        tabNavigator.replaceAll(route)
+        // With Home on, Updates and History are not tabs: they open over Home
+        if (showHomeTab && (route == TopLevelRoute.Updates || route == TopLevelRoute.History)) {
+            tabNavigator.replaceAll(TopLevelRoute.Home)
+            navigator.push(HomeRecentsRoute)
+        } else {
+            tabNavigator.replaceAll(route)
+        }
 
         if (it is TabEvent.AnimeLibrary && it.animeIdToOpen != null) {
             navigator.push(AnimeRoute(it.animeIdToOpen))

@@ -39,6 +39,7 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.lang.withIOContext
+import java.io.IOException
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
 import tachiyomi.domain.track.manga.model.MangaTrack as DomainMangaTrack
 
@@ -195,7 +196,8 @@ class ShikimoriApi(
             .execute()
             .dataOrElse(
                 errorLog = "Shikimori: Search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("Shikimori: Search failed") },
             ) {
                 it.mangas.map { manga ->
                     manga.toTrackSearch(trackerId)
@@ -211,7 +213,8 @@ class ShikimoriApi(
             .execute()
             .dataOrElse(
                 errorLog = "Shikimori: Novel search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("Shikimori: Novel search failed") },
             ) {
                 it.mangas.map { novel ->
                     novel.toTrackSearch(trackerId)
@@ -243,7 +246,8 @@ class ShikimoriApi(
             .execute()
             .dataOrElse(
                 errorLog = "Shikimori: Anime search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("Shikimori: Anime search failed") },
             ) {
                 it.animes.map { anime ->
                     anime.toTrackSearch(trackerId)

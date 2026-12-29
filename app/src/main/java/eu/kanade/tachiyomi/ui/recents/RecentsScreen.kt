@@ -105,6 +105,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.time.Duration.Companion.seconds
@@ -487,6 +488,7 @@ fun RecentsScreen(fixedSection: RecentsSection? = null, navigateUp: (() -> Unit)
                                     else -> TLMR.strings.recents_history_empty
                                 },
                                 modifier = Modifier.padding(bottomPadding),
+                                kind = if (query.isNullOrBlank()) EmptyScreenKind.Empty else EmptyScreenKind.NoResults,
                                 actions = if (pageFiltering) {
                                     listOf(
                                         EmptyScreenAction(

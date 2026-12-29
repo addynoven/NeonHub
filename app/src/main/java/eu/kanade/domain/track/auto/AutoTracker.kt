@@ -15,8 +15,12 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
+import eu.kanade.tachiyomi.data.track.myanimelist.MALTokenExpired
+import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.data.track.simkl.SimklTokenExpired
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.anime.isNsfw
 import eu.kanade.tachiyomi.source.manga.isNsfw
 import eu.kanade.tachiyomi.source.novel.NovelSource
@@ -24,8 +28,11 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.lang.withUIContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.interactor.GetAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.interactor.GetManga
@@ -44,6 +51,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 @Inject
 class AutoTracker(
+    private val context: Context,
     private val store: AutoTrackStore,
     private val preferences: TrackPreferences,
     private val trackerManager: TrackerManager,
@@ -77,10 +85,23 @@ class AutoTracker(
         val linked = getMangaTracks.await(manga.id).map { it.trackerId }
         val names = entryTrackNames(manga.title, manga.ogTitle, manga.description)
 
-        forEachTracker(entry, linked, AutoTrackType.MANGA) { tracker ->
+        val isLinked = suspend { getMangaTracks.await(manga.id).isNotEmpty() }
+        forEachTracker(entry, linked, AutoTrackType.MANGA, isLinked) { tracker ->
             val service = tracker.mangaService
+            var failure: Exception? = null
             val results = TrackerTitleSearch.search(names, MangaTrackSearch::title, MangaTrackSearch::remote_id) {
-                if (isNovel) service.searchNovels(it) else service.searchManga(it)
+                try {
+                    if (tooShort(tracker, it)) {
+                        emptyList()
+                    } else if (isNovel) {
+                        service.searchNovels(it)
+                    } else {
+                        service.searchManga(it)
+                    }
+                } catch (e: Exception) {
+                    failure = e
+                    throw e
+                }
             }
             // A novel and its comic often share a name
             val sameType = results.filter { isNovelType(it.publishing_type) == isNovel }
@@ -93,7 +114,8 @@ class AutoTracker(
             } else {
                 val best = certain
                     ?: TrackerTitleSearch.suggestion(names, sameType, MangaTrackSearch::title)
-                    ?: return@forEachTracker
+                    // Nothing to offer, and a name that could not be asked may have been the one
+                    ?: return@forEachTracker failure?.let { throw it } ?: Unit
                 store.suggest(
                     AutoTrackSuggestion(
                         entry = entry,
@@ -117,9 +139,16 @@ class AutoTracker(
         val linked = getAnimeTracks.await(anime.id).map { it.trackerId }
         val names = entryTrackNames(anime.title, anime.ogTitle, anime.description)
 
-        forEachTracker(entry, linked, AutoTrackType.ANIME) { tracker ->
+        val isLinked = suspend { getAnimeTracks.await(anime.id).isNotEmpty() }
+        forEachTracker(entry, linked, AutoTrackType.ANIME, isLinked) { tracker ->
+            var failure: Exception? = null
             val results = TrackerTitleSearch.search(names, AnimeTrackSearch::title, AnimeTrackSearch::remote_id) {
-                tracker.animeService.searchAnime(it)
+                try {
+                    if (tooShort(tracker, it)) emptyList() else tracker.animeService.searchAnime(it)
+                } catch (e: Exception) {
+                    failure = e
+                    throw e
+                }
             }
             val certain = TrackerTitleSearch.certainMatch(names, results, AnimeTrackSearch::title)
             if (certain != null && (!adult || tracker.supportsPrivateTracking)) {
@@ -130,7 +159,7 @@ class AutoTracker(
             } else {
                 val best = certain
                     ?: TrackerTitleSearch.suggestion(names, results, AnimeTrackSearch::title)
-                    ?: return@forEachTracker
+                    ?: return@forEachTracker failure?.let { throw it } ?: Unit
                 store.suggest(
                     AutoTrackSuggestion(
                         entry = entry,
@@ -146,18 +175,28 @@ class AutoTracker(
         }
     }
 
-    /** Settles [entry] once every tracker answered. Trackers bound to their own server are left to that. */
+    /**
+     * Asks every tracker that could still be linked; one that fails does not stop the others, and its error is thrown
+     * afterwards so the entry stays pending. [entry] is only settled once it has a track, otherwise it is asked about
+     * again another day. Trackers bound to their own server are left to that.
+     */
     private suspend fun forEachTracker(
         entry: AutoTrackEntry,
         linked: List<Long>,
         type: AutoTrackType,
+        isLinked: suspend () -> Boolean,
         block: suspend (Tracker) -> Unit,
     ) {
+        if (linked.isNotEmpty() && store.wasSettledByAnEarlierBuild(entry)) return store.settle(entry)
+
         val trackers = trackerManager.loggedInTrackers().filter {
             it !is EnhancedTracker && it.handles(type) && it.id !in linked
         }
         // With nothing to ask, a tracker logged in later still gets its turn
-        if (trackers.isEmpty()) return store.removePending(entry)
+        if (trackers.isEmpty()) {
+            logcat(LogPriority.INFO) { "Auto-track removed ${entry.key}: no tracker to ask" }
+            return store.removePending(entry)
+        }
 
         var failure: Exception? = null
         for (tracker in trackers) {
@@ -165,14 +204,29 @@ class AutoTracker(
             delay(SEARCH_SPACING)
             try {
                 block(tracker)
+                store.loginWorks(tracker.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 failure = e
+                reportExpiredLogin(tracker, e)
             }
         }
         failure?.let { throw it }
-        store.settle(entry)
+        if (isLinked()) store.settle(entry) else store.retryLater(entry, System.currentTimeMillis())
+    }
+
+    /** MyAnimeList answers a query this short with an error, every time. */
+    private fun tooShort(tracker: Tracker, query: String) = tracker is MyAnimeList && query.length < 3
+
+    /** Says once, the way other tracker errors are said, that a tracker needs a new login. */
+    private suspend fun reportExpiredLogin(tracker: Tracker, e: Exception) {
+        val expired = e is MALTokenExpired || e is SimklTokenExpired || !tracker.isLoggedIn ||
+            (e as? HttpException)?.code == 401 || e.message.orEmpty().contains("expired", ignoreCase = true)
+        if (!expired || !store.reportExpiredLogin(tracker.id)) return
+        withUIContext {
+            context.toast(context.stringResource(MR.strings.track_error, tracker.name, e.message.orEmpty()))
+        }
     }
 
     private fun Tracker.handles(type: AutoTrackType) = when (type) {
@@ -191,7 +245,9 @@ class AutoTracker(
         store.suggestionFor(entry).collectLatest { suggestion ->
             val tracker = suggestion?.let { trackerManager.get(it.trackerId) }
             if (suggestion == null || tracker == null || !tracker.isLoggedIn) return@collectLatest
-            val message = if (suggestion.public) MR.strings.auto_track_suggestion_public else MR.strings.auto_track_suggestion
+            val message = with(MR.strings) {
+                if (suggestion.public) auto_track_suggestion_public else auto_track_suggestion
+            }
             val result = snackbar.showSnackbar(
                 message = context.stringResource(message, suggestion.title, tracker.name),
                 actionLabel = context.stringResource(MR.strings.auto_track_link),
@@ -239,6 +295,7 @@ class AutoTracker(
             }
         }
         store.removeSuggestion(suggestion.entry)
+        store.settle(suggestion.entry)
     }
 
     private companion object {

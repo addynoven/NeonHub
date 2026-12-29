@@ -5,7 +5,6 @@ import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.category.LockTimesScreen
 import eu.kanade.presentation.category.SortTagsScreen
 import eu.kanade.presentation.category.SourceCategoriesScreen
-import eu.kanade.presentation.entries.RecommendsScreen
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
 import eu.kanade.presentation.library.BatchRecommendationsScreen
 import eu.kanade.presentation.more.settings.screen.DiscordAccountsScreen
@@ -93,12 +92,15 @@ import eu.kanade.tachiyomi.ui.entries.manga.notes.MangaNotesScreen
 import eu.kanade.tachiyomi.ui.entries.manga.track.MangaTrackInfoDialog
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
+import eu.kanade.tachiyomi.ui.home.rows.EditHomeScreen
+import eu.kanade.tachiyomi.ui.home.rows.HomeRowGridScreen
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.libraryupdateerror.LibraryUpdateErrorsScreen
 import eu.kanade.tachiyomi.ui.live.LiveSourcesScreen
 import eu.kanade.tachiyomi.ui.more.NetworkStreamScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.recents.RecentsScreen
 import eu.kanade.tachiyomi.ui.recents.SplitHistoryTab
 import eu.kanade.tachiyomi.ui.recents.SplitUpdatesTab
 import eu.kanade.tachiyomi.ui.stats.StatsTab
@@ -114,6 +116,16 @@ import mihon.feature.upcoming.manga.UpcomingMangaScreen
 fun EntryProviderScope<NavKey>.appEntries() {
     entry<HomeRoute> {
         HomeScreen()
+    }
+    entry<HomeRowGridRoute> { route ->
+        HomeRowGridScreen(route.rowKey)
+    }
+    entry<EditHomeRoute> {
+        EditHomeScreen()
+    }
+    entry<HomeRecentsRoute> {
+        val navigator = LocalNavigator.current
+        RecentsScreen(navigateUp = { navigator.pop() })
     }
     entry<TopLevelRoute.MangaLibrary> {
         MangaLibraryTab()
@@ -320,9 +332,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<StorageRoute> {
         StorageTab()
-    }
-    entry<RecommendsRoute> { route ->
-        RecommendsScreen(title = route.title, isManga = route.isManga, sourceId = route.sourceId)
     }
     entry<NetworkStreamRoute> {
         NetworkStreamScreen()

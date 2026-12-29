@@ -300,8 +300,6 @@
   <string name="invalid_category_name">Nombre de categoría inválido</string>
   <string name="pref_source_related_mangas">Sugerencias</string>
   <string name="pref_source_related_mangas_summary">Mostrar sugerencias del sitio de origen mientras se ve la entrada</string>
-  <string name="related_mangas_website_suggestions">Sugerencias del sitio web</string>
-  <string name="related_mangas_more">Más como estos...</string>
   <string name="saved_searches_delete">Búsquedas guardadas (Mantén para eliminar)</string>
   <string name="pref_expand_related_animes">Expandir sugerencias</string>
   <string name="pref_expand_related_animes_summary">Si está desactivado, las sugerencias no cargarán automáticamente &amp; mostrar expandido</string>

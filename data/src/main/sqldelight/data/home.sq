@@ -1,0 +1,65 @@
+-- What an extension suggested for a manga, kept so a restart does not forget it.
+CREATE TABLE manga_source_suggestions(
+    manga_id INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL,
+    tier TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    source INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    cover_url TEXT,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, sort_order),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+getSuggestions:
+SELECT tier, keyword, source, url, title, cover_url, expires_at
+FROM manga_source_suggestions
+WHERE manga_id = :mangaId
+ORDER BY sort_order ASC;
+
+insertSuggestion:
+INSERT OR REPLACE INTO manga_source_suggestions(
+    manga_id, sort_order, tier, keyword, source, url, title, cover_url, expires_at
+)
+VALUES (:mangaId, :sortOrder, :tier, :keyword, :source, :url, :title, :coverUrl, :expiresAt);
+
+deleteSuggestions:
+DELETE FROM manga_source_suggestions
+WHERE manga_id = :mangaId;
+
+-- Every stored manga with what the Home page needs to know about it
+titles:
+SELECT
+    M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist, M.remote_genre, M.remote_cover,
+    CASE WHEN M.user_favorite_at IS NOT NULL THEN 1 ELSE 0 END AS favorite,
+    CASE WHEN M.id IN (
+        SELECT MC.manga_id FROM manga_category MC
+        JOIN category C ON C.id = MC.category_id
+        WHERE C.secret = 1
+    ) THEN 1 ELSE 0 END AS secret,
+    CAST(L.lastReadAt AS INTEGER) AS lastRead,
+    CASE WHEN EXISTS (SELECT 1 FROM chapter C1 WHERE C1.manga_id = M.id)
+        AND NOT EXISTS (SELECT 1 FROM chapter C2 WHERE C2.manga_id = M.id AND C2.user_read = 0)
+        THEN 1 ELSE 0 END AS completed,
+    CASE WHEN EXISTS (SELECT 1 FROM chapter C3 WHERE C3.manga_id = M.id AND C3.user_read = 1)
+        THEN 1 ELSE 0 END AS started,
+    CASE WHEN EXISTS (SELECT 1 FROM manga_related_titles R WHERE R.manga_id = M.id)
+        OR EXISTS (SELECT 1 FROM manga_source_suggestions S WHERE S.manga_id = M.id)
+        THEN 1 ELSE 0 END AS hasRelated
+FROM manga M
+LEFT JOIN (
+    SELECT manga_id AS mangaId, max(read_at) AS lastReadAt
+    FROM history
+    GROUP BY manga_id
+) AS L ON L.mangaId = M.id;
+
+-- What the trackers say about a title: their id for it, the score and when it was finished
+trackedIds:
+SELECT manga_id, tracker_id, remote_id, score, finish_date FROM manga_track;
+
+-- The ids the related titles services gave a title
+serviceIds:
+SELECT manga_id, provider_id, external_id FROM manga_related_ids WHERE external_id IS NOT NULL;

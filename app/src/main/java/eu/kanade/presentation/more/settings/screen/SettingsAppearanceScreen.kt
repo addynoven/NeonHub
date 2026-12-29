@@ -237,6 +237,8 @@ data object SettingsAppearanceScreen : SearchableSettings {
         ).toMap()
         // KMK <--
 
+        val showHomeTab by uiPreferences.showHomeTab.collectAsState()
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
             preferenceItems = listOf(
@@ -286,8 +288,18 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     onValueChanged = { true },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.monsterMoments,
+                    title = stringResource(TLMR.strings.pref_monster_moments),
+                    subtitle = stringResource(TLMR.strings.pref_monster_moments_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showHomeTab,
                     title = stringResource(MR.strings.pref_show_home_tab),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showHomeAdult,
+                    title = stringResource(TLMR.strings.pref_home_show_adult),
+                    enabled = showHomeTab,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.dateFormat,

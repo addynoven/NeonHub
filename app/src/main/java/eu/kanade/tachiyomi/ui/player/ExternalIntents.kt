@@ -85,6 +85,8 @@ class ExternalIntents(context: Context) {
     var animeId: Long? = null
     var episodeId: Long? = null
 
+    private var resumeSaved = false
+
     /**
      * Returns the [Intent] to be sent to an external player.
      *
@@ -216,7 +218,7 @@ class ExternalIntents(context: Context) {
      * Returns the second to start the external player at.
      */
     private fun getLastSecondSeen(): Long =
-        externalPlaybackPosition(episode, playerPreferences.preserveWatchingPosition().get())
+        externalPlaybackPosition(episode, resumeSaved || playerPreferences.preserveWatchingPosition().get())
 
     /**
      * Display an error toast in this [context].
@@ -727,8 +729,16 @@ class ExternalIntents(context: Context) {
          * @param animeId the id of the anime.
          * @param episodeId the id of the episode.
          */
-        suspend fun newIntent(context: Context, animeId: Long, episodeId: Long, video: Video?): Intent? {
-            return externalIntents(context).getExternalIntent(context, animeId, episodeId, video)
+        suspend fun newIntent(
+            context: Context,
+            animeId: Long,
+            episodeId: Long,
+            video: Video?,
+            resumeSaved: Boolean = false,
+        ): Intent? {
+            val intents = externalIntents(context)
+            intents.resumeSaved = resumeSaved
+            return intents.getExternalIntent(context, animeId, episodeId, video)
         }
     }
 }

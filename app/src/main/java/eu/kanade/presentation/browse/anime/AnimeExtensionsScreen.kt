@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.anime.extension.AnimeExtensionsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
@@ -74,6 +75,7 @@ import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 
@@ -95,6 +97,7 @@ fun AnimeExtensionScreen(
 ) {
     val navigator = LocalNavigator.current
 
+    val context = LocalContext.current
     PullRefresh(
         refreshing = state.isRefreshing,
         onRefresh = onRefresh,
@@ -111,6 +114,8 @@ fun AnimeExtensionScreen(
                 }
                 EmptyScreen(
                     stringRes = msg,
+                    // Offline, an empty list is the network's doing
+                    kind = if (context.isOnline()) EmptyScreenKind.Empty else EmptyScreenKind.Error,
                     modifier = Modifier.padding(contentPadding),
                     actions = listOf(
                         EmptyScreenAction(

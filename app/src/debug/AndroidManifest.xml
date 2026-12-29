@@ -10,6 +10,10 @@
         <receiver
             android:name="neonmanga.debug.uicheck.UiCheckSourcesReceiver"
             android:exported="true" />
+        <!-- Plays a monster moment on demand, for screen pictures -->
+        <receiver
+            android:name="neonmanga.debug.monster.MonsterReceiver"
+            android:exported="true" />
         <service
             android:name="neonmanga.debug.exthealth.DebugExtensionHealthService"
             android:exported="false"

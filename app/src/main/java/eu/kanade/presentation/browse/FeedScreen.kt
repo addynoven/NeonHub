@@ -61,6 +61,7 @@ import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
@@ -127,6 +128,7 @@ fun FeedScreen(
 
         state.isEmpty && isSearching -> EmptyScreen(
             stringRes = MR.strings.no_results_found,
+            kind = EmptyScreenKind.NoResults,
             modifier = Modifier.padding(contentPadding),
         )
 
@@ -257,6 +259,7 @@ fun FeedAddDialog(
     sources: ImmutableList<FeedSource>,
     onDismiss: () -> Unit,
     onClickAdd: (FeedSource?) -> Unit,
+    title: String? = null,
 ) {
     // KMK -->
     var query by remember { mutableStateOf("") }
@@ -297,7 +300,7 @@ fun FeedAddDialog(
     var selected by remember { mutableStateOf<Int?>(null) }
     AlertDialog(
         title = {
-            Text(text = stringResource(TLMR.strings.feed))
+            Text(text = title ?: stringResource(TLMR.strings.feed))
         },
         text = {
             if (sources.isEmpty()) {
