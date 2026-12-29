@@ -1649,7 +1649,7 @@
     <string name="monster_back_online">Back online</string>
     <string name="monster_downloads_finished">Downloads finished</string>
     <string name="monster_finished_series">%1$s, finished</string>
-    <string name="whats_new_title">I tidied up a bit</string>
+    <string name="whats_new_title">We made it to 1.0!</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>
     <string name="whats_new_tracking_title">Tracking starts by itself</string>
@@ -1659,4 +1659,5 @@
     <string name="whats_new_home_turn_on">Turn it on</string>
     <string name="whats_new_home_on">On</string>
     <string name="whats_new_got_it">Got it</string>
+    <string name="whats_new_everything">Everything new</string>
 </resources>

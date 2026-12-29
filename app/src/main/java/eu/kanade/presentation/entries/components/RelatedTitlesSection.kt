@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -155,6 +155,7 @@ private fun <L> RelatedItem(
             onLongClick = { onRelatedLongClick(item.entry) },
             fillWidth = fillWidth,
         )
+
         is WatchOrder.Item.External -> {
             val isCurrent = item.media.kind == RelatedKind.CURRENT
             RelatedCard(
@@ -181,15 +182,25 @@ private fun WatchOrder.Item.External.caption(): String {
 @Composable
 private fun RelatedKind.labelRes() = when (this) {
     RelatedKind.CURRENT -> TLMR.strings.related_you_are_here
+
     RelatedKind.PREQUEL -> TLMR.strings.related_kind_prequel
+
     RelatedKind.SEQUEL -> TLMR.strings.related_kind_sequel
+
     RelatedKind.PARENT -> TLMR.strings.related_kind_parent
+
     RelatedKind.SIDE_STORY -> TLMR.strings.related_kind_side_story
+
     RelatedKind.SPIN_OFF -> TLMR.strings.related_kind_spin_off
+
     RelatedKind.ALTERNATIVE -> TLMR.strings.related_kind_alternative
+
     RelatedKind.ADAPTATION -> TLMR.strings.related_kind_adaptation
+
     RelatedKind.SOURCE -> TLMR.strings.related_kind_source
+
     RelatedKind.SUMMARY -> TLMR.strings.related_kind_summary
+
     RelatedKind.OTHER,
     RelatedKind.RECOMMENDATION,
     -> TLMR.strings.related_kind_other
@@ -213,7 +224,11 @@ private fun RelatedCard(
         modifier = Modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(panoramaFlow.cardWidth(CARD_WIDTH)))
             .then(
-                if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick) else Modifier,
+                if (onClick != null) {
+                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier
+                },
             ),
     ) {
         Card(
@@ -243,7 +258,7 @@ private fun RelatedCard(
             Text(
                 text = caption,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = with(MaterialTheme.colorScheme) { if (highlighted) primary else onSurfaceVariant },
                 fontWeight = if (highlighted) FontWeight.Bold else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

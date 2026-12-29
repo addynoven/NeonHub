@@ -22,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -209,6 +212,7 @@ private fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
     var cardTop by remember { mutableFloatStateOf(0f) }
     var measured by remember { mutableStateOf(false) }
     val spark = monsterSpark()
+    val uriHandler = LocalUriHandler.current
     val close = { if (lively) scene.bye() else onGone() }
 
     BackHandler(onBack = close)
@@ -279,6 +283,14 @@ private fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
                 )
                 lines.forEach { line -> WhatsNewRow(line) { context.appGraph.uiPreferences.showHomeTab.set(true) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = {
+                            uriHandler.openUri(RELEASE_URL)
+                            close()
+                        },
+                    ) {
+                        Text(stringResource(TLMR.strings.whats_new_everything))
+                    }
                     Button(
                         onClick = close,
                         colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF111111)),
