@@ -23,12 +23,12 @@ class MonsterRulesTest {
         val stage = MonsterStage()
         assertTrue(stage.offer(MonsterMoment.DownloadDone))
         assertFalse(stage.offer(MonsterMoment.DownloadDone))
-        assertTrue(stage.offer(MonsterMoment.FinishedSeries))
-        assertFalse(stage.offer(MonsterMoment.WhatsNew))
-        assertEquals(MonsterMoment.FinishedSeries, stage.current)
+        assertTrue(stage.offer(MonsterMoment.WhatsNew))
+        assertFalse(stage.offer(MonsterMoment.DownloadDone))
+        assertEquals(MonsterMoment.WhatsNew, stage.current)
         stage.finish(MonsterMoment.DownloadDone)
-        assertEquals(MonsterMoment.FinishedSeries, stage.current)
-        stage.finish(MonsterMoment.FinishedSeries)
+        assertEquals(MonsterMoment.WhatsNew, stage.current)
+        stage.finish(MonsterMoment.WhatsNew)
         assertNull(stage.current)
     }
 
@@ -75,10 +75,22 @@ class MonsterRulesTest {
     }
 
     @Test
-    fun `the card has text for the next version only, two or three lines`() {
+    fun `the card has text for 169 and 170 only, two or three lines`() {
         assertNull(whatsNewFor(168))
+        assertNull(whatsNewFor(171))
         assertNotNull(whatsNewFor(169))
-        assertTrue(whatsNewFor(169)!!.size in 2..3)
+        assertTrue(whatsNewFor(170)!!.size in 2..3)
+    }
+
+    @Test
+    fun `170 shows the card of 169 to whoever has not had it`() {
+        fun step(seen: Int, fresh: Boolean = false) =
+            whatsNewStep(seen, whatsNewCardOf(170), fresh, plainStart = true, hasText = whatsNewFor(170) != null)
+
+        assertEquals(WhatsNewStep.Nothing, step(seen = 169))
+        assertEquals(WhatsNewStep.Show, step(seen = 168))
+        assertEquals(WhatsNewStep.Show, step(seen = 0))
+        assertEquals(WhatsNewStep.Remember, step(seen = 0, fresh = true))
     }
 
     @Test
@@ -98,32 +110,6 @@ class MonsterRulesTest {
         assertFalse(cheer.update(emptyMap()))
         cheer.update(mapOf("c" to { true }))
         assertTrue(cheer.update(emptyMap()))
-    }
-
-    @Test
-    fun `a series is done when every number is, whichever upload`() {
-        assertFalse(allDone(emptyList()))
-        assertTrue(allDone(listOf(1.0 to true, 1.0 to false, 2.0 to true)))
-        assertFalse(allDone(listOf(1.0 to true, 2.0 to false)))
-        assertFalse(allDone(listOf(-1.0 to true, -1.0 to false)))
-    }
-
-    @Test
-    fun `the big one needs a last chapter just done, a completed title, once, never incognito`() {
-        fun finished(
-            before: Boolean = false,
-            now: Boolean = true,
-            completed: Boolean = true,
-            played: Boolean = false,
-            incognito: Boolean = false,
-        ) = justFinishedSeries(before, now, completed, played, incognito)
-
-        assertTrue(finished())
-        assertFalse(finished(before = true))
-        assertFalse(finished(now = false))
-        assertFalse(finished(completed = false))
-        assertFalse(finished(played = true))
-        assertFalse(finished(incognito = true))
     }
 
     @Test

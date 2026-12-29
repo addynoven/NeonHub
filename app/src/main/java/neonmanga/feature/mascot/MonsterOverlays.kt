@@ -1,9 +1,6 @@
 package neonmanga.feature.mascot
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.Lifecycle
@@ -63,7 +59,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
 private const val CHEER_MS = 3_500L
-private const val FINISHED_MS = 4_200L
 private const val BLINK_MS = 3_800L
 private val Lime = Color(0xFFB6FF00)
 
@@ -83,7 +78,7 @@ fun MonsterOverlays(plainStart: Boolean) {
     LaunchedEffect(Unit) {
         val preferences = context.appGraph.uiPreferences
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        val version = PackageInfoCompat.getLongVersionCode(info).toInt()
+        val version = whatsNewCardOf(PackageInfoCompat.getLongVersionCode(info).toInt())
         val step = whatsNewStep(
             seenVersion = preferences.monsterWhatsNewSeen.get(),
             version = version,
@@ -98,23 +93,6 @@ fun MonsterOverlays(plainStart: Boolean) {
     }
 
     val playing = MonsterEvents.playing
-    Panel(
-        visible = playing == MonsterMoment.FinishedSeries,
-        onShown = {
-            delay(FINISHED_MS)
-            MonsterEvents.finish(MonsterMoment.FinishedSeries)
-        },
-    ) {
-        val scene = remember { FinishedScene() }
-        Stage(scene, play = scene::play)
-        Text(
-            text = stringResource(TLMR.strings.monster_finished_series, MonsterEvents.finishedTitle),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
-    }
     if (playing == MonsterMoment.DownloadDone) Cheer()
     if (playing == MonsterMoment.WhatsNew) {
         // A debug build can ask for the card before the release that has its text.
@@ -142,25 +120,6 @@ private fun WatchDownloads(on: Boolean) {
                     anime.forEach { put("a${it.episode.id}") { it.status == AnimeDownload.State.DOWNLOADED } }
                 }
             }.collect { if (cheer.update(it)) MonsterEvents.offer(MonsterMoment.DownloadDone) }
-        }
-    }
-}
-
-/** A panel low on the screen that takes no touches, so nothing under it is blocked. */
-@Composable
-private fun Panel(visible: Boolean, onShown: suspend () -> Unit, content: @Composable () -> Unit) {
-    if (visible) LaunchedEffect(Unit) { onShown() }
-    Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
-            Column(
-                modifier = Modifier
-                    .padding(bottom = 96.dp)
-                    .width(STAGE_WIDTH.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                content()
-            }
         }
     }
 }

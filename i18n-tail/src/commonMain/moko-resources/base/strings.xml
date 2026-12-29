@@ -1648,7 +1648,6 @@
     <string name="pref_monster_moments_summary">The monster turns up for small things, never while you wait on something that failed</string>
     <string name="monster_back_online">Back online</string>
     <string name="monster_downloads_finished">Downloads finished</string>
-    <string name="monster_finished_series">%1$s, finished</string>
     <string name="whats_new_title">We made it to 1.0!</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>

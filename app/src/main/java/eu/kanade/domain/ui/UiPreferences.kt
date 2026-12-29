@@ -54,9 +54,6 @@ class UiPreferences(
     val monsterWhatsNewSeen: Preference<Int> =
         preferenceStore.getInt(Preference.appStateKey("monster_whats_new_seen"), 0)
 
-    /** Titles the finished series moment already played for. */
-    val monsterFinished: Preference<Set<String>> = preferenceStore.getStringSet("monster_finished_series", emptySet())
-
     val peekPulls: Preference<Int> = preferenceStore.getInt(Preference.appStateKey("monster_peek_pulls"), 0)
     val peekLastRare: Preference<Boolean> =
         preferenceStore.getBoolean(Preference.appStateKey("monster_peek_last_rare"), false)

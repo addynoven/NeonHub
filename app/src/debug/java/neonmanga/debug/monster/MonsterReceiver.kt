@@ -14,6 +14,6 @@ class MonsterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val name = intent.getStringExtra("moment")
         val moment = MonsterMoment.entries.firstOrNull { it.name == name } ?: return
-        MonsterEvents.offer(moment, intent.getStringExtra("title") ?: "Frieren")
+        MonsterEvents.offer(moment)
     }
 }
