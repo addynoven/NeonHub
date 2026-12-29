@@ -1660,4 +1660,8 @@
     <string name="whats_new_home_on">On</string>
     <string name="whats_new_got_it">Got it</string>
     <string name="whats_new_everything">Everything new</string>
+    <string name="action_show_password">Show password</string>
+    <string name="action_hide_password">Hide password</string>
+    <string name="tracking_list_import_title">Import your AniList or MyAnimeList list</string>
+    <string name="tracking_list_import_summary">Find your titles in your sources and add them to the library</string>
 </resources>

@@ -164,8 +164,8 @@ data object SettingsTrackingScreen : SearchableSettings {
 
         return listOf(
             Preference.PreferenceItem.TextPreference(
-                title = "Import your AniList or MyAnimeList list",
-                subtitle = "Find your titles in your sources and add them to the library",
+                title = stringResource(TLMR.strings.tracking_list_import_title),
+                subtitle = stringResource(TLMR.strings.tracking_list_import_summary),
                 onClick = { dialog = ListImport },
             ),
             Preference.PreferenceItem.SwitchPreference(

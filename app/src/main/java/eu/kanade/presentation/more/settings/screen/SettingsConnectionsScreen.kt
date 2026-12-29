@@ -163,7 +163,13 @@ data object SettingsConnectionsScreen : SearchableSettings {
                                     } else {
                                         Icons.Filled.VisibilityOff
                                     },
-                                    contentDescription = null,
+                                    contentDescription = stringResource(
+                                        if (hidePassword) {
+                                            TLMR.strings.action_show_password
+                                        } else {
+                                            TLMR.strings.action_hide_password
+                                        },
+                                    ),
                                 )
                             }
                         },

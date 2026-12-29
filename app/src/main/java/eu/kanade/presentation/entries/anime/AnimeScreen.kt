@@ -589,9 +589,13 @@ private fun AnimeScreenSmallImpl(
                             )
                         },
                         icon = {
+                            val isWatching = remember(state.episodes) { state.episodes.fastAny { it.episode.seen } }
                             Icon(
                                 imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
+                                // Names the button: the text above is hidden from screen readers
+                                contentDescription = stringResource(
+                                    if (isWatching) MR.strings.action_resume else MR.strings.action_start,
+                                ),
                             )
                         },
                         onClick = onContinueWatching,
@@ -1052,7 +1056,16 @@ fun AnimeScreenLargeImpl(
                                 ),
                             )
                         },
-                        icon = { Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null) },
+                        icon = {
+                            val isWatching = remember(state.episodes) { state.episodes.fastAny { it.episode.seen } }
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                // Names the button: the text above is hidden from screen readers
+                                contentDescription = stringResource(
+                                    if (isWatching) MR.strings.action_resume else MR.strings.action_start,
+                                ),
+                            )
+                        },
                         onClick = onContinueWatching,
                         expanded = itemListState.shouldExpandFAB(),
                     )
