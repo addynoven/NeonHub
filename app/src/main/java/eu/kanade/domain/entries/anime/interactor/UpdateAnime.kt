@@ -38,6 +38,7 @@ class UpdateAnime(
         manualFetch: Boolean,
         coverCache: AnimeCoverCache = this.coverCache,
         backgroundCache: AnimeBackgroundCache = this.backgroundCache,
+        detailsRequested: Boolean = true,
     ): Boolean {
         val remoteTitle = try {
             remoteAnime.title
@@ -107,7 +108,7 @@ class UpdateAnime(
                 backgroundUrl = backgroundUrl,
                 status = remoteAnime.status.toLong(),
                 updateStrategy = remoteAnime.update_strategy,
-                initialized = true,
+                initialized = true.takeIf { detailsRequested },
                 memo = remoteAnime.memo,
             ),
         )

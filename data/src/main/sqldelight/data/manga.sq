@@ -319,3 +319,14 @@ insertNetworkManga {
     WHERE source_id = :sourceId
     AND remote_url = :remoteUrl;
 }
+
+markDetailsMissing:
+-- Titles marked as loaded that have nothing to show for it. Only the flag changes.
+UPDATE manga SET state_initialized = 0
+WHERE state_initialized = 1
+AND user_favorite_at IS NOT NULL
+AND source_id IN :sourceIds
+AND coalesce(remote_description, '') = ''
+AND coalesce(remote_genre, '') = ''
+AND coalesce(remote_author, '') = ''
+AND remote_status = 0;

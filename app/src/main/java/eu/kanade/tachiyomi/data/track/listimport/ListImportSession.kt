@@ -1,8 +1,6 @@
 // Flow (fetch, match across sources, review, add) adapted from komikumo, Apache-2.0.
 package eu.kanade.tachiyomi.data.track.listimport
 
-import eu.kanade.domain.entries.anime.model.toSAnime
-import eu.kanade.domain.entries.manga.model.toSManga
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
@@ -105,10 +103,12 @@ object ListImportSession {
                                 val local = graph.networkToLocalAnime.await(found.toDomainAnime(source.id))
                                 graph.updateAnime.awaitUpdateFavorite(local.id, true)
                                 // The title is added even when its episodes can't be listed right now
-                                runCatching {
-                                    val episodes = source.getEpisodeList(local.toSAnime())
-                                    graph.syncEpisodesWithSource.await(episodes, local, source)
-                                }.onFailure { if (it is CancellationException) throw it }
+                                fetchImportedAnime(
+                                    anime = graph.getAnime.await(local.id) ?: local,
+                                    source = source,
+                                    wantDetails = graph.libraryPreferences.fetchMetadataOnAdd.get(),
+                                    updateAnimeFromRemote = graph.updateAnimeFromRemote,
+                                )
                                 val seen = graph.getEpisodesByAnimeId.await(local.id)
                                     .filter { !it.seen && it.episodeNumber in 0.0..entry.progress }
                                 if (entry.progress > 0 && seen.isNotEmpty()) {
@@ -132,10 +132,13 @@ object ListImportSession {
                             Hit(name, found.title) { entry, tracker ->
                                 val local = graph.networkToLocalManga.await(found.toDomainManga(source.id))
                                 graph.updateManga.awaitUpdateFavorite(local.id, true)
-                                runCatching {
-                                    val chapters = source.getChapterList(local.toSManga())
-                                    graph.syncChaptersWithSource.await(chapters, local, source)
-                                }.onFailure { if (it is CancellationException) throw it }
+                                fetchImportedManga(
+                                    manga = graph.getManga.await(local.id) ?: local,
+                                    source = source,
+                                    wantDetails = graph.libraryPreferences.fetchMetadataOnAdd.get(),
+                                    updateManga = graph.updateManga,
+                                    syncChaptersWithSource = graph.syncChaptersWithSource,
+                                )
                                 val read = graph.getChaptersByMangaId.await(local.id)
                                     .filter { !it.read && it.chapterNumber in 0.0..entry.progress }
                                 if (entry.progress > 0 && read.isNotEmpty()) {

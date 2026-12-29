@@ -39,6 +39,9 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_UNVIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
+import tachiyomi.domain.library.service.TrackerCompletion
+import tachiyomi.domain.library.service.completedMangaIds
+import tachiyomi.domain.library.service.isFinishedOnTracker
 import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.domain.track.manga.model.MangaTrack
 import tachiyomi.source.local.entries.manga.isLocal
@@ -52,6 +55,7 @@ class MangaStatsViewModel(
     private val getTotalReadDuration: GetTotalReadDuration,
     private val getTracks: GetMangaTracks,
     private val preferences: LibraryPreferences,
+    private val trackerCompletion: TrackerCompletion,
     private val trackerManager: TrackerManager,
     // SY -->
     private val mangaRepository: MangaRepository,
@@ -112,7 +116,10 @@ class MangaStatsViewModel(
         )
 
         val titlesStatData = StatsData.MangaTitles(
-            globalUpdateItemCount = getGlobalUpdateItemCount(library),
+            globalUpdateItemCount = getGlobalUpdateItemCount(
+                library,
+                trackerCompletion.completedMangaIds(getTracks.await()),
+            ),
             startedMangaCount = distinctLibraryManga.count { it.hasStarted },
             localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
         )
@@ -153,7 +160,10 @@ class MangaStatsViewModel(
             .sumOf { mangaId -> getHistory.await(mangaId).sumOf { it.readDuration } }
     }
 
-    private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>): Int {
+    private fun getGlobalUpdateItemCount(
+        libraryManga: List<LibraryManga>,
+        completedOnTracker: Set<Long>,
+    ): Int {
         val includedCategories = preferences.updateCategories.get().map { it.toLong() }
         val includedManga = if (includedCategories.isNotEmpty()) {
             libraryManga.filter { it.category in includedCategories }
@@ -176,6 +186,12 @@ class MangaStatsViewModel(
             .fastDistinctBy { it.manga.id }
             .fastFilterNot {
                 (ENTRY_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
+                    isFinishedOnTracker(
+                        updateRestrictions,
+                        it.manga.id in completedOnTracker,
+                        it.unreadCount,
+                        it.totalChapters,
+                    ) ||
                     (ENTRY_HAS_UNVIEWED in updateRestrictions && it.unreadCount != 0L) ||
                     (ENTRY_NON_VIEWED in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
             }.size

@@ -315,3 +315,10 @@ it is off. Never in the reader or player, and never for errors, slow networks or
 system animations off nothing travels. A new release's card text goes in `whatsNewFor`
 (`neonmanga/feature/mascot/WhatsNewLine.kt`). Debug builds can play a moment with
 `neonmanga.debug.monster.MonsterReceiver`.
+
+## Complete imports and a faster library update
+
+| Feature | What it does | Default |
+|---|---|---|
+| Complete list imports | The tracker list import loads each title's details with its episode or chapter list. Titles marked "details loaded" with nothing in them are put back once, and each library update loads up to 25 of those (after Komikku's batch add). | Always |
+| Skip titles completed on your tracker | Settings > Library > Smart update. Left out of the update, the statistics count and Upcoming when a tracker says Completed and everything in the app is seen or read (after Neko, stricter). | On |
