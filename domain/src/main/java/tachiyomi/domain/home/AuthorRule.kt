@@ -34,10 +34,10 @@ object AuthorRule {
         .filter { normalizeName(it).let { key -> key.length > 1 && key !in PLACEHOLDERS } }
 
     /**
-     * Everyone with [MIN_TITLES] or more read titles in one extension: writers first, then artists, each by how
+     * Everyone with [minTitles] or more read titles in one extension: writers first, then artists, each by how
      * many titles, then by how recently.
      */
-    fun candidates(read: List<ReadCredits>): List<PersonCandidate> {
+    fun candidates(read: List<ReadCredits>, minTitles: Int = MIN_TITLES): List<PersonCandidate> {
         class Count(var name: String, var titles: Int = 0, var writer: Boolean = false, var lastRead: Long = 0)
 
         val counts = LinkedHashMap<Pair<Long, String>, Count>()
@@ -54,7 +54,7 @@ object AuthorRule {
             }
         }
         return counts.entries
-            .filter { it.value.titles >= MIN_TITLES }
+            .filter { it.value.titles >= minTitles }
             .sortedWith(
                 compareByDescending<Map.Entry<Pair<Long, String>, Count>> { it.value.writer }
                     .thenByDescending { it.value.titles }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
@@ -34,6 +35,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +45,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -51,6 +56,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
@@ -69,6 +75,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 private const val GRID_COLUMNS = 3
 private const val GRID_CARDS = 6
@@ -84,6 +91,25 @@ fun NeonHomeScreen() {
     var adding by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onShown() }
+
+    val forYou = metroViewModel<ForYouViewModel>()
+    val forYouState by forYou.state.collectAsStateWithLifecycle()
+    val forYouOn by forYou.enabled.collectAsState()
+    val listState = rememberLazyListState()
+    var hiding by remember { mutableStateOf<HomeRow?>(null) }
+    LaunchedEffect(Unit) { forYou.onShown() }
+    LaunchedEffect(state.content) { state.content?.let(forYou::onTop) }
+    // Only while Home is visible: not behind the reader or the player, nor with the app in the background
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { forYou.prepareWhileShown() }
+    }
+    LaunchedEffect(listState, forYouState.rows) {
+        val keys = forYouState.rows.associate { it.spec.key to it.spec.person.orEmpty() }
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { keys[it.key] } }
+            .distinctUntilChanged()
+            .collect(forYou::onVisible)
+    }
 
     val openCard: (HomeCard) -> Unit = { card -> scope.launch { navigator.push(viewModel.routeFor(card)) } }
     val openRow: (HomeRow) -> Unit = { row -> scope.launch { viewModel.routeFor(row)?.let(navigator::push) } }
@@ -125,7 +151,10 @@ fun NeonHomeScreen() {
                             ),
                             AppBar.OverflowAction(
                                 title = stringResource(MR.strings.action_webview_refresh),
-                                onClick = viewModel::refresh,
+                                onClick = {
+                                    viewModel.refresh()
+                                    forYou.refresh()
+                                },
                             ),
                         ),
                     )
@@ -146,10 +175,14 @@ fun NeonHomeScreen() {
         PullRefresh(
             refreshing = state.refreshing,
             enabled = true,
-            onRefresh = viewModel::refresh,
+            onRefresh = {
+                viewModel.refresh()
+                forYou.refresh()
+            },
             indicatorPadding = contentPadding,
         ) {
             ScrollbarLazyColumn(
+                state = listState,
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -173,8 +206,28 @@ fun NeonHomeScreen() {
                 if (rows.all { it.spec.key == HomeRowKeys.CONTINUE }) {
                     item(key = "hint") { HomeHint(onAddRow = { adding = true }) }
                 }
+                if (forYouOn) {
+                    item(key = "for-you-heading") { ForYouHeading() }
+                    items(forYouState.rows, key = { it.spec.key }) { row ->
+                        HomeRowSection(
+                            row = row,
+                            failed = false,
+                            onRetry = {},
+                            onClickTitle = { openRow(row) },
+                            onClickCard = openCard,
+                            onLongClick = { hiding = row },
+                        )
+                    }
+                    item(key = "for-you-end") {
+                        ForYouFooter(loading = !forYouState.ready || forYouState.preparing)
+                    }
+                }
             }
         }
+    }
+
+    hiding?.let { row ->
+        HideForYouRowDialog(row, onConfirm = { forYou.hide(row) }, onDismiss = { hiding = null })
     }
 
     if (adding) {
@@ -249,10 +302,11 @@ private fun HomeRowSection(
     onRetry: () -> Unit,
     onClickTitle: () -> Unit,
     onClickCard: (HomeCard) -> Unit,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val (title, subtitle) = homeRowTitle(row)
     Column {
-        HomeRowHeader(title, subtitle, onClickTitle)
+        HomeRowHeader(title, subtitle, onClickTitle, onLongClick)
         val cards = row.cards
         when {
             // Two lines of three
@@ -306,7 +360,12 @@ private fun HomeRowSection(
                 contentPadding = PaddingValues(horizontal = HomeCoverEdge),
             ) {
                 items(cards) { card ->
-                    HomeCover(card, onClick = { onClickCard(card) }, modifier = Modifier.width(ROW_COVER_WIDTH))
+                    HomeCover(
+                        card,
+                        onClick = { onClickCard(card) },
+                        modifier = Modifier.width(ROW_COVER_WIDTH),
+                        onLongClick = onLongClick ?: { onClickCard(card) },
+                    )
                 }
             }
         }

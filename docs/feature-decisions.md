@@ -300,6 +300,13 @@ The banner is always the last title read or watched: partway resumes it (rereads
 gives the next, and with no next it says "Finished" and opens the title's page. The only thing Home hides is
 adult titles ("Mature" alone does not count), with the switch in Settings > Appearance and in Edit Home.
 
+"For you" (on by default, switch in Edit Home) sits below the user's rows: "More by" / "Drawn by" (2 or more read
+titles in one extension), genre rows through the extension's own genre filter, "Because you read", and "Left
+halfway". Rows are prepared only while Home is visible (at most 2 extensions at once, 8 requests a visit before
+scrolling), saved in the database (`home_for_you`, not backed up) and replaced after 7 days. Similar titles of a
+never-opened entry come from the related titles services. Long-press hides a row; hidden rows are backed up like
+other hidden Home rows. Code: `ForYou*` in `tachiyomi.domain.home` and `ui/home/rows`.
+
 ## Auto-track starts earlier
 
 Auto-track also takes an entry up once it is really being read or watched: three pages of a manga chapter, a

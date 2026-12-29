@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.home.rows
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -19,6 +20,8 @@ import tachiyomi.domain.home.BecauseCandidate
 import tachiyomi.domain.home.BecauseMix
 import tachiyomi.domain.home.BecauseRows
 import tachiyomi.domain.home.ContinueChoice
+import tachiyomi.domain.home.ForYouCard
+import tachiyomi.domain.home.ForYouLimits
 import tachiyomi.domain.home.HistoryItem
 import tachiyomi.domain.home.HomeAdult
 import tachiyomi.domain.home.HomeIndex
@@ -51,6 +54,7 @@ class HomeLoader(
     private val animeRelations: AnimeRelationRepository,
     private val readerPreferences: ReaderPreferences,
     private val playerPreferences: PlayerPreferences,
+    private val uiPreferences: UiPreferences,
 ) {
 
     suspend fun load(
@@ -84,7 +88,7 @@ class HomeLoader(
 
                 HomeRowType.BECAUSE -> because.firstOrNull()
 
-                HomeRowType.TAG -> null
+                HomeRowType.TAG, HomeRowType.FOR_YOU -> null
 
                 else -> {
                     val source = sources.get(spec.source)?.takeIf(sources::isShown) ?: return@mapNotNull null
@@ -248,6 +252,7 @@ class HomeLoader(
             if (rows.size == BecauseRows.MAX_ROWS) break
             val source = sources.get(entry.source)
             if (source != null && !sources.isShown(source)) continue
+            if (onlyForYou(entry)) continue
 
             val candidates = candidates(index, entry, adult)
             val own = BecauseMix.keys(entry.isAnime, entry.title, entry.ids)
@@ -272,6 +277,71 @@ class HomeLoader(
             )
         }
         return rows
+    }
+
+    /**
+     * Whether what is saved for [entry] is only what "For you" asked for: its page was never opened, so it does not
+     * make a row in the top part.
+     */
+    private suspend fun onlyForYou(entry: HomeTitle): Boolean =
+        uiPreferences.homeForYouSeedKey(entry.isAnime, entry.id) in uiPreferences.homeForYouFetched.get() &&
+            store.suggestions(entry.isAnime, entry.id).isEmpty() &&
+            (!entry.isAnime || relationCandidates(entry).isEmpty())
+
+    /**
+     * The titles saved as related to [entry], best first, for a "For you" row. Nothing is left out for what may
+     * change before it is shown: the library, the switches and the extension lists are checked then.
+     */
+    suspend fun similar(entry: HomeTitle, index: HomeIndex): List<ForYouCard> {
+        val related = if (entry.isAnime) animeRelated.read(entry.id) else mangaRelated.read(entry.id)
+        fun card(media: RelatedMedia): BecauseCandidate<ForYouCard> {
+            val known = index.known(media.isAnime, media.title)
+            val ids = setOfNotNull(media.externalId.takeIf { it.isNotBlank() }?.let { "${media.providerId}:$it" })
+            val card = ForYouCard(
+                title = media.title,
+                isAnime = media.isAnime,
+                coverUrl = media.coverUrl ?: known?.coverUrl,
+                source = known?.source,
+                url = known?.url,
+                entryId = known?.id,
+                adult = media.isAdult,
+                genres = known?.genres.orEmpty(),
+            )
+            return BecauseCandidate(card, media.title, media.kind, ids + known?.ids.orEmpty(), media.isAnime)
+        }
+        fun card(isAnime: Boolean, title: String, coverUrl: String?, source: Long, url: String) =
+            ForYouCard(
+                title = title,
+                isAnime = isAnime,
+                coverUrl = coverUrl,
+                source = source,
+                url = url,
+                genres = index.known(isAnime, title)?.genres.orEmpty(),
+            )
+        val candidates = buildList {
+            if (entry.isAnime) {
+                relationCandidates(entry).forEach {
+                    val item = it.item
+                    val found = card(true, item.title, item.coverUrl, item.source!!, item.url!!)
+                    add(BecauseCandidate(found.copy(entryId = item.entryId), it.title, it.kind, isAnime = true))
+                }
+            }
+            (related.chain + related.sideStories + related.adaptations).forEach { add(card(it)) }
+            store.suggestions(entry.isAnime, entry.id).forEach {
+                val found = card(entry.isAnime, it.title, it.coverUrl, it.source, it.url)
+                add(BecauseCandidate(found, it.title, RelatedKind.RECOMMENDATION, isAnime = entry.isAnime))
+            }
+            related.recommendations.forEach { add(card(it)) }
+        }
+        return BecauseMix.mix(
+            entryTitle = entry.title,
+            candidates = candidates,
+            isDone = { index.isDone(it.item.isAnime, it.title, it.ids) },
+            isExcluded = { false },
+            limit = ForYouLimits.MAX_CARDS,
+            entryIsAnime = entry.isAnime,
+            entryIds = entry.ids,
+        ).map { it.item.copy(label = it.label) }
     }
 
     /** Everything saved as related to [entry], also what will not be shown. */

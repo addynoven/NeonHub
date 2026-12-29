@@ -17,6 +17,9 @@ enum class HomeRowType {
     /** A "More by" row the user added from the suggestions; it does not count towards the automatic limit. */
     PINNED_AUTHOR,
     TAG,
+
+    /** Never a row of the top part: stored only to remember a hidden "For you" row, named by [HomeRowSpec.person]. */
+    FOR_YOU,
     ;
 
     /** Whether removing this row hides it for good, rather than deleting it. */
@@ -66,6 +69,8 @@ object HomeRowKeys {
             HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR -> authorKey(source, person.orEmpty())
 
             HomeRowType.TAG -> "tag:$source:${TagScore.normalize(person.orEmpty())}"
+
+            HomeRowType.FOR_YOU -> "foryou:$source:${person.orEmpty()}"
         }
 
     private fun authorKey(source: Long, person: String) = "author:$source:${AuthorRule.normalizeName(person)}"
@@ -83,7 +88,9 @@ object HomeRowOrder {
      */
     fun order(automatic: List<HomeRowSpec>, stored: List<HomeRowSpec>): List<HomeRowSpec> {
         val byKey = stored.associateBy { it.key }
-        val added = stored.filter { !it.type.isAutomatic && it.type != HomeRowType.TAG }
+        val added = stored.filter {
+            !it.type.isAutomatic && it.type != HomeRowType.TAG && it.type != HomeRowType.FOR_YOU
+        }
         val addedKeys = added.mapTo(HashSet()) { it.key }
         val fromApp = automatic
             .filter { it.key !in addedKeys }

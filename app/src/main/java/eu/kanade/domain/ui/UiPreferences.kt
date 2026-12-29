@@ -102,6 +102,15 @@ class UiPreferences(
     val showNavHistory: Preference<Boolean> = preferenceStore.getBoolean("pref_show_history_button", true)
     val showHomeTab: Preference<Boolean> = preferenceStore.getBoolean("pref_show_home_tab", false)
     val showHomeAdult: Preference<Boolean> = preferenceStore.getBoolean("pref_home_show_adult", false)
+    val showHomeForYou: Preference<Boolean> = preferenceStore.getBoolean("pref_home_for_you", true)
+
+    /** Titles whose related titles only "For you" asked for, each [homeForYouSeedKey]; the top of Home skips them. */
+    val homeForYouFetched: Preference<Set<String>> = preferenceStore.getStringSet("home_for_you_fetched", emptySet())
+
+    fun homeForYouSeedKey(isAnime: Boolean, id: Long): String = "${if (isAnime) "anime" else "manga"}:$id"
+
+    /** Decides the order of new "For you" rows; pulling to refresh changes it. */
+    val homeForYouSeed: Preference<Long> = preferenceStore.getLong("home_for_you_seed", 0)
     val bottomBarLabels: Preference<Boolean> = preferenceStore.getBoolean("pref_show_bottom_bar_labels", true)
     val hideFeedTab: Preference<Boolean> = preferenceStore.getBoolean("hide_latest_tab", false)
     val feedTabInFront: Preference<Boolean> = preferenceStore.getBoolean("latest_tab_position", false)

@@ -37,7 +37,7 @@ class HomeMigrationTest {
         val fresh = driver().also { schema.create(it).await() }
         val migrated = driver().also { schema.migrate(it, from, from + 1).await() }
 
-        schema.version shouldBe from + 1
+        (schema.version > from) shouldBe true
         migrated.tables(names) shouldBe fresh.tables(names)
         migrated.tables(names).size shouldBe names.size
     }
@@ -54,5 +54,10 @@ class HomeMigrationTest {
             152,
             listOf("home_row", "home_row_item", "home_row_fetch", "anime_source_suggestions"),
         )
+    }
+
+    @Test
+    fun `anime migration 153 adds the For you tables`() = runBlocking<Unit> {
+        check(AnimeDatabase.Schema, 153, listOf("home_for_you", "home_for_you_item"))
     }
 }

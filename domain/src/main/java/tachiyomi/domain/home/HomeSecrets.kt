@@ -31,6 +31,8 @@ data class HomeTitle(
     val finishDate: Long = 0,
     /** The names services know it by, each "service:id". */
     val ids: Set<String> = emptySet(),
+    /** How many chapters or episodes of it are read or seen. */
+    val readCount: Int = 0,
 )
 
 /**
