@@ -63,8 +63,12 @@ class WebDavSyncService(
     override suspend fun doSync(syncData: SyncData): Backup? {
         return try {
             val server = serverUrl()
+            keepOldFolder(server)
             val folders = folderUrls(server)
-            val file = (folders.lastOrNull() ?: server).newBuilder().addPathSegment(FILE_NAME).build()
+            val parent = folders.lastOrNull() ?: server
+            // A file under the old name goes on being the one, so that all devices stay on the same file
+            val old = parent.newBuilder().addPathSegment(OLD_FILE_NAME).build()
+            val file = if (exists(old)) old else parent.newBuilder().addPathSegment(FILE_NAME).build()
 
             val remote = pull(file)
             // Only a missing file may mean a missing folder
@@ -96,6 +100,29 @@ class WebDavSyncService(
             .runningFold(server) { parent, name -> parent.newBuilder().addPathSegment(name).build() }
             .drop(1)
 
+    /** Someone who never chose a folder and synced into the old default one stays there. */
+    private suspend fun keepOldFolder(server: HttpUrl) {
+        val folder = syncPreferences.webDavFolder()
+        if (folder.isSet()) return
+        val old = server.newBuilder().addPathSegment(OLD_FOLDER).addPathSegment(OLD_FILE_NAME).build()
+        if (exists(old)) folder.set(OLD_FOLDER)
+    }
+
+    /** Only "not found" means no. Anything else that fails ends the sync, rather than starting a second file. */
+    private suspend fun exists(file: HttpUrl): Boolean {
+        val request = Request.Builder().url(file).headers(headers().build()).head().build()
+        return client.newCall(request).await().use { response ->
+            when {
+                response.isSuccessful -> true
+
+                response.code == HttpURLConnection.HTTP_NOT_FOUND ||
+                    response.code == HttpURLConnection.HTTP_CONFLICT -> false
+
+                else -> throw httpError(response.code)
+            }
+        }
+    }
+
     private fun headers() = Headers.Builder().add("Authorization", authorization)
 
     private suspend fun createFolder(url: HttpUrl) {
@@ -126,7 +153,7 @@ class WebDavSyncService(
                         protoBuf.decodeFromByteArray(Backup.serializer(), response.body.bytes())
                     } catch (e: SerializationException) {
                         logcat(LogPriority.ERROR) { "Unreadable WebDAV sync file: ${e.message}" }
-                        throw WebDavException(context.stringResource(TLMR.strings.webdav_unreadable_file, FILE_NAME))
+                        throw WebDavException(context.stringResource(TLMR.strings.webdav_unreadable_file, file.pathSegments.last()))
                     }
                     RemoteFile(SyncData(backup = backup), response.headers["ETag"].orEmpty())
                 }
@@ -165,7 +192,9 @@ class WebDavSyncService(
     )
 
     private companion object {
-        const val FILE_NAME = "neonhub_sync.proto"
+        const val FILE_NAME = "ikki_sync.proto"
+        const val OLD_FILE_NAME = "neonhub_sync.proto"
+        const val OLD_FOLDER = "neonhub"
         const val WEAK_TAG = "W/"
         const val TIMEOUT_SECONDS = 30L
     }

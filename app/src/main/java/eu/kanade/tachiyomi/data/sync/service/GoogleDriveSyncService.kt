@@ -54,9 +54,8 @@ class GoogleDriveSyncService(
         ERROR,
     }
 
-    private val appName = context.getString(R.string.kept_folder_name)
-
-    private val remoteFileName = "${appName}_sync.proto.gz"
+    // Under the old name on purpose: the file is looked up by it, in a Drive folder nobody can browse
+    private val remoteFileName = "${context.getString(R.string.old_app_name)}_sync.proto.gz"
 
     private val googleDriveService = GoogleDriveService(context)
 
@@ -387,7 +386,7 @@ class GoogleDriveService(private val context: Context) {
             NetHttpTransport(),
             jsonFactory,
             credential,
-        ).setApplicationName(context.getString(R.string.kept_folder_name))
+        ).setApplicationName(context.stringResource(MR.strings.app_name))
             .build()
     }
 

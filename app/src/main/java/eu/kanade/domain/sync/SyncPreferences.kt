@@ -23,7 +23,7 @@ class SyncPreferences(
     fun webDavUrl() = preferenceStore.getString("webdav_url", "")
     fun webDavUsername() = preferenceStore.getString(Preference.privateKey("webdav_username"), "")
     fun webDavPassword() = preferenceStore.getString(Preference.privateKey("webdav_password"), "")
-    fun webDavFolder() = preferenceStore.getString("webdav_folder", "neonhub")
+    fun webDavFolder() = preferenceStore.getString("webdav_folder", "ikki")
     fun lastSyncTimestamp() = preferenceStore.getLong(Preference.appStateKey("last_sync_timestamp"), 0L)
 
     fun lastSyncEtag() = preferenceStore.getString("sync_etag", "")

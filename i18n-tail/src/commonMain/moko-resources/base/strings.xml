@@ -1669,12 +1669,12 @@
     <string name="monster_back_online">Back online</string>
     <string name="monster_downloads_finished">Downloads finished</string>
     <string name="whats_new_title">New in 1.2</string>
-    <string name="whats_new_rename_title">Neon Hub is now iKKi</string>
+    <string name="whats_new_rename_title">A new name: iKKi</string>
     <string name="whats_new_rename_body">Same app, same monster.</string>
     <string name="whats_new_home_first_title">Home opens first</string>
     <string name="whats_new_home_first_body">You can switch it off in Settings, Appearance.</string>
-    <string name="whats_new_reanime_title">A shorter start</string>
-    <string name="whats_new_reanime_body">Re:ANIME is no longer installed for new people. If you have it, it stays.</string>
+    <string name="whats_new_reanime_title">Suggested extensions</string>
+    <string name="whats_new_reanime_body">Re:ANIME is no longer in the suggested extensions.</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>
     <string name="whats_new_tracking_title">Tracking can start by itself</string>
