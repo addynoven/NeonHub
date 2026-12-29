@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -93,7 +92,7 @@ class MangaTitleScreenTest : ScreenTest() {
     fun `the start button has a label`() {
         show { MangaTitle(TitleFakes.mangaState(chapters = TitleFakes.chapterItems(read = 0))) }
 
-        compose.onNode(hasText(string(MR.strings.action_start)) and hasClickAction()).assertIsDisplayed()
+        compose.onNode(hasContentDescription(string(MR.strings.action_start)) and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
