@@ -1,5 +1,7 @@
 # Naming ideas
 
+**Decided on 2026-12-30: the app is called iKKi** (formerly Neon Hub). The text below is the 2026-12-28 record and is kept as it was.
+
 Parked on 2026-12-28. The app stays **Neon Hub** for now. Nothing here is decided, and none of these names has been checked for being taken (stores, GitHub, domains, trademarks).
 
 ## App

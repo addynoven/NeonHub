@@ -1,32 +1,36 @@
 <div align="center">
 
-<a href="https://github.com/addynoven/NeonHub/releases/latest">
+<a href="https://github.com/addynoven/ikki/releases/latest">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/neon-hub-logo-dark.png" />
-        <source media="(prefers-color-scheme: light)" srcset="./.github/assets/neon-hub-logo-light.png" />
-        <img src="./.github/assets/neon-hub-logo-light.png" alt="Neon Hub logo" title="Neon Hub logo" width="140"/>
+        <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/ikki-logo-dark.png" />
+        <source media="(prefers-color-scheme: light)" srcset="./.github/assets/ikki-logo-light.png" />
+        <img src="./.github/assets/ikki-logo-light.png" alt="iKKi logo" title="iKKi logo" width="140"/>
     </picture>
 </a>
 
-# Neon Hub
+# iKKi
+
+All in one go.
 
 **Read manga and novels, watch anime, movies and TV, in one Android app.**
 The best features of the Mihon family of apps, combined in one place for manga, novels and anime. Easy to start, with plenty for power users.
 
+Formerly Neon Hub. Same app: updates, library, backups and downloads carry over.
+
 <p>
-  <a href="https://github.com/addynoven/NeonHub/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2FNeonHub%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
-  <a href="https://github.com/addynoven/NeonHub/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/addynoven/NeonHub?style=for-the-badge&label=latest" /></a>
+  <a href="https://github.com/addynoven/ikki/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2Fikki%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
+  <a href="https://github.com/addynoven/ikki/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/addynoven/ikki?style=for-the-badge&label=latest" /></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
 </p>
 
-[**⬇ Download the app**](https://github.com/addynoven/NeonHub/releases/latest) · [Report a problem](https://github.com/addynoven/NeonHub/issues)
+[**⬇ Download the app**](https://github.com/addynoven/ikki/releases/latest) · [Report a problem](https://github.com/addynoven/ikki/issues)
 
 </div>
 
 ## Install
 
-- **GitHub Releases:** <https://github.com/addynoven/NeonHub/releases/latest>. Pick `app-arm64-v8a-release.apk` for almost every phone.
-- **Obtainium** (gets you updates automatically, installs straight from the GitHub releases): on your phone tap [obtainium://add/https://github.com/addynoven/NeonHub](obtainium://add/https://github.com/addynoven/NeonHub), or open Obtainium, tap **Add App** and paste `https://github.com/addynoven/NeonHub`. Then open the app's options and set:
+- **GitHub Releases:** <https://github.com/addynoven/ikki/releases/latest>. Pick `app-arm64-v8a-release.apk` for almost every phone.
+- **Obtainium** (gets you updates automatically, installs straight from the GitHub releases): on your phone tap [obtainium://add/https://github.com/addynoven/ikki](obtainium://add/https://github.com/addynoven/ikki), or open Obtainium, tap **Add App** and paste `https://github.com/addynoven/ikki`. Then open the app's options and set:
   - **Version regex** (under *Version*): `\d+(\.\d+)+`. Release tags look like `v0.22.18.0-custom` but the installed version is `0.22.18.0`; this trims the tag so Obtainium does not show a permanent update.
   - **Filter links by regex** (under *APK selection*): `arm64-v8a`. This picks `app-arm64-v8a-release.apk` and skips the huge universal APK. Use `universal` instead if your phone is not arm64.
 
@@ -44,16 +48,16 @@ It must match the one in the notes. The APK is signed with a certificate whose S
 
 ## Coming from Neon Manga?
 
-Neon Hub is a new app id (`com.neonhub.app`). Your old Neon Manga install stays separate and will not update into it. To move over:
+iKKi uses the app id `com.neonhub.app`, which is new compared with Neon Manga. Your old Neon Manga install stays separate and will not update into it. To move over:
 
 1. In the old app, go to **Settings, Data and storage, Create backup** and save the file.
-2. Install Neon Hub from the latest release.
-3. In Neon Hub, restore that backup from **Settings, Data and storage**.
+2. Install iKKi from the latest release.
+3. In iKKi, restore that backup from **Settings, Data and storage**.
 4. Once everything is there, uninstall the old Neon Manga app.
 
 ## Download
 
-1. Open the **[latest release](https://github.com/addynoven/NeonHub/releases/latest)**.
+1. Open the **[latest release](https://github.com/addynoven/ikki/releases/latest)**.
 2. Scroll to **Assets** and tap **`app-arm64-v8a-release.apk`**. This is the right one for almost every phone.
 3. Open the downloaded file and tap **Install**. Android may ask you to allow installs from your browser, just allow it.
 
@@ -66,13 +70,14 @@ Not working? Try `app-universal-release.apk` instead. It fits every phone, it is
 Android may show a Google Play Protect warning such as "Harmful app blocked" or "App not installed as app isn't certified". This happens to many apps you download outside the Play Store, because Play Protect has not seen the app on many phones yet. It does not mean anything is wrong with the file.
 
 - Tap **More details**, then **Install anyway**.
-- If there is no such button: open **Play Store > your profile picture > Play Protect > Settings (gear)**, turn off **Scan apps with Play Protect**, install Neon Hub, then turn it back on.
+- If there is no such button: open **Play Store > your profile picture > Play Protect > Settings (gear)**, turn off **Scan apps with Play Protect**, install iKKi, then turn it back on.
 
-Why does the app ask to install apps? Only so you can add and update sources (extensions) from inside the app, and to update Neon Hub itself. Every install always shows Android's own install screen first, the app never installs anything on its own.
+Why does the app ask to install apps? Only so you can add and update sources (extensions) from inside the app, and to update iKKi itself. Every install always shows Android's own install screen first, the app never installs anything on its own.
 
 ## What you get
 
 - **Pick what you want.** The first time you open the app, choose manga, novels, anime, movies or TV. You can change it any time in Settings, and hiding something never deletes your library.
+- **Home opens first.** The app starts on Home. You can switch that off in Settings, Appearance.
 - **Sources suggested for you.** The first run offers to install a few extensions for manga and anime, or you can choose your own. They are made by other people and you can change or remove them in Browse.
 - **Novels.** Read web novels and light novels right in the app.
 - **Better title pages.** See what to read or watch next, and in what order.
@@ -87,7 +92,7 @@ Many stories exist as an anime, a manga and a light novel, and each tells it a l
 
 Open a title and you will find its other versions there, next to the watch order: the manga or novel an anime is based on, or the anime made from a manga. Go to it whenever you like, from the first chapter or wherever you want.
 
-Neon Hub never pushes you to. There are no pop-ups and no reminders. If you only watch anime, it is simply an anime app.
+iKKi never pushes you to. There are no pop-ups and no reminders. If you only watch anime, it is simply an anime app.
 
 ## Questions
 
@@ -103,7 +108,7 @@ Neon Hub never pushes you to. There are no pop-ups and no reminders. If you only
 
 ## Something broken or missing?
 
-[Open an issue](https://github.com/addynoven/NeonHub/issues) and tell us what happened and which phone you have. Screenshots help a lot.
+[Open an issue](https://github.com/addynoven/ikki/issues) and tell us what happened and which phone you have. Screenshots help a lot.
 
 ## Credits
 
@@ -119,7 +124,7 @@ The developers of this application have no affiliation with any content provider
 
 ## License
 
-Neon Hub is free and open source under the [GNU General Public License v3.0](./LICENSE). Use it, change it and share it. If you share an app built from it, share its source code under the GPL too.
+iKKi is free and open source under the [GNU General Public License v3.0](./LICENSE). Use it, change it and share it. If you share an app built from it, share its source code under the GPL too.
 
 It is built on Apache 2.0 code, which stays under that license: see [licenses/Apache-2.0.txt](./licenses/Apache-2.0.txt) and [NOTICE](./NOTICE). Releases up to 0.23.1.1 were published under Apache 2.0 and stay that way.
 
