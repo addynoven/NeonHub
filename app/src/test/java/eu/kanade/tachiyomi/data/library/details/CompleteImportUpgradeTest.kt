@@ -1,11 +1,14 @@
 package eu.kanade.tachiyomi.data.library.details
 
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import mihon.core.migration.migrations.MapSharedPreferences
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
@@ -39,5 +42,23 @@ class CompleteImportUpgradeTest {
 
         preferences.autoUpdateMangaRestrictions.isSet() shouldBe false
         (ENTRY_TRACKER_COMPLETED in preferences.autoUpdateMangaRestrictions.get()) shouldBe true
+    }
+
+    @Test
+    fun `a failing repair is not thrown and runs again next start`() = runBlocking<Unit> {
+        coEvery { repair.await() } throws IllegalStateException("too many SQL variables") andThen Unit
+
+        upgrade.await()
+        upgrade.await()
+        upgrade.await()
+
+        coVerify(exactly = 2) { repair.await() }
+    }
+
+    @Test
+    fun `a cancelled repair stays cancelled`() {
+        coEvery { repair.await() } throws CancellationException()
+
+        assertThrows<CancellationException> { runBlocking { upgrade.await() } }
     }
 }

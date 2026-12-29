@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.library.details
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -65,6 +66,24 @@ class DetailsRepairTest {
 
     private fun sql(value: String?) = value?.let { "'$it'" } ?: "NULL"
 
+    /** Notes how many values each statement binds. */
+    private class CountingDriver(private val driver: SqlDriver) : SqlDriver by driver {
+        val bound = mutableListOf<Int>()
+
+        override fun execute(
+            identifier: Int?,
+            sql: String,
+            parameters: Int,
+            binders: (SqlPreparedStatement.() -> Unit)?,
+        ): QueryResult<Long> {
+            bound += parameters
+            return driver.execute(identifier, sql, parameters, binders)
+        }
+    }
+
+    private val countedManga = CountingDriver(mangaDriver)
+    private val countedAnime = CountingDriver(animeDriver)
+
     private suspend fun repair(): DetailsRepair {
         Database.Schema.create(mangaDriver).await()
         AnimeDatabase.Schema.create(animeDriver).await()
@@ -91,13 +110,13 @@ class DetailsRepairTest {
         }
         return DetailsRepair(
             Database(
-                driver = mangaDriver,
+                driver = countedManga,
                 mangaAdapter = mockk(relaxed = true),
                 historyAdapter = mockk(),
                 chapterAdapter = mockk(),
             ),
             AnimeDatabase(
-                driver = animeDriver,
+                driver = countedAnime,
                 animehistoryAdapter = mockk(),
                 animesAdapter = mockk(relaxed = true),
                 episodesAdapter = mockk(),
@@ -133,5 +152,19 @@ class DetailsRepairTest {
 
         animeDriver.longs("SELECT version FROM animes WHERE version != 0") shouldBe emptyList()
         animeDriver.longs("SELECT _id FROM animes WHERE favorite_modified_at IS NOT NULL") shouldBe emptyList()
+    }
+
+    @Test
+    fun `more sources than one statement can take are sent in parts`() = runBlocking<Unit> {
+        // The installed source comes last, so it is only reached if every part is sent
+        val ids = (100L..1300L).toList() + installed
+        coEvery { mangaSources.getCatalogueSources() } returns ids.map { source(it) }
+        every { animeSources.getAll() } returns ids.map { animeSource(it) }
+
+        repair().await()
+
+        mangaDriver.longs("SELECT id FROM manga WHERE state_initialized = 0 ORDER BY id") shouldBe listOf(1L, 7L)
+        animeDriver.longs("SELECT _id FROM animes WHERE initialized = 0 ORDER BY _id") shouldBe listOf(1L, 7L)
+        (countedManga.bound + countedAnime.bound).max() shouldBe 500
     }
 }

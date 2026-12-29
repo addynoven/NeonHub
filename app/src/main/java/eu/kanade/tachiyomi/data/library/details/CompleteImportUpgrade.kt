@@ -27,9 +27,7 @@ class CompleteImportUpgrade(
             if (restrictions.isSet()) restrictions += ENTRY_TRACKER_COMPLETED
             ruleAdded.set(true)
         }
-        if (!repaired.get()) {
-            detailsRepair.await()
-            repaired.set(true)
-        }
+        // Left unset when it fails, so the next start tries again
+        if (!repaired.get() && detailsRepair.awaitLogged()) repaired.set(true)
     }
 }

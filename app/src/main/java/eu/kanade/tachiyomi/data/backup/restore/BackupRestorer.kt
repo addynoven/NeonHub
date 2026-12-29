@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.SavedSearchFeedRestorer
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.library.details.DetailsRepair
+import eu.kanade.tachiyomi.data.library.details.awaitLogged
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -108,7 +109,7 @@ class BackupRestorer(
 
         // A backup made by an older version can bring back titles wrongly marked as having their details. Not after
         // a sync, which runs often and would reset titles that really have none every time.
-        if (options.libraryEntries && !isSync) detailsRepair.await()
+        if (options.libraryEntries && !isSync) detailsRepair.awaitLogged()
 
         // Invalidate download cache to ensure UI reflects any restored downloads
         if (options.libraryEntries) {
