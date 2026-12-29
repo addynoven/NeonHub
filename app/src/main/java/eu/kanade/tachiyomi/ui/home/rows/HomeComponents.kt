@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.ui.home.rows
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +35,8 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.formatEpisodeNumber
 import tachiyomi.domain.home.BecauseLabel
 import tachiyomi.domain.home.DisplayTitle
+import tachiyomi.domain.home.ForYouCandidate
+import tachiyomi.domain.home.ForYouKind
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -50,7 +52,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 val HomeCoverEdge = 12.dp
 
 @Composable
-fun HomeCover(card: HomeCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeCover(card: HomeCard, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: () -> Unit = onClick) {
     Box(modifier = modifier) {
         EntryCompactGridItem(
             coverData = card.cover,
@@ -59,7 +61,7 @@ fun HomeCover(card: HomeCard, onClick: () -> Unit, modifier: Modifier = Modifier
                 card.label?.let { Badge(text = stringResource(it.title)) }
             },
             onClick = onClick,
-            onLongClick = onClick,
+            onLongClick = onLongClick,
         )
     }
 }
@@ -96,16 +98,55 @@ fun homeRowTitle(row: HomeRow): Pair<String, String?> = when (row.spec.type) {
 
     HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR, HomeRowType.TAG ->
         stringResource(TLMR.strings.home_more_by, row.spec.person.orEmpty()) to row.sourceName
+
+    HomeRowType.FOR_YOU -> forYouRowTitle(row.forYou!!)
+}
+
+/** A "For you" row's title, and the short reason for it. */
+@Composable
+private fun forYouRowTitle(row: ForYouCandidate): Pair<String, String> {
+    val name = row.names.firstOrNull().orEmpty()
+    val count = row.readCount.toString()
+    return when (row.kind) {
+        ForYouKind.AUTHOR -> stringResource(TLMR.strings.home_more_by, name) to stringResource(
+            if (row.isAnime) TLMR.strings.home_reason_author_watched else TLMR.strings.home_reason_author,
+            count,
+        )
+
+        ForYouKind.ARTIST -> stringResource(TLMR.strings.home_drawn_by, name) to stringResource(
+            if (row.isAnime) TLMR.strings.home_reason_artist_watched else TLMR.strings.home_reason_artist,
+            count,
+        )
+
+        ForYouKind.GENRE -> row.names.joinToString(" + ") to stringResource(
+            if (row.isAnime) TLMR.strings.home_reason_genre_watched else TLMR.strings.home_reason_genre,
+        )
+
+        ForYouKind.BECAUSE -> stringResource(
+            if (row.isAnime) TLMR.strings.home_because_you_watched else TLMR.strings.home_because_you_read,
+            DisplayTitle.of(row.seed!!.title),
+        ) to stringResource(TLMR.strings.home_reason_similar)
+
+        ForYouKind.HALFWAY -> stringResource(TLMR.strings.home_left_halfway) to
+            stringResource(TLMR.strings.home_reason_halfway)
+    }
 }
 
 @Composable
-fun HomeRowHeader(title: String, subtitle: String?, onClick: () -> Unit) {
+fun HomeRowHeader(title: String, subtitle: String?, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val label = stringResource(TLMR.strings.home_see_all, title)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            // A long press is also offered to screen readers, under this name
+            .combinedClickable(
+                onClickLabel = label,
+                role = Role.Button,
+                onLongClickLabel = onLongClick?.let { stringResource(TLMR.strings.home_hide_row) },
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .semantics { heading() }
             .padding(horizontal = MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,

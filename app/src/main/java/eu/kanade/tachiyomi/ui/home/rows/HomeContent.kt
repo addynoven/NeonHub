@@ -4,6 +4,7 @@ import tachiyomi.domain.entries.EntryCover
 import tachiyomi.domain.entries.anime.model.AnimeCover
 import tachiyomi.domain.entries.manga.model.MangaCover
 import tachiyomi.domain.home.BecauseLabel
+import tachiyomi.domain.home.ForYouCandidate
 import tachiyomi.domain.home.HomeRowSpec
 
 /** A cover on Home. It opens [entryId] when known, else the [url] of [source], else a search for [title]. */
@@ -58,6 +59,8 @@ data class HomeRow(
     val grid: Boolean = false,
     /** `null` until an extension row has been asked for the first time. */
     val cards: List<HomeCard>? = emptyList(),
+    /** Set for a row of the "For you" part. */
+    val forYou: ForYouCandidate? = null,
 )
 
 data class HomeContent(

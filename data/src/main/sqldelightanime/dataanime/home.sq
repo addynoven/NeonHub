@@ -27,6 +27,29 @@ CREATE TABLE home_row_fetch(
     fetched_at INTEGER NOT NULL
 );
 
+-- The prepared rows of "For you" on Home. A cache: not backed up. No position: it failed or found too little.
+CREATE TABLE home_for_you(
+    row_key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER,
+    prepared_at INTEGER NOT NULL,
+    retry_at INTEGER NOT NULL
+);
+
+CREATE TABLE home_for_you_item(
+    row_key TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    is_anime INTEGER NOT NULL,
+    cover_url TEXT,
+    source INTEGER,
+    url TEXT,
+    entry_id INTEGER,
+    adult INTEGER NOT NULL,
+    genres TEXT NOT NULL,
+    label TEXT,
+    PRIMARY KEY(row_key, sort_order)
+);
+
 CREATE TABLE anime_source_suggestions(
     anime_id INTEGER NOT NULL,
     sort_order INTEGER NOT NULL,
@@ -51,6 +74,28 @@ VALUES (:key, :type, :source, :savedSearch, :person, :position, :hidden);
 
 deleteRow:
 DELETE FROM home_row WHERE row_key = :key;
+
+deleteRowsOfType:
+DELETE FROM home_row WHERE type = :type;
+
+selectForYou:
+SELECT * FROM home_for_you;
+
+upsertForYou:
+INSERT OR REPLACE INTO home_for_you(row_key, position, prepared_at, retry_at)
+VALUES (:key, :position, :preparedAt, :retryAt);
+
+selectForYouItems:
+SELECT * FROM home_for_you_item ORDER BY row_key, sort_order;
+
+insertForYouItem:
+INSERT OR REPLACE INTO home_for_you_item(
+    row_key, sort_order, title, is_anime, cover_url, source, url, entry_id, adult, genres, label
+)
+VALUES (:key, :sortOrder, :title, :isAnime, :coverUrl, :source, :url, :entryId, :adult, :genres, :label);
+
+deleteForYouItems:
+DELETE FROM home_for_you_item WHERE row_key = :key;
 
 selectItems:
 SELECT * FROM home_row_item ORDER BY row_key, sort_order;
@@ -111,7 +156,8 @@ SELECT
     CASE WHEN EXISTS (SELECT 1 FROM anime_related_titles R WHERE R.anime_id = A._id)
         OR EXISTS (SELECT 1 FROM anime_source_suggestions S WHERE S.anime_id = A._id)
         OR EXISTS (SELECT 1 FROM anime_relations AR WHERE AR.anime_id = A._id)
-        THEN 1 ELSE 0 END AS hasRelated
+        THEN 1 ELSE 0 END AS hasRelated,
+    (SELECT count(*) FROM episodes E4 WHERE E4.anime_id = A._id AND E4.seen = 1) AS readCount
 FROM animes A
 LEFT JOIN (
     SELECT EP.anime_id AS animeId, max(H.last_seen) AS lastSeen

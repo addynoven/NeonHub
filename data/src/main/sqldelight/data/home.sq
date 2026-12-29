@@ -48,7 +48,8 @@ SELECT
         THEN 1 ELSE 0 END AS started,
     CASE WHEN EXISTS (SELECT 1 FROM manga_related_titles R WHERE R.manga_id = M.id)
         OR EXISTS (SELECT 1 FROM manga_source_suggestions S WHERE S.manga_id = M.id)
-        THEN 1 ELSE 0 END AS hasRelated
+        THEN 1 ELSE 0 END AS hasRelated,
+    (SELECT count(*) FROM chapter C4 WHERE C4.manga_id = M.id AND C4.user_read = 1) AS readCount
 FROM manga M
 LEFT JOIN (
     SELECT manga_id AS mangaId, max(read_at) AS lastReadAt

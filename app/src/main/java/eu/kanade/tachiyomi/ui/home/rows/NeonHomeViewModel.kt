@@ -39,8 +39,6 @@ import tachiyomi.domain.entries.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.history.anime.interactor.GetAnimeHistory
 import tachiyomi.domain.history.manga.interactor.GetMangaHistory
-import tachiyomi.domain.home.AuthorRule
-import tachiyomi.domain.home.HomeIndex
 import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowOrder
 import tachiyomi.domain.home.HomeRowSpec
@@ -169,7 +167,7 @@ class NeonHomeViewModel(
         try {
             val source = sources.get(spec.source) ?: return
             val items = if (spec.type.isAuthor) {
-                searchPerson(source, spec.person.orEmpty())
+                sources.searchPerson(source, spec.person.orEmpty(), store.titles()).map { it.item }
             } else {
                 val search = spec.savedSearch?.let { id -> store.savedSearches().firstOrNull { it.id == id } }
                 sources.row(source, spec.type, search)
@@ -184,21 +182,6 @@ class NeonHomeViewModel(
             logcat(LogPriority.WARN, e) { "Home row ${spec.key} failed" }
             mutableState.update { it.copy(failed = it.failed + spec.key) }
         }
-    }
-
-    private suspend fun searchPerson(source: HomeSources.Source, person: String) = run {
-        val (author, artist) = sources.authorModes(source)
-        // Details already stored for this extension's titles, to check a text search against
-        val known = HomeIndex(store.titles()).visible
-            .filter { it.source == source.id }
-            .associate { it.url to listOfNotNull(it.author, it.artist) }
-        AuthorRule.search(
-            person = person,
-            modes = AuthorRule.searchModes(author, artist),
-            run = { mode -> sources.byPerson(source, person, mode) },
-            titleOf = { it.item.title },
-            creditsOf = { result -> result.credits ?: known[result.item.url]?.takeIf { it.isNotEmpty() } },
-        ).map { it.item }
     }
 
     /** Where a tap on a cover goes. */
@@ -265,6 +248,8 @@ class NeonHomeViewModel(
                     )
                 }
             }
+
+            HomeRowType.FOR_YOU -> HomeRowGridRoute(spec.person.orEmpty())
 
             HomeRowType.CONTINUE, HomeRowType.TAG -> null
         }

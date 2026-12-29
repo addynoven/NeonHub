@@ -1,0 +1,22 @@
+-- The prepared rows of "For you" on Home. A cache: not backed up. Additive only: new tables. No position: it failed or found too little.
+CREATE TABLE home_for_you(
+    row_key TEXT NOT NULL PRIMARY KEY,
+    position INTEGER,
+    prepared_at INTEGER NOT NULL,
+    retry_at INTEGER NOT NULL
+);
+
+CREATE TABLE home_for_you_item(
+    row_key TEXT NOT NULL,
+    sort_order INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    is_anime INTEGER NOT NULL,
+    cover_url TEXT,
+    source INTEGER,
+    url TEXT,
+    entry_id INTEGER,
+    adult INTEGER NOT NULL,
+    genres TEXT NOT NULL,
+    label TEXT,
+    PRIMARY KEY(row_key, sort_order)
+);
