@@ -24,7 +24,10 @@ class ShownNameTest {
 
     @Test
     fun `no resource text says the old name`() {
-        val text = Regex("""<(string|plurals|string-array)\s+name="([^"]+)"[^>]*?>(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
+        val text = Regex(
+            """<(string|plurals|string-array)\s+name="([^"]+)"[^>]*?>(.*?)</\1>""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
         val resources = files("xml").toList()
         assertTrue(resources.any { it.name == "strings.xml" })
         val found = resources.flatMap { file ->
