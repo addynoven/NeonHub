@@ -1,4 +1,4 @@
-# Neon Hub mascot
+# iKKi mascot
 
 A round black horned monster with a white edge, two big eyes looking inward, cheek marks, a wide
 toothy grin, reading an open manga with both hands, lime splashes and white stars behind.

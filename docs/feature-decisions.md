@@ -156,7 +156,7 @@ Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Te
 | How it runs | Foreground service with a progress notification and Cancel, a partial wake lock (screen off is fine), 15 s probe pass then 20 s full chain (novels 60 s), stop at the first failing stage, max 2 per host. Wi-Fi only by default (pauses when Wi-Fi drops, with a data-use warning when turned off). 4 at once on phones (2 on low-RAM devices, 6 on big tablets), configurable up to 8, held back while the heap is over 80%. |
 | NSFW | Extensions the content-warning setting hides are marked **Skipped**, not tested. Untrusted extensions are skipped too. |
 | Results | Counts per class, list grouped Working / Slow / Cloudflare / Broken (includes not loadable) / Skipped with filter chips, search, detail dialog. |
-| Report | "Share report" sends `ext-health-report.md` + `.json` (app version, Android API level, extension package/version/class/failing stage/error with URL queries and local paths removed; no library, history, device model or identifiers). "Report to developers" opens a prefilled GitHub new-issue page on `addynoven/NeonHub` (label `extension-health`, counts and the broken/slow list cut to 7000 URL characters); the user attaches the shared files and presses Submit. Nothing is uploaded automatically. **Issues must be enabled on the repository** for this to work. |
+| Report | "Share report" sends `ext-health-report.md` + `.json` (app version, Android API level, extension package/version/class/failing stage/error with URL queries and local paths removed; no library, history, device model or identifiers). "Report to developers" opens a prefilled GitHub new-issue page on `addynoven/ikki` (label `extension-health`, counts and the broken/slow list cut to 7000 URL characters); the user attaches the shared files and presses Submit. Nothing is uploaded automatically. **Issues must be enabled on the repository** for this to work. |
 | Code | Core in `app/src/main/.../extension/health/` (ships in every build). The adb receiver, the installer and `scripts/ext-health.sh` support stay in `app/src/debug` (debug builds only). |
 
 ## Recommendations open like in Komikku
@@ -210,7 +210,7 @@ Left out: "show empty categories in search". Here the library keeps empty catego
 
 | Feature | What it does | Default |
 |---|---|---|
-| T-23 App icon choice | Settings > Appearance > Display > App icon: Neon Hub's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias. An icon pinned before this update stays on the Pixel launcher (checked on an emulator updating from v0.23.1.1-custom: it moves to the new entry); other launchers are untested. | Current icon |
+| T-23 App icon choice | Settings > Appearance > Display > App icon: iKKi's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias. An icon pinned before this update stays on the Pixel launcher (checked on an emulator updating from v0.23.1.1-custom: it moves to the new entry); other launchers are untested. | Current icon |
 | T-24 Reader zoom and seekbar options | From Komikku: paged "disable zoom in" and double tap zoom, webtoon pinch to zoom, smart scale on wide screens (also for long strip with gaps), double zoom for wide images, and hiding the vertical seekbar in landscape. The high quality (WebGPU) renderer does not read the zoom ones. | Reader behaves as before |
 
 ## Filler tags (2026-12-28)
@@ -276,7 +276,7 @@ Not ported:
 
 One vector mascot in `art/mascot` (rules in its README) now draws every icon, logo and in-app
 appearance; `neonmanga.feature.mascot.Mascot` is the component for anything new in the app. The logos
-say Neon Hub. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
+say iKKi. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
 pinned shortcuts survive the update.
 
 ## Feed for every media type (2026-12-28)
