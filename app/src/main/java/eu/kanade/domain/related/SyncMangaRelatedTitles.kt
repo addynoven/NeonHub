@@ -24,6 +24,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.home.HomeStore
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.related.RelatedCachePolicy
+import tachiyomi.domain.related.SimilarPlan
 import tachiyomi.domain.related.model.RelatedEntryType
 import tachiyomi.domain.related.model.RelatedQuery
 import tachiyomi.domain.related.model.RelatedWant
@@ -63,6 +64,8 @@ class SyncMangaRelatedTitles(
         val sourceSuggestions: List<Pair<String, List<Manga>>>,
         /** What the extension's genre filter found, in the order the source listed it. */
         val genreSuggestions: List<Manga> = emptyList(),
+        /** Whether the text filter searches (see [similarSearch]) are part of it. */
+        val similarAsked: Boolean = false,
     )
 
     /** The providers in the order they are asked, the ones the user turned off left out. */
@@ -81,11 +84,13 @@ class SyncMangaRelatedTitles(
         if (!sections.any) return Outcome(emptyList())
 
         val catalogue = source.takeIf { !it.isLocalOrStub() } as? CatalogueSource
+        val plan = similarPlan(catalogue, manga)
+        var similarAsked = false
         // What the source searches found a moment ago for this entry: sent again only on a refresh.
         val cached = if (forceRefresh) {
             null
         } else {
-            RelatedProviderSetup.mangaSuggestions.get(manga.id) ?: saved(manga.id)
+            RelatedProviderSetup.mangaSuggestions.get(manga.id) ?: saved(manga.id, needsSimilar = plan.isNotEmpty())
         }
         // The tiers run side by side, so they add to these at the same time.
         val sourceSuggestions = java.util.Collections.synchronizedList(mutableListOf<Pair<String, List<Manga>>>())
@@ -129,10 +134,13 @@ class SyncMangaRelatedTitles(
                     extensionDone.complete(Unit)
                 }
             },
-            keywordSearch = keywordSearch(catalogue, manga, extensionDone) { sourceSuggestions += it }.takeIf {
-                cached ==
-                    null
-            },
+            keywordSearch = (
+                keywordSearch(catalogue, manga, extensionDone) { sourceSuggestions += it }
+                    ?: similarSearch(catalogue, plan, extensionDone) { found, complete ->
+                        sourceSuggestions += found
+                        similarAsked = complete
+                    }
+                ).takeIf { cached == null },
             genreSearch = genreSearch(catalogue, manga, extensionDone) { genreSuggestions += it }.takeIf {
                 cached ==
                     null
@@ -143,7 +151,7 @@ class SyncMangaRelatedTitles(
             val result = RelatedTitlesOrchestrator<Manga>(providers(), repository, RelatedProviderSetup.breaker)
                 .run(request)
             if (cached != null) return cached
-            val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList())
+            val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList(), similarAsked)
             if (outcome.sourceSuggestions.isNotEmpty() || outcome.genreSuggestions.isNotEmpty()) {
                 RelatedProviderSetup.mangaSuggestions.put(
                     manga.id,
@@ -168,11 +176,49 @@ class SyncMangaRelatedTitles(
     }
 
     /** What the searches found before the app was closed, put back in memory. */
-    private suspend fun saved(entryId: Long): Outcome? {
+    private suspend fun saved(entryId: Long, needsSimilar: Boolean): Outcome? {
         val rows = homeStore.suggestions(false, entryId)
         val timeLeft = (rows.firstOrNull()?.expiresAt ?: return null) - System.currentTimeMillis()
         if (timeLeft <= 0) return null
-        return rows.toMangaOutcome().also { RelatedProviderSetup.mangaSuggestions.put(entryId, it, timeLeft) }
+        // Saved before the text filter searches existed: asked once more, not kept until it expires.
+        return rows.toMangaOutcome()
+            .takeIf { !needsSimilar || it.similarAsked }
+            ?.also { RelatedProviderSetup.mangaSuggestions.put(entryId, it, timeLeft) }
+    }
+
+    /** The requests for an extension that switches the word search off, none for every other. */
+    private suspend fun similarPlan(catalogue: CatalogueSource?, manga: Manga): List<SimilarPlan.Request> {
+        if (catalogue == null || !sourcePreferences.relatedAnimes.get()) return emptyList()
+        if (catalogue.disableRelatedMangas || !catalogue.disableRelatedMangasBySearch) return emptyList()
+        val filters = filtersOrNull { catalogue.getFilterList().textFilters().map { it.name } }.orEmpty()
+        if (filters.isEmpty()) return emptyList()
+        return SimilarPlan.requests(
+            filters,
+            manga.artist,
+            manga.author,
+            manga.genre.orEmpty(),
+            homeStore.tagCounts(false, catalogue.id),
+        )
+    }
+
+    /** The extension's own text filters, after its own list, see [SimilarPlan]. */
+    private fun similarSearch(
+        catalogue: CatalogueSource?,
+        plan: List<SimilarPlan.Request>,
+        extensionDone: Deferred<Unit>,
+        onFound: (List<Pair<String, List<Manga>>>, complete: Boolean) -> Unit,
+    ): (suspend () -> List<Manga>)? {
+        if (catalogue == null || plan.isEmpty()) return null
+        return {
+            extensionDone.await()
+            val (found, complete) = runSimilar(catalogue.id, plan) { request ->
+                catalogue.getSearchManga(1, "", catalogue.getFilterList().fill(request)).mangas
+            }
+            // No keyword: these follow the website's own suggestions, in this order.
+            val suggestions = found.map { list -> "" to list.map { it.toDomainManga(catalogue.id) } }
+            onFound(suggestions, complete)
+            suggestions.flatMap { it.second }
+        }
     }
 
     private fun keywordSearch(

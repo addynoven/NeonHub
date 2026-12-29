@@ -315,3 +315,7 @@ it is off. Never in the reader or player, and never for errors, slow networks or
 system animations off nothing travels. A new release's card text goes in `whatsNewFor`
 (`neonmanga/feature/mascot/WhatsNewLine.kt`). Debug builds can play a moment with
 `neonmanga.debug.monster.MonsterReceiver`.
+
+## Suggestions for extensions without word search (2026-12-29)
+
+An extension that sets `disableRelatedMangasBySearch` (or the anime one) is asked through its own text filters after its own list: artist, group or author, then its two rarest tags together. At most 3 requests per opened title, one at a time through `SourceGate`; off with the same setting as the keyword search. Lists saved earlier are asked once more. The source's own suggestions are no longer dropped for sharing a name. Code: `SimilarPlan.kt`, `SimilarByFilters.kt`.

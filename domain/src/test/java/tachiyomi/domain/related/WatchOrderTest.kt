@@ -76,7 +76,13 @@ class WatchOrderTest {
     @Test
     fun `the source's own suggestions are all kept, whatever their names`() {
         // Five galleries: three share one name, one has the open entry's name.
-        val local = listOf("/1" to "Blue Kite", "/2" to "Blue Kite", "/3" to "blue  kite ", "/4" to "Open", "/5" to "Fox")
+        val local = listOf(
+            "/1" to "Blue Kite",
+            "/2" to "Blue Kite",
+            "/3" to "blue  kite ",
+            "/4" to "Open",
+            "/5" to "Fox",
+        )
 
         val list = WatchOrder.recommendations(local, titles, listOf("Open")) { it.second }
 
