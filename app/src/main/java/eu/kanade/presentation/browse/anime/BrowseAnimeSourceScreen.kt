@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.items.episode.model.NoEpisodesException
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.i18n.MR
@@ -38,6 +39,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
@@ -58,6 +60,8 @@ fun BrowseAnimeSourceContent(
     onAnimeClick: (Anime) -> Unit,
     onAnimeLongClick: (Anime) -> Unit,
     selection: Set<Long> = emptySet(),
+    // Whether what is listed is the answer to typed words
+    searching: Boolean = false,
 ) {
     val context = LocalContext.current
     val browseFastScroller by remember { context.appGraph.uiPreferences.browseFastScroller }.collectAsState()
@@ -85,6 +89,12 @@ fun BrowseAnimeSourceContent(
 
     if (animeList.itemCount <= 0 && errorState != null && errorState is LoadState.Error) {
         EmptyScreen(
+            // A search that ran through and found nothing is not a failure
+            kind = when {
+                errorState.error !is NoEpisodesException -> EmptyScreenKind.Error
+                searching -> EmptyScreenKind.NoResults
+                else -> EmptyScreenKind.Empty
+            },
             modifier = Modifier.padding(contentPadding),
             message = getErrorMessage(errorState),
             actions = if (source is LocalAnimeSource) {
@@ -197,6 +207,7 @@ internal fun MissingSourceScreen(
         },
     ) { paddingValues ->
         EmptyScreen(
+            kind = EmptyScreenKind.Error,
             message = stringResource(MR.strings.source_not_installed, source.toString()),
             modifier = Modifier.padding(paddingValues),
         )

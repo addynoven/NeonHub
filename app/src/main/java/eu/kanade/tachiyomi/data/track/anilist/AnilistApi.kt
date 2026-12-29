@@ -45,6 +45,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.system.logcat
+import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
@@ -242,7 +243,8 @@ class AnilistApi(
             .execute()
             .dataOrElse(
                 errorLog = "AniList: Search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("AniList: Search failed") },
             ) {
                 it.Page?.media
                     ?.mapNotNull { alManga -> alManga?.toTrackSearch(trackerId) }
@@ -258,7 +260,8 @@ class AnilistApi(
             .execute()
             .dataOrElse(
                 errorLog = "AniList: Novel search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("AniList: Novel search failed") },
             ) {
                 it.Page?.media
                     ?.mapNotNull { novel -> novel?.toTrackSearch(trackerId) }
@@ -274,7 +277,8 @@ class AnilistApi(
             .execute()
             .dataOrElse(
                 errorLog = "AniList: Search anime failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("AniList: Search anime failed") },
             ) {
                 it.Page?.media
                     ?.mapNotNull { alAnime -> alAnime?.toTrackSearch(trackerId) }

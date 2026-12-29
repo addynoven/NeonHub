@@ -897,6 +897,11 @@ class ReaderViewModel(
                         lastPageRead = readerChapter.chapter.last_page_read.toLong()
                     },
                 )
+                val lastIndex = readerChapter.pages?.lastIndex ?: return@withLock
+                readerPreferences.setRereadPartway(
+                    readerChapter.chapter.id!!,
+                    readerChapter.chapter.read && readerChapter.chapter.last_page_read < lastIndex,
+                )
             }
         }
     }

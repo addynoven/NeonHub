@@ -84,6 +84,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
@@ -235,6 +236,7 @@ fun AnimeTrackerSearch(
             } else {
                 EmptyScreen(
                     modifier = Modifier.padding(innerPadding),
+                    kind = EmptyScreenKind.Error,
                     message = queryResult.exceptionOrNull()?.message
                         ?: stringResource(MR.strings.unknown_error),
                 )

@@ -10,8 +10,6 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.entries.MergeEntryDialog
 import eu.kanade.presentation.entries.anime.components.OutlinedButtonWithArrow
 import mihon.app.di.appGraph
-import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.RecommendsRoute
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -19,25 +17,22 @@ import tachiyomi.presentation.core.util.collectAsState
 // SY -->
 
 /**
- * "See Recommendations" on the entry page, from Komikku's MangaInfoButtons. Draws nothing when the user keeps
- * recommendations in the overflow menu.
+ * "Recommendations" on the entry page, from Komikku's MangaInfoButtons. Draws nothing when recommendations are
+ * turned off (no [onClick]) or the user keeps them in the overflow menu.
  */
 @Composable
 fun EntryRecommendsButton(
-    title: String,
-    isManga: Boolean,
-    sourceId: Long,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val navigator = LocalNavigator.current
     val preference = remember(context) { context.appGraph.uiPreferences.recommendsInOverflow }
     val inOverflow by preference.collectAsState()
-    if (inOverflow) return
+    if (inOverflow || onClick == null) return
 
     OutlinedButtonWithArrow(
-        text = stringResource(TLMR.strings.az_recommends),
-        onClick = { navigator.push(RecommendsRoute(title = title, isManga = isManga, sourceId = sourceId)) },
+        text = stringResource(TLMR.strings.label_recommendations),
+        onClick = onClick,
         modifier = modifier,
     )
 }

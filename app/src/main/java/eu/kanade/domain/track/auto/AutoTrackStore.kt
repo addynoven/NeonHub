@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
+import kotlin.time.Duration.Companion.days
 
 enum class AutoTrackType { MANGA, ANIME }
 
@@ -50,13 +51,50 @@ class AutoTrackStore(preferenceStore: PreferenceStore) {
     private val pending = preferenceStore.getStringSet(Preference.appStateKey("auto_track_pending"))
 
     /** Entries auto-tracking is finished with: linked, asked and declined, or untracked by the user. */
-    private val settled = preferenceStore.getStringSet(Preference.appStateKey("auto_track_settled"))
+    private val settled = preferenceStore.getStringSet(Preference.appStateKey("auto_track_finished"))
+
+    /** What earlier builds settled, also when nothing was found or the search failed. Only read. */
+    private val settledBefore = preferenceStore.getStringSet(Preference.appStateKey("auto_track_settled"))
+
+    /** When the trackers last had nothing to link, as "entry@milliseconds". */
+    private val tried = preferenceStore.getStringSet(Preference.appStateKey("auto_track_tried"))
+
+    private val expiredLogins = preferenceStore.getStringSet(Preference.appStateKey("auto_track_expired_logins"))
 
     private val suggestions = preferenceStore.getStringSet(Preference.appStateKey("auto_track_suggestions"))
 
     fun pendingEntries(): List<AutoTrackEntry> = pending.get().mapNotNull(AutoTrackEntry::fromKey)
 
     fun isSettled(entry: AutoTrackEntry) = entry.key in settled.get()
+
+    fun wasSettledByAnEarlierBuild(entry: AutoTrackEntry) = entry.key in settledBefore.get()
+
+    fun triedRecently(entry: AutoTrackEntry, now: Long) =
+        tried.get().any { it.substringBefore('@') == entry.key && isRecent(it, now) }
+
+    /** Nothing to link for now: ask again the next time [entry] is read or watched, but not within a day of [now]. */
+    @Synchronized
+    fun retryLater(entry: AutoTrackEntry, now: Long) {
+        val others = tried.get().filter { it.substringBefore('@') != entry.key && isRecent(it, now) }
+        tried.set(others.toSet() + "${entry.key}@$now")
+        removePending(entry)
+    }
+
+    /** Whether the user still has to be told that the login of [trackerId] has expired. */
+    @Synchronized
+    fun reportExpiredLogin(trackerId: Long): Boolean {
+        val first = trackerId.toString() !in expiredLogins.get()
+        if (first) expiredLogins.set(expiredLogins.get() + trackerId.toString())
+        return first
+    }
+
+    @Synchronized
+    fun loginWorks(trackerId: Long) {
+        if (trackerId.toString() in expiredLogins.get()) expiredLogins.set(expiredLogins.get() - trackerId.toString())
+    }
+
+    private fun isRecent(record: String, now: Long) =
+        now - (record.substringAfter('@').toLongOrNull() ?: 0L) in 0 until RETRY_AFTER
 
     @Synchronized
     fun addPending(entry: AutoTrackEntry) = pending.set(pending.get() + entry.key)
@@ -99,5 +137,9 @@ class AutoTrackStore(preferenceStore: PreferenceStore) {
 
     private fun decode(stored: Set<String>) = stored.mapNotNull {
         runCatching { Json.decodeFromString<AutoTrackSuggestion>(it) }.getOrNull()
+    }
+
+    private companion object {
+        val RETRY_AFTER = 1.days.inWholeMilliseconds
     }
 }

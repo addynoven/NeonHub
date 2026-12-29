@@ -39,11 +39,13 @@ fun EmptyScreen(
     stringRes: StringResource,
     modifier: Modifier = Modifier,
     actions: List<EmptyScreenAction>? = null,
+    kind: EmptyScreenKind = EmptyScreenKind.Empty,
 ) {
     EmptyScreen(
         message = stringResource(stringRes),
         modifier = modifier,
         actions = actions,
+        kind = kind,
     )
 }
 
@@ -52,6 +54,7 @@ fun EmptyScreen(
     message: String,
     modifier: Modifier = Modifier,
     actions: List<EmptyScreenAction>? = null,
+    kind: EmptyScreenKind = EmptyScreenKind.Empty,
 ) {
     val face = remember { getRandomErrorFace() }
     Column(
@@ -62,10 +65,7 @@ fun EmptyScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val art = LocalEmptyScreenArt.current
-        if (art != null) {
-            art()
-        } else {
+        val textFace: @Composable () -> Unit = {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
                     text = face,
@@ -74,9 +74,11 @@ fun EmptyScreen(
                 )
             }
         }
+        val art = LocalEmptyScreenArt.current
+        if (art != null) art.Art(kind, actions, textFace) else textFace()
 
         Text(
-            text = message,
+            text = art?.message(kind, message) ?: message,
             modifier = Modifier
                 .paddingFromBaseline(top = 24.dp)
                 .secondaryItemAlpha(),

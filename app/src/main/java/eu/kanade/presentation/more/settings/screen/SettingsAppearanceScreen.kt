@@ -288,6 +288,11 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     onValueChanged = { true },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.monsterMoments,
+                    title = stringResource(TLMR.strings.pref_monster_moments),
+                    subtitle = stringResource(TLMR.strings.pref_monster_moments_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showHomeTab,
                     title = stringResource(MR.strings.pref_show_home_tab),
                 ),

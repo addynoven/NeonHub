@@ -44,6 +44,7 @@ import eu.kanade.presentation.theme.CoverBasedTheme
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.isLocalOrStub
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
@@ -75,13 +76,16 @@ import mihon.core.navigation.MangaTrackInfoDialogRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.WebViewRoute
 import mihon.presentation.core.util.isTabletUi
+import neonmanga.feature.mascot.FinishedSeriesMoment
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.related.model.RelatedKind
+import tachiyomi.domain.related.model.RelatedMedia
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun MangaScreen(
@@ -105,6 +109,13 @@ fun MangaScreen(
     }
 
     val successState = state as MangaViewModel.State.Success
+    FinishedSeriesMoment(
+        key = "manga:${successState.manga.id}",
+        title = successState.manga.title,
+        completed = successState.manga.status == SManga.COMPLETED.toLong(),
+        numbersAndDone = successState.chapters.map { it.chapter.chapterNumber to it.chapter.read },
+        incognito = { context.appGraph.getMangaIncognitoState.await(successState.source.id) },
+    )
     val isHttpSource = remember { successState.source is HttpSource }
     var assistUrl by remember { mutableStateOf<String?>(null) }
 
@@ -136,13 +147,17 @@ fun MangaScreen(
             label = "manga_related_crossfade",
         ) { showRelatedMangasScreen ->
             when (showRelatedMangasScreen) {
-                true -> RelatedMangasScreen(
-                    viewModel = viewModel,
-                    successState = successState,
-                    navigateUp = { showingRelatedMangasScreen.value = false },
-                    navigator = navigator,
-                    scope = scope,
-                )
+                true -> {
+                    val related = relatedActions(viewModel, navigator, scope, successState)
+                    RelatedMangasScreen(
+                        successState = successState,
+                        navigateUp = { showingRelatedMangasScreen.value = false },
+                        onRelatedClick = related.onClick,
+                        onRelatedLongClick = related.onLongClick,
+                        onRelatedMediaClick = related.onMediaClick,
+                        onRelatedMediaLongClick = related.onMediaLongClick,
+                    )
+                }
 
                 false -> MangaDetailContent(
                     context = context,
@@ -366,6 +381,8 @@ private fun MangaDetailContent(
     val isHttpSource = remember { successState.source is HttpSource }
     val haptic = LocalHapticFeedback.current
     val isTabletUi = isTabletUi()
+    val related = relatedActions(viewModel, navigator, scope, successState)
+    val showRecommendations by context.appGraph.sourcePreferences.sourceRecommendations.collectAsState()
     MangaScreen(
         state = successState,
         snackbarHostState = viewModel.snackbarHostState,
@@ -434,40 +451,11 @@ private fun MangaDetailContent(
                 context.appGraph.exhPreferences.galleryTools().get()
         },
         // KMK -->
-        onRelatedMangasScreenClick = showRelatedMangasScreen,
-        onRelatedMangaClick = { relatedManga ->
-            scope.launch {
-                // Entries from the source website or the keyword search are not in the database yet.
-                val local = relatedManga.takeIf { it.id > 0 }
-                    ?: withIOContext { viewModel.networkToLocalManga.getLocal(relatedManga) }
-                navigator.push(MangaRoute(local.id, !local.favorite))
-            }
-        },
-        onRelatedMangaLongClick = { relatedManga ->
-            navigator.push(GlobalMangaSearchRoute(relatedManga.title))
-        },
-        onRelatedMediaClick = { media ->
-            // A provider's title has no entry yet: it is looked up in this entry's source, and the user picks
-            // another source only when that finds nothing. Anime adaptations are looked up in the anime sources.
-            val anime = media.kind == RelatedKind.ADAPTATION && media.isAnime
-            navigator.push(
-                recommendationTapRoute(
-                    media.title,
-                    anime,
-                    entryAnime = false,
-                    entrySourceId = successState.manga.source,
-                ),
-            )
-        },
-        onRelatedMediaLongClick = { media ->
-            // Long press: choose the source yourself.
-            navigator.push(
-                recommendationLongPressRoute(
-                    media.title,
-                    anime = media.kind == RelatedKind.ADAPTATION && media.isAnime,
-                ),
-            )
-        },
+        onRelatedMangasScreenClick = showRelatedMangasScreen.takeIf { showRecommendations },
+        onRelatedMangaClick = related.onClick,
+        onRelatedMangaLongClick = related.onLongClick,
+        onRelatedMediaClick = related.onMediaClick,
+        onRelatedMediaLongClick = related.onMediaLongClick,
         onRefreshRelatedClick = { viewModel.loadRelatedTitles(forceRefresh = true) },
         // KMK <--
         onMultiBookmarkClicked = viewModel::bookmarkChapters,
@@ -589,3 +577,52 @@ private fun copyMangaUrl(context: Context, manga_: Manga?, source_: MangaSource?
     val url = source.getMangaUrl(manga.toSManga())
     context.copyToClipboard(url, url)
 }
+
+/** What a tap and a long press do on a related title or a recommendation. */
+private class RelatedActions(
+    val onClick: (Manga) -> Unit,
+    val onLongClick: (Manga) -> Unit,
+    val onMediaClick: (RelatedMedia) -> Unit,
+    val onMediaLongClick: (RelatedMedia) -> Unit,
+)
+
+private fun relatedActions(
+    viewModel: MangaViewModel,
+    navigator: Navigator,
+    scope: CoroutineScope,
+    successState: MangaViewModel.State.Success,
+) = RelatedActions(
+    onClick = { relatedManga ->
+        scope.launch {
+            // Entries from the source website or the keyword search are not in the database yet.
+            val local = relatedManga.takeIf { it.id > 0 }
+                ?: withIOContext { viewModel.networkToLocalManga.getLocal(relatedManga) }
+            navigator.push(MangaRoute(local.id, !local.favorite))
+        }
+    },
+    onLongClick = { relatedManga ->
+        navigator.push(GlobalMangaSearchRoute(relatedManga.title))
+    },
+    onMediaClick = { media ->
+        // A provider's title has no entry yet: it is looked up in this entry's source, and the user picks
+        // another source only when that finds nothing. Anime adaptations are looked up in the anime sources.
+        val anime = media.kind == RelatedKind.ADAPTATION && media.isAnime
+        navigator.push(
+            recommendationTapRoute(
+                media.title,
+                anime,
+                entryAnime = false,
+                entrySourceId = successState.manga.source,
+            ),
+        )
+    },
+    onMediaLongClick = { media ->
+        // Long press: choose the source yourself.
+        navigator.push(
+            recommendationLongPressRoute(
+                media.title,
+                anime = media.kind == RelatedKind.ADAPTATION && media.isAnime,
+            ),
+        )
+    },
+)

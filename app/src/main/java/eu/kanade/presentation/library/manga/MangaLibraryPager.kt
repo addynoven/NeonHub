@@ -28,6 +28,7 @@ import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -171,6 +172,7 @@ private fun LibraryPagerEmptyScreen(
 
         EmptyScreen(
             stringRes = msg,
+            kind = if (searchQuery.isNullOrEmpty()) EmptyScreenKind.Empty else EmptyScreenKind.NoResults,
             modifier = Modifier.weight(1f),
         )
     }

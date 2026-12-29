@@ -94,6 +94,7 @@ import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
@@ -178,6 +179,8 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
 import mihon.presentation.core.util.isTabletUi
+import neonmanga.feature.mascot.MonsterOverlays
+import neonmanga.feature.mascot.whatsNewFor
 import neonmanga.feature.mpvfiles.MpvConfig
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
@@ -514,10 +517,16 @@ class MainActivity : BaseActivity() {
                 }
                 ShowOnboarding()
                 BirthdayConfetti()
+                // Only a start from the icon brings the what's new card up, never a link or a notification.
+                val plainStart = isLaunch && intent.action == Intent.ACTION_MAIN && navigator.current == HomeRoute
+                MonsterOverlays(plainStart = plainStart && preferences.shownOnboardingFlow.get())
             }
 
             val didMigrate by didMigration.collectAsState()
-            var showChangelog by remember(didMigrate) { mutableStateOf(didMigrate && !BuildConfig.DEBUG) }
+            // The monster's card says it instead, when this version has one.
+            var showChangelog by remember(didMigrate) {
+                mutableStateOf(didMigrate && !BuildConfig.DEBUG && whatsNewFor(BuildConfig.VERSION_CODE) == null)
+            }
             if (showChangelog) {
                 AlertDialog(
                     onDismissRequest = { showChangelog = false },
@@ -546,6 +555,7 @@ class MainActivity : BaseActivity() {
             elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
         }
         setSplashScreenExitAnimation(splashScreen)
+        chooseNextSplash()
 
         if (isLaunch && libraryPreferences.autoClearItemCache.get()) {
             lifecycleScope.launchIO {
@@ -653,6 +663,18 @@ class MainActivity : BaseActivity() {
                 navigator.push(OnboardingRoute)
             }
         }
+    }
+
+    /** The system draws the splash before the app runs, so the choice is for the next start. */
+    private fun chooseNextSplash() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        splashScreen.setSplashScreenTheme(
+            if (appGraph.uiPreferences.monsterMoments.get()) {
+                R.style.Theme_Tachiyomi_SplashScreen
+            } else {
+                R.style.Theme_Tachiyomi_SplashScreen_Plain
+            },
+        )
     }
 
     /**
@@ -946,12 +968,14 @@ class MainActivity : BaseActivity() {
             hosterIndex: Int = -1,
             videoIndex: Int = -1,
             hosterList: List<Hoster>? = null,
+            /** Open at the saved position even if the episode is already seen. */
+            resumeSaved: Boolean = false,
         ) {
             if (extPlayer) {
                 // Resolving the link can take seconds; the dialogs that call this close right away
                 // and would cancel the launch with them.
                 withContext(NonCancellable) {
-                    startExternalPlayer(context, animeId, episodeId, sourceId, video)
+                    startExternalPlayer(context, animeId, episodeId, sourceId, video, resumeSaved)
                 }
             } else {
                 context.startActivity(
@@ -962,7 +986,7 @@ class MainActivity : BaseActivity() {
                         hosterList,
                         hosterIndex,
                         videoIndex,
-                    ),
+                    ).putExtra(PlayerActivity.RESUME_EPISODE, if (resumeSaved) episodeId else -1L),
                 )
             }
         }
@@ -973,6 +997,7 @@ class MainActivity : BaseActivity() {
             episodeId: Long,
             sourceId: Long?,
             video: Video?,
+            resumeSaved: Boolean,
         ) {
             withUIContext { context.toast(TLMR.strings.opening_external_player) }
             var extVideo = video
@@ -986,7 +1011,7 @@ class MainActivity : BaseActivity() {
                 extVideo = extVideo.copyHttpServer(port)
             }
             val intent = try {
-                ExternalIntents.newIntent(context, animeId, episodeId, extVideo)
+                ExternalIntents.newIntent(context, animeId, episodeId, extVideo, resumeSaved)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
                 withUIContext { context.toast(e.message) }

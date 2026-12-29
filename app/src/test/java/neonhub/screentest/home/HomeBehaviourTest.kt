@@ -110,6 +110,8 @@ class HomeBehaviourTest : ScreenTest() {
             mangaRelated = mockk(relaxed = true),
             animeRelated = mockk(relaxed = true),
             animeRelations = mockk(relaxed = true),
+            readerPreferences = app.readerPreferences,
+            playerPreferences = app.playerPreferences,
         )
         val viewModel = viewModel(loader, sources, getMangaHistory, getAnimeHistory)
         show { WithViewModel(viewModel) { NeonHomeScreen() } }

@@ -286,8 +286,6 @@
   <string name="invalid_category_name">Неправильна назва категорії</string>
   <string name="pref_source_related_mangas">Пропозиції</string>
   <string name="pref_source_related_mangas_summary">Показати пропозиції сайта при перегляді матеріалу</string>
-  <string name="related_mangas_website_suggestions">Пропозиції сайту</string>
-  <string name="related_mangas_more">Подобається це...</string>
   <string name="saved_searches_delete">Збережені пошуки (утримуйте для видалення)</string>
   <string name="pref_expand_related_animes">Розгорнути пропозиції</string>
   <string name="pref_expand_related_animes_summary">Якщо вимкнено, пропозиції не будуть автоматично завантажувати &amp; показати розширене</string>

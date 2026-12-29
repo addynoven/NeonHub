@@ -64,6 +64,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenKind
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 
 @Composable
@@ -240,7 +241,10 @@ private fun SearchResult(
             it == null -> {}
 
             it.isEmpty() -> {
-                EmptyScreen(stringResource(MR.strings.no_results_found))
+                EmptyScreen(
+                    message = stringResource(MR.strings.no_results_found),
+                    kind = EmptyScreenKind.NoResults,
+                )
             }
 
             else -> {

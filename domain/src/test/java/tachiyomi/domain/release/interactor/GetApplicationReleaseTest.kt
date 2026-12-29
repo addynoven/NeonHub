@@ -96,4 +96,28 @@ class GetApplicationReleaseTest {
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
+
+    private suspend fun check(installed: String, latest: String): GetApplicationRelease.Result {
+        coEvery { releaseService.latest(any()) } returns
+            Release(latest, "info", "http://example.com/release_link", "http://example.com/release_link.apk")
+        return getApplicationRelease.await(
+            GetApplicationRelease.Arguments(
+                isFoss = false,
+                isNightly = false,
+                commitCount = 0,
+                versionName = installed,
+                repository = "test",
+            ),
+        )
+    }
+
+    @Test
+    fun `0_23_1_1 sees 1_0_0 as newer`() = runTest {
+        (check("0.23.1.1", "v1.0.0-custom") is GetApplicationRelease.Result.NewUpdate) shouldBe true
+    }
+
+    @Test
+    fun `1_0_0 does not see itself as newer`() = runTest {
+        check("1.0.0", "v1.0.0-custom") shouldBe GetApplicationRelease.Result.NoNewUpdate
+    }
 }

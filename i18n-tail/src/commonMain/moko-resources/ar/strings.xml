@@ -288,8 +288,6 @@
   <string name="invalid_category_name">اسم الفئة غير صالح</string>
   <string name="pref_source_related_mangas">اقتراحات</string>
   <string name="pref_source_related_mangas_summary">إظهار اقتراحات المصدر - الموقع أثناء عرض الإدخال</string>
-  <string name="related_mangas_website_suggestions">اقتراحات الموقع</string>
-  <string name="related_mangas_more">أكثر مثل هذه...</string>
   <string name="saved_searches_delete">عمليات البحث المحفوظة (اضغط للحذف)</string>
   <string name="pref_expand_related_animes">توسيع الاقتراحات</string>
   <string name="pref_expand_related_animes_summary">إذا تم إيقاف تشغيل الاقتراحات، لن يتم تحميل &amp; تلقائيًا</string>

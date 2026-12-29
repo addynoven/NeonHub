@@ -285,8 +285,6 @@
   <string name="invalid_category_name">Invalid category name</string>
   <string name="pref_source_related_mangas">Suggestions</string>
   <string name="pref_source_related_mangas_summary">Show source-website\'s Suggestions while viewing entry</string>
-  <string name="related_mangas_website_suggestions">Website Suggestions</string>
-  <string name="related_mangas_more">More like these...</string>
   <string name="saved_searches_delete">Saved Searches (Hold to delete)</string>
   <string name="pref_expand_related_animes">Expand Suggestions</string>
   <string name="pref_expand_related_animes_summary">If turned off, Suggestions won\'t automatically load &amp; show expanded</string>

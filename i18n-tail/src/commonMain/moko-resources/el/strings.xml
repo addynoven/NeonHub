@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Μη έγκυρο όνομα κατηγορίας</string>
   <string name="pref_source_related_mangas">Προτάσεις</string>
   <string name="pref_source_related_mangas_summary">Εμφάνιση προτάσεων πηγαίου ιστοτόπου κατά την προβολή της καταχώρησης</string>
-  <string name="related_mangas_website_suggestions">Προτάσεις Ιστοσελίδας</string>
-  <string name="related_mangas_more">Περισσότερο σαν αυτά...</string>
   <string name="saved_searches_delete">Αποθηκευμένες αναζητήσεις (Κρατήστε για διαγραφή)</string>
   <string name="pref_expand_related_animes">Επέκταση Προτάσεων</string>
   <string name="pref_expand_related_animes_summary">Αν απενεργοποιηθεί, οι προτάσεις δεν θα φορτώσουν αυτόματα το &amp; show επεκτάθηκε</string>

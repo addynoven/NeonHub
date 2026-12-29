@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.home.rows
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.source.novel.LnReaderNovelSource
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.flow.first
 import tachiyomi.data.home.HomeRowItem
 import tachiyomi.data.home.HomeStore
@@ -47,6 +49,8 @@ class HomeLoader(
     private val mangaRelated: MangaRelatedTitlesRepository,
     private val animeRelated: AnimeRelatedTitlesRepository,
     private val animeRelations: AnimeRelationRepository,
+    private val readerPreferences: ReaderPreferences,
+    private val playerPreferences: PlayerPreferences,
 ) {
 
     suspend fun load(
@@ -157,11 +161,26 @@ class HomeLoader(
     ): HomeBanner? {
         val mangaByChapter = manga.associateBy { it.chapterId }
         val animeByEpisode = anime.associateBy { it.episodeId }
+        // Read or seen before, opened again and left partway
+        val rereading = readerPreferences.rereadPartway.get()
+        val seenFraction = playerPreferences.progressPreference().get()
+        val mangaAgain = manga.filter { it.chapterRead && it.chapterId.toString() in rereading }
+            .mapTo(HashSet()) { it.chapterId }
+        val animeAgain = anime.filter {
+            it.episodeSeen && ContinueChoice.leftPartway(it.lastSecondSeen, it.totalSeconds, seenFraction)
+        }.mapTo(HashSet()) { it.episodeId }
+
         // Left out before choosing, so the banner falls to the next title instead of staying empty
         val history = manga.filterNot { adult.hides(false, it.mangaId, it.coverData.sourceId) }
-            .map { HistoryItem(false, it.mangaId, it.chapterId, it.readAt.time, it.chapterRead) } +
+            .map {
+                val finished = it.chapterRead && it.chapterId !in mangaAgain
+                HistoryItem(false, it.mangaId, it.chapterId, it.readAt.time, finished)
+            } +
             anime.filterNot { adult.hides(true, it.animeId, it.coverData.sourceId) }
-                .map { HistoryItem(true, it.animeId, it.episodeId, it.seenAt.time, it.episodeSeen) }
+                .map {
+                    val finished = it.episodeSeen && it.episodeId !in animeAgain
+                    HistoryItem(true, it.animeId, it.episodeId, it.seenAt.time, finished)
+                }
 
         val target = ContinueChoice.choose(history) { item ->
             if (item.isAnime) {
@@ -177,6 +196,7 @@ class HomeLoader(
             val episode = getNextEpisodes.await(id, onlyUnseen = false).firstOrNull { it.id == target.itemId }
                 ?: return null
             val minutes = ContinueChoice.minutesLeft(episode.lastSecondSeen, episode.totalSeconds)
+                .takeUnless { target.isFinished }
             HomeBanner(
                 isAnime = true,
                 isNovel = false,
@@ -188,12 +208,15 @@ class HomeLoader(
                 cover = last.coverData,
                 minutesLeft = minutes,
                 progress = minutes?.let { episode.lastSecondSeen.toFloat() / episode.totalSeconds },
+                resumeAgain = !target.isNext && episode.id in animeAgain,
+                isFinished = target.isFinished,
             )
         } else {
             val last = mangaByChapter.getValue(target.history.itemId)
             val chapter = getNextChapters.await(id, onlyUnread = false).firstOrNull { it.id == target.itemId }
                 ?: return null
             val isNovel = LnReaderNovelSource.isLnReaderId(last.coverData.sourceId)
+            val again = !target.isNext && chapter.id in mangaAgain
             HomeBanner(
                 isAnime = false,
                 isNovel = isNovel,
@@ -204,7 +227,13 @@ class HomeLoader(
                 itemNumber = chapter.chapterNumber,
                 cover = last.coverData,
                 // A novel saves a paragraph, not a page
-                page = (chapter.lastPageRead + 1).takeIf { chapter.lastPageRead > 0 && !chapter.read && !isNovel },
+                page = (chapter.lastPageRead + 1).takeIf {
+                    chapter.lastPageRead > 0 && (!chapter.read || again) && !isNovel
+                },
+                resumeAgain = again,
+                // The reader opens a read chapter at its start unless told the page
+                resumePage = chapter.lastPageRead.toInt().takeIf { again },
+                isFinished = target.isFinished,
             )
         }
     }
