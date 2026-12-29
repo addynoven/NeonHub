@@ -15,8 +15,6 @@ All in one go.
 **Read manga and novels, watch anime, movies and TV, in one Android app.**
 The best features of the Mihon family of apps, combined in one place for manga, novels and anime. Easy to start, with plenty for power users.
 
-Formerly Neon Hub. Same app: updates, library, backups and downloads carry over.
-
 <p>
   <a href="https://github.com/addynoven/ikki/releases/latest"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faddynoven%2Fikki%2Fcustom%2F.github%2Fbadges%2Fdownloads.json&style=for-the-badge" /></a>
   <a href="https://github.com/addynoven/ikki/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/addynoven/ikki?style=for-the-badge&label=latest" /></a>
@@ -46,14 +44,14 @@ It must match the one in the notes. The APK is signed with a certificate whose S
 
 **Google Play Protect.** Android may show "Harmful app blocked" or "App not installed as app isn't certified" for apps installed outside the Play Store. Play Protect scans apps on the phone and judges them by reputation, so a new app gets flagged often. It is not a verdict on the file. Tap **More details**, then **Install anyway**. If there is no such button, turn off **Play Store > profile picture > Play Protect > Settings > Scan apps with Play Protect**, install, then turn it back on. More detail: [docs/play-protect.md](docs/play-protect.md).
 
-## Coming from Neon Manga?
+## Coming from a very old version?
 
-iKKi uses the app id `com.neonhub.app`, which is new compared with Neon Manga. Your old Neon Manga install stays separate and will not update into it. To move over:
+Versions before 0.22.18 had a different app id. Such an install stays separate and will not update into iKKi. To move over:
 
 1. In the old app, go to **Settings, Data and storage, Create backup** and save the file.
 2. Install iKKi from the latest release.
 3. In iKKi, restore that backup from **Settings, Data and storage**.
-4. Once everything is there, uninstall the old Neon Manga app.
+4. Once everything is there, uninstall the old app.
 
 ## Download
 
@@ -133,7 +131,7 @@ Copyright © 2015 Javier Tomás
 Copyright © 2024 Mihon Open Source Project
 Copyright © 2024 Aniyomi Open Source Project
 Copyright © 2024 The Animetail Open Source Project
-Copyright © 2026 Neon Hub contributors
+Copyright © 2026 iKKi contributors
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
