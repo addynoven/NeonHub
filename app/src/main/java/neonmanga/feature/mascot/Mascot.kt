@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawTransform
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -30,15 +31,40 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.sqrt
 
-private const val PUPIL_REACH_X = 11f
-private const val PUPIL_REACH_Y = 9f
-private const val LIDS_SHUT = 0.85f
 private const val LID_RIM = 8f
 
+// The page's lid: it falls this far from just above each eye.
+private const val LID_DROP = 100f
+private const val LID_LEFT_TOP = 278f
+private const val LID_RIGHT_TOP = 270f
+private const val LASH_FROM = 0.85f
+private const val RIM_FROM = 0.96f
+
+private val Head = setOf(
+    MascotPart.HornLeft,
+    MascotPart.HornRight,
+    MascotPart.Head,
+    MascotPart.Cheeks,
+    MascotPart.EyeLeft,
+    MascotPart.EyeRight,
+    MascotPart.PupilLeft,
+    MascotPart.PupilRight,
+    MascotPart.EyesHappy,
+    MascotPart.Eyelids,
+    MascotPart.Mouth,
+    MascotPart.Teeth,
+)
 private val Behind = setOf(MascotPart.Splashes, MascotPart.Rays, MascotPart.Sparkles)
 private val Pupils = setOf(MascotPart.PupilLeft, MascotPart.PupilRight)
 private val Eyes = listOf(MascotPart.EyeLeft, MascotPart.EyeRight)
+private val EyeParts = setOf(
+    MascotPart.EyeLeft,
+    MascotPart.EyeRight,
+    MascotPart.PupilLeft,
+    MascotPart.PupilRight,
+)
 
 private val paths: Map<MascotShape, Path> by lazy {
     MascotPart.entries.flatMap { it.shapes }.associateWith { PathParser().parsePathString(it.path).toPath() }
@@ -79,19 +105,62 @@ fun Mascot(
             .graphicsLayer {
                 transformOrigin = TransformOrigin(0.5f, 0f)
                 rotationZ = state.swingAngle
-                translationY = -state.lift * size.height
+                translationY = -state.lift * size.height + state.dropY.dp.toPx()
                 // Holes are cut out of the mascot alone, not out of what is behind it.
                 if (mono != null) compositingStrategy = CompositingStrategy.Offscreen
             },
     ) {
-        val scale = size.minDimension / pose.side
+        val side = size.minDimension
+        // Turns and squashes around its feet, as the approved page does.
+        val feet = Offset(size.width / 2, (size.height + side) / 2)
+        val scale = side / pose.side
         withTransform({
-            translate((size.width - size.minDimension) / 2, (size.height - size.minDimension) / 2)
+            rotate(state.turn, feet)
+            scale(1f / sqrt(state.squash), state.squash, feet)
+            translate((size.width - side) / 2, (size.height - side) / 2)
             scale(scale, scale, Offset.Zero)
             translate(-pose.left, -pose.top)
         }) {
-            drawMascot(pose, state, MascotBrush(accent, sparkColor, mono))
+            drawMascot(MascotFigure(pose.parts, pose), state, MascotBrush(accent, sparkColor, mono))
         }
+    }
+}
+
+/** The square of the art a figure stands in; its bottom centre is where the figure is placed. */
+internal class MascotBox(val left: Float, val top: Float, val side: Float)
+
+/** Which parts to draw, and what a script does to some of them. */
+internal class MascotFigure(
+    val parts: List<MascotPart>,
+    val pose: MascotPose? = null,
+    val moves: Map<MascotPart, DrawTransform.() -> Unit> = emptyMap(),
+    val alphas: Map<MascotPart, Float> = emptyMap(),
+)
+
+/**
+ * One monster of a moment, placed like on the approved page: its [box] is [size] wide with its bottom
+ * centre at ([x], [y]), turned and squashed around that point. All in the current units.
+ */
+internal fun DrawScope.drawMonster(
+    state: MascotState,
+    figure: MascotFigure,
+    box: MascotBox,
+    size: Float,
+    x: Float,
+    y: Float,
+    spark: Color,
+    accent: Color = MascotAccent.Lime,
+    grow: Float = 1f,
+) {
+    val scale = size / box.side
+    withTransform({
+        translate(x, y)
+        rotate(state.turn, Offset.Zero)
+        scale(1f / sqrt(state.squash) * grow, state.squash * grow, Offset.Zero)
+        scale(scale, scale, Offset.Zero)
+        translate(-box.left - box.side / 2, -box.top - box.side)
+    }) {
+        drawMascot(figure, state, MascotBrush(accent, spark, null))
     }
 }
 
@@ -101,80 +170,115 @@ private class MascotBrush(val accent: Color, val spark: Color, val mono: Color?)
         MascotColor.Paper -> MascotPaperColor
         MascotColor.Accent -> accent
         MascotColor.Spark -> spark
+        MascotColor.Cover -> MascotCoverColor
+        MascotColor.Spine -> MascotSpineColor
+        MascotColor.Tan -> MascotTanColor
     }
 
     fun blend(color: MascotColor) =
         if (mono != null && color == MascotColor.Paper) BlendMode.Clear else BlendMode.SrcOver
 }
 
-private fun DrawScope.drawMascot(pose: MascotPose, state: MascotState, brush: MascotBrush) {
-    pose.parts.filter { it in Behind }.forEach { drawPart(it, pose, brush) }
+private fun DrawScope.drawMascot(figure: MascotFigure, state: MascotState, brush: MascotBrush) {
+    val hasEyes = MascotPart.EyeLeft in figure.parts
+    val parts = figure.parts.filterNot {
+        (state.rightHandAway && it == MascotPart.HandRight) ||
+            (hasEyes && !state.happy && it == MascotPart.EyesHappy) ||
+            (hasEyes && state.happy && it in EyeParts)
+    }
+    parts.filter { it in Behind }.forEach { drawPart(it, figure, state, brush) }
     // The white edge goes under every part, so overlapping parts share one outline.
     if (brush.mono == null) {
         val edge = Stroke(width = MASCOT_OUTLINE_WIDTH, join = StrokeJoin.Round)
-        pose.parts.forEach { part ->
-            turned(part, pose) {
+        parts.forEach { part ->
+            placed(part, figure, state) {
                 part.shapes.filter { it.edge }.forEach {
                     drawPath(paths.getValue(it), MascotPaperColor, style = edge)
                 }
             }
         }
     }
-    pose.parts.filterNot { it in Behind }.forEach { part ->
-        if (part in Pupils) {
-            // The move is outside the pose's turn, so left stays screen left even upside down.
-            withTransform({
-                translate(state.lookX * PUPIL_REACH_X, state.lookY * PUPIL_REACH_Y)
-            }) { drawPart(part, pose, brush) }
-        } else {
-            drawPart(part, pose, brush)
-        }
-        if (part == MascotPart.PupilRight) drawLids(pose, state.lids, brush)
+    parts.filterNot { it in Behind }.forEach { part ->
+        drawPart(part, figure, state, brush)
+        if (part == MascotPart.PupilRight) drawLids(figure, state, brush)
+    }
+    // Eyes that turn happy mid script: the arcs take the place of the eyes.
+    if (hasEyes && state.happy && MascotPart.EyesHappy !in parts) {
+        drawPart(MascotPart.EyesHappy, figure, state, brush)
     }
 }
 
-private fun DrawScope.drawLids(pose: MascotPose, closed: Float, brush: MascotBrush) {
-    if (closed <= 0f) return
-    Eyes.forEach { eye ->
-        turned(eye, pose) {
+private fun DrawScope.drawLids(figure: MascotFigure, state: MascotState, brush: MascotBrush) {
+    if (state.lids <= 0f) return
+    val lashes = MascotPart.Eyelids.shapes
+    Eyes.forEachIndexed { index, eye ->
+        val open = if (index == 0) state.openLeft else state.openRight
+        val closed = (state.lids * (1f - open)).coerceIn(0f, 1f)
+        if (closed <= 0f) return@forEachIndexed
+        placed(eye, figure, state) {
             val outline = paths.getValue(eye.shapes.first())
             val bounds = outline.getBounds()
-            // A little wider than the eye, so no white rim survives.
+            val top = if (index == 0) LID_LEFT_TOP else LID_RIGHT_TOP
             clipPath(outline) {
                 drawRect(
                     brush.color(MascotColor.Ink),
-                    topLeft = Offset(bounds.left - 2f, bounds.top - 2f),
-                    size = Size(bounds.width + 4f, (bounds.height + 4f) * closed),
+                    topLeft = Offset(bounds.left - 2f, top),
+                    size = Size(bounds.width + 4f, LID_DROP * closed),
                 )
             }
             // The clip leaves a hairline of the white eye around its rim.
-            if (closed >= 1f) drawPath(outline, brush.color(MascotColor.Ink), style = Stroke(width = LID_RIM))
+            if (closed > RIM_FROM) drawPath(outline, brush.color(MascotColor.Ink), style = Stroke(width = LID_RIM))
         }
-    }
-    if (closed > LIDS_SHUT) drawPart(MascotPart.Eyelids, pose, brush)
-}
-
-private fun DrawScope.drawPart(part: MascotPart, pose: MascotPose, brush: MascotBrush) {
-    turned(part, pose) {
-        part.shapes.forEach { shape ->
-            val style = if (shape.stroke > 0f) {
-                Stroke(width = shape.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            } else {
-                Fill
-            }
-            drawPath(
-                paths.getValue(shape),
-                brush.color(shape.color),
-                style = style,
-                blendMode = brush.blend(shape.color),
-            )
+        if (closed > LASH_FROM && !state.happy) {
+            placed(MascotPart.Eyelids, figure, state) { drawShape(lashes[index], brush) }
         }
     }
 }
 
-private fun DrawScope.turned(part: MascotPart, pose: MascotPose, draw: DrawScope.() -> Unit) {
-    if (part !in pose.turned) return draw()
-    withTransform({ rotate(pose.turn, Offset(pose.turnX, pose.turnY)) }) { draw() }
+private fun DrawScope.drawPart(part: MascotPart, figure: MascotFigure, state: MascotState, brush: MascotBrush) {
+    val alpha = figure.alphas[part] ?: 1f
+    placed(part, figure, state) {
+        part.shapes.forEach { drawShape(it, brush, alpha) }
+    }
+}
+
+private fun DrawScope.drawShape(shape: MascotShape, brush: MascotBrush, alpha: Float = 1f) {
+    val style = if (shape.stroke > 0f) {
+        Stroke(width = shape.stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    } else {
+        Fill
+    }
+    drawPath(
+        paths.getValue(shape),
+        brush.color(shape.color),
+        alpha = alpha,
+        style = style,
+        blendMode = brush.blend(shape.color),
+    )
+}
+
+/** Draws with everything that moves [part]: the pose's turn, the head, the gaze and the eye size. */
+private fun DrawScope.placed(part: MascotPart, figure: MascotFigure, state: MascotState, draw: DrawScope.() -> Unit) {
+    val move = figure.moves[part]
+    val pose = figure.pose
+    withTransform({
+        if (move != null) {
+            move()
+            return@withTransform
+        }
+        // The gaze is outside the pose's turn, so left stays screen left even upside down.
+        if (part in Pupils && pose != null) translate(state.lookX * state.reachX, state.lookY * state.reachY)
+        if (pose != null && part in pose.turned) rotate(pose.turn, Offset(pose.turnX, pose.turnY))
+        if (part in Head) {
+            translate(0f, state.headY)
+            rotate(state.headTurn, Offset(MascotPart.Head.pivotX, MascotPart.Head.pivotY))
+        }
+        if (part in Pupils && pose == null) translate(state.lookX * state.reachX, state.lookY * state.reachY)
+        if (part in EyeParts && part != MascotPart.EyesHappy) {
+            val pivot = Offset(MascotPart.Eyelids.pivotX, MascotPart.Eyelids.pivotY)
+            scale(state.eyeSize, state.eyeSize, pivot)
+        }
+    }) { draw() }
 }
 
 @Preview

@@ -178,6 +178,20 @@ Built and unit tested, **not yet tested on a device**. Settings > Advanced > "Te
 | Removed | Simple mode and its screens, including the Neko-style Library, Feed, Browse and title header. |
 | Code | `data/defaultsources/`, `domain/ui/defaults/`, `presentation/more/onboarding/SourcesStep.kt`, `config/default-sources.json` (identical to the asset). |
 
+## One related row, one Recommendations button (2026-12-29)
+
+The entry page (anime, manga, novel) has one row for the series: the order (with "You are here"), then what it is
+based on or was adapted to, then side stories and spin-offs, the reason captioned on each cover, headed "Watch order" /
+"Reading order" or "Related". This replaces the side-story chip and the Recommendations row described above. One
+**Recommendations** button (or overflow entry) opens a cover grid of the merged four-tier list the row used to show
+(same tiers, no cap on the list, no title twice; a provider
+answer holds up to 25). The separate AniList-only screen and the "More like these" page are gone. Recommendations
+off in Settings means no button.
+
+Auto-tracking (2026-12-29): a failed tracker search is an error and the entry stays pending; an entry is only settled
+once it has a track, or the user declined or untracked it. With nothing to link it is asked again the next time it is
+read or watched, at most once a day. What earlier builds settled without a track is tried again.
+
 ## Anikku batch: lock times, lewd filter, tag sort, phone fonts, batch recommendations (2026-12-28)
 
 Copied from Anikku (TachiyomiSY lineage), credited in `NOTICE`. All off or invisible until the user turns them on.
@@ -290,3 +304,14 @@ adult titles ("Mature" alone does not count), with the switch in Settings > Appe
 
 Auto-track also takes an entry up once it is really being read or watched: three pages of a manga chapter, a
 tenth of a novel chapter, or two minutes of an episode. Never in incognito.
+
+## Monster moments (2026-12-29)
+
+The mascot's approved animations, ported from the preview page: a paw on pull-to-refresh, the head that drops
+in on More, poke reactions, a one-time What's new card, the app opening (Android 12+), no search results, no
+internet, downloads finished, a finished series, the night owl, `rawr`, and a page-turning loader after one
+second of full-screen loading. Settings > Appearance > Monster moments, on by default; the easter eggs stay when
+it is off. Never in the reader or player, and never for errors, slow networks or loading inside them. With
+system animations off nothing travels. A new release's card text goes in `whatsNewFor`
+(`neonmanga/feature/mascot/WhatsNewLine.kt`). Debug builds can play a moment with
+`neonmanga.debug.monster.MonsterReceiver`.

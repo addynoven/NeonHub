@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Nome categoria non valido</string>
   <string name="pref_source_related_mangas">Suggerimenti</string>
   <string name="pref_source_related_mangas_summary">Mostra i suggerimenti del sito web durante la visualizzazione della voce</string>
-  <string name="related_mangas_website_suggestions">Suggerimenti Sito Web</string>
-  <string name="related_mangas_more">Più simili a questi...</string>
   <string name="saved_searches_delete">Ricerche salvate (Tieni premuto per eliminare)</string>
   <string name="pref_expand_related_animes">Espandi Suggerimenti</string>
   <string name="pref_expand_related_animes_summary">Se disattivato, i suggerimenti non caricheranno automaticamente &amp; mostra espansa</string>

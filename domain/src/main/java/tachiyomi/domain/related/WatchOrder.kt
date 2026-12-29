@@ -34,6 +34,44 @@ object WatchOrder {
                 chain.any { it !is Item.External || it.media.kind != RelatedKind.CURRENT }
     }
 
+    /** Everything of the same series in one list: see [row]. */
+    data class Row<L>(
+        val items: List<Item<L>>,
+        /** Whether there is an order to name: something besides "you are here" is in the chain. */
+        val hasChain: Boolean,
+    )
+
+    /**
+     * The order chain, then the adaptations and sources, then the side stories, no entry twice. A chain of only
+     * "you are here" is left out.
+     *
+     * @param keyOf what makes two source entries the same one.
+     */
+    fun <L> row(merged: Merged<L>, keyOf: (L) -> Any?): Row<L> {
+        val hasChain = merged.chain.any { it !is Item.External || it.media.kind != RelatedKind.CURRENT }
+        val all = merged.chain.takeIf { hasChain }.orEmpty() + merged.adaptations + merged.sideStories
+        val locals = mutableSetOf<Any?>()
+        val externals = mutableListOf<RelatedMedia>()
+        val items = all.filter { item ->
+            when (item) {
+                is Item.Local -> locals.add(keyOf(item.entry))
+                is Item.External -> externals.none { isSameMedia(it, item.media) }.also { externals += item.media }
+            }
+        }
+        return Row(items, hasChain)
+    }
+
+    /**
+     * One provider's id is one title. Another provider's counts as the same only with the same name, format and
+     * year, so an anime and the manga of the same name both stay.
+     */
+    private fun isSameMedia(a: RelatedMedia, b: RelatedMedia): Boolean =
+        if (a.providerId == b.providerId) {
+            a.externalId == b.externalId
+        } else {
+            a.format != null && a.format == b.format && a.year == b.year && a.title.equals(b.title, ignoreCase = true)
+        }
+
     /**
      * @param local the source's relations as (entry, group label like "Sequel") pairs, titles from [titleOf].
      * The ones the provider does not know come first, the others replace the provider's item so a tap opens
@@ -68,18 +106,42 @@ object WatchOrder {
     }
 
     /**
-     * One recommendation row: the source's own first, then the provider's, no title twice, capped.
+     * The recommendations: all of the source's own first, then all of the provider's, no title twice. Two source
+     * entries with the same name count as one title, whatever their urls. A work of the related row is left out,
+     * by its name or by the provider's id, which holds when the provider lists it under another name.
+     *
+     * @param alreadyShown the names of the open entry and of the source entries in the related row.
      */
     fun <L> recommendations(
         local: List<L>,
         titles: RelatedTitles,
+        alreadyShown: List<String> = emptyList(),
         titleOf: (L) -> String,
-        limit: Int = 12,
     ): List<Item<L>> {
-        val localItems = local.map { Item.Local(it, null) }
+        val related = titles.chain + titles.sideStories + titles.adaptations
+        val shown = alreadyShown + related.map { it.title }
+        fun isShown(title: String) = shown.any { TitleMatcher.isSameTitle(it, title) }
+
+        val localItems = local.filterNot { isShown(titleOf(it)) }.map { Item.Local(it, null) }
         val external = titles.recommendations
+            .filterNot { media -> isShown(media.title) || related.any { isSameId(it, media) } }
             .filter { media -> local.none { TitleMatcher.isSameTitle(titleOf(it), media.title) } }
             .map { Item.External(it, position = null) }
-        return (localItems + external).take(limit)
+        return (localItems + external).distinctBy { item ->
+            val title = when (item) {
+                is Item.Local -> titleOf(item.entry)
+                is Item.External -> item.media.title
+            }
+            // Punctuation is kept: it can be all that tells two seasons apart.
+            title.trim().lowercase().replace(WHITESPACE, " ")
+        }
     }
+
+    /** MyAnimeList numbers anime and manga apart, so the two kinds are told apart where both formats are known. */
+    private fun isSameId(a: RelatedMedia, b: RelatedMedia) =
+        a.providerId == b.providerId &&
+            a.externalId == b.externalId &&
+            (a.format == null || b.format == null || a.isAnime == b.isAnime)
+
+    private val WHITESPACE = Regex("\\s+")
 }

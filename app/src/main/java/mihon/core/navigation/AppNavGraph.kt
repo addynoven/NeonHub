@@ -5,7 +5,6 @@ import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.category.LockTimesScreen
 import eu.kanade.presentation.category.SortTagsScreen
 import eu.kanade.presentation.category.SourceCategoriesScreen
-import eu.kanade.presentation.entries.RecommendsScreen
 import eu.kanade.presentation.entries.anime.EpisodeOptionsDialogScreen
 import eu.kanade.presentation.library.BatchRecommendationsScreen
 import eu.kanade.presentation.more.settings.screen.DiscordAccountsScreen
@@ -333,9 +332,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<StorageRoute> {
         StorageTab()
-    }
-    entry<RecommendsRoute> { route ->
-        RecommendsScreen(title = route.title, isManga = route.isManga, sourceId = route.sourceId)
     }
     entry<NetworkStreamRoute> {
         NetworkStreamScreen()

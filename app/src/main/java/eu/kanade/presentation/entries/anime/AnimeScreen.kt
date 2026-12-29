@@ -199,7 +199,7 @@ fun AnimeScreen(
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     // KMK -->
-    onRelatedAnimesScreenClick: () -> Unit,
+    onRelatedAnimesScreenClick: (() -> Unit)?,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
     downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
@@ -443,7 +443,7 @@ private fun AnimeScreenSmallImpl(
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     // KMK -->
-    onRelatedAnimesScreenClick: () -> Unit,
+    onRelatedAnimesScreenClick: (() -> Unit)?,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
     downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
@@ -542,7 +542,7 @@ private fun AnimeScreenSmallImpl(
                     titleAlphaProvider = { titleAlpha },
                     backgroundAlphaProvider = { backgroundAlpha },
                     isManga = false,
-                    sourceId = state.anime.source,
+                    onClickRecommendations = onRelatedAnimesScreenClick,
                     modifier = Modifier.onSizeChanged { toolbarHeight = it.height },
                 )
             },
@@ -604,6 +604,7 @@ private fun AnimeScreenSmallImpl(
 
             PullRefresh(
                 refreshing = state.isRefreshingData,
+                items = state.episodes.size + state.seasons.size,
                 onRefresh = onRefresh,
                 enabled = !isAnySelected,
                 indicatorPadding = PaddingValues(top = topPadding),
@@ -707,15 +708,12 @@ private fun AnimeScreenSmallImpl(
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
                         RelatedTitlesSection(
-                            currentTitles = listOf(state.anime.title, state.anime.ogTitle),
-                            relations = state.relatedAnime,
-                            sourceRecommendations = state.relatedSourceRecommendations,
+                            local = state.relatedOrder,
                             titles = state.relatedTitles,
                             onRelatedClick = onRelatedAnimeClicked,
                             onRelatedLongClick = onRelatedAnimeLongClicked,
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
-                            onSeeAll = onRelatedAnimesScreenClick.takeIf { state.hasKeywordRecommendations },
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                         )
                     }
@@ -727,9 +725,7 @@ private fun AnimeScreenSmallImpl(
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
                         EntryRecommendsButton(
-                            title = state.anime.title,
-                            isManga = false,
-                            sourceId = state.anime.source,
+                            onClick = onRelatedAnimesScreenClick,
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                         )
                     }
@@ -919,7 +915,7 @@ fun AnimeScreenLargeImpl(
     onRelatedMediaClick: (RelatedMedia) -> Unit,
     onRelatedMediaLongClick: (RelatedMedia) -> Unit,
     // KMK -->
-    onRelatedAnimesScreenClick: () -> Unit,
+    onRelatedAnimesScreenClick: (() -> Unit)?,
     onRefreshRelatedClick: () -> Unit,
     // KMK <--
     downloadProgressProvider: (Long) -> EpisodeDownloadProgress = { EpisodeDownloadProgress() },
@@ -1006,7 +1002,7 @@ fun AnimeScreenLargeImpl(
                     titleAlphaProvider = { 1f },
                     backgroundAlphaProvider = { 1f },
                     isManga = false,
-                    sourceId = state.anime.source,
+                    onClickRecommendations = onRelatedAnimesScreenClick,
                 )
             },
             bottomBar = {
@@ -1065,6 +1061,7 @@ fun AnimeScreenLargeImpl(
         ) { contentPadding ->
             PullRefresh(
                 refreshing = state.isRefreshingData,
+                items = state.episodes.size + state.seasons.size,
                 onRefresh = onRefresh,
                 enabled = !isAnySelected,
                 indicatorPadding = PaddingValues(
@@ -1157,15 +1154,12 @@ fun AnimeScreenLargeImpl(
                                 span = { GridItemSpan(maxLineSpan) },
                             ) {
                                 RelatedTitlesSection(
-                                    currentTitles = listOf(state.anime.title, state.anime.ogTitle),
-                                    relations = state.relatedAnime,
-                                    sourceRecommendations = state.relatedSourceRecommendations,
+                                    local = state.relatedOrder,
                                     titles = state.relatedTitles,
                                     onRelatedClick = onRelatedAnimeClicked,
                                     onRelatedLongClick = onRelatedAnimeLongClicked,
                                     onRelatedMediaClick = onRelatedMediaClick,
                                     onRelatedMediaLongClick = onRelatedMediaLongClick,
-                                    onSeeAll = onRelatedAnimesScreenClick.takeIf { state.hasKeywordRecommendations },
                                     modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                 )
                             }
@@ -1177,9 +1171,7 @@ fun AnimeScreenLargeImpl(
                                 span = { GridItemSpan(maxLineSpan) },
                             ) {
                                 EntryRecommendsButton(
-                                    title = state.anime.title,
-                                    isManga = false,
-                                    sourceId = state.anime.source,
+                                    onClick = onRelatedAnimesScreenClick,
                                     modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                 )
                             }

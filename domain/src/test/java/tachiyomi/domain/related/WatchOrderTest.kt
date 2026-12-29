@@ -64,12 +64,48 @@ class WatchOrderTest {
     }
 
     @Test
-    fun `recommendations merge into one capped row without duplicates`() {
-        val row = WatchOrder.recommendations(listOf("Other", "Local pick"), titles, { it }, limit = 3)
+    fun `recommendations keep everything found, the source's first`() {
+        val local = (1..20).map { "Local $it" }
 
-        row.size shouldBe 3
-        (row[0] as WatchOrder.Item.Local).entry shouldBe "Other"
-        (row[2] as WatchOrder.Item.External).media.title shouldBe "Yet Another"
+        val list = WatchOrder.recommendations(local + "Other", titles) { it }
+
+        list.size shouldBe 22
+        (list.last() as WatchOrder.Item.External).media.title shouldBe "Yet Another"
+    }
+
+    @Test
+    fun `no title is recommended twice`() {
+        // Source entries stand for url and title: the same name under another url is the same title.
+        val local = listOf("/a" to "Same Name", "/b" to "same  name ", "/c" to "Same Name!")
+        val found = RelatedTitles(
+            recommendations = listOf(
+                media("1", "Same Name", RelatedKind.RECOMMENDATION),
+                media("2", "Twin", RelatedKind.RECOMMENDATION),
+                media("3", "Twin", RelatedKind.RECOMMENDATION),
+            ),
+        )
+
+        val list = WatchOrder.recommendations(local, found) { it.second }
+
+        list.map {
+            (it as? WatchOrder.Item.Local)?.entry?.first ?: (it as WatchOrder.Item.External).media.externalId
+        } shouldBe listOf("/a", "/c", "2")
+    }
+
+    @Test
+    fun `a work of the related row is not recommended again, whatever the provider calls it`() {
+        val found = titles.copy(
+            recommendations = listOf(
+                media("3", "Sanbanme", RelatedKind.RECOMMENDATION),
+                media("90", "show: special", RelatedKind.RECOMMENDATION),
+                media("91", "My Own Name", RelatedKind.RECOMMENDATION),
+                media("92", "New One", RelatedKind.RECOMMENDATION),
+            ),
+        )
+
+        val list = WatchOrder.recommendations(listOf("Show 2", "Show 3"), found, listOf("My Own Name")) { it }
+
+        list.map { (it as WatchOrder.Item.External).media.title } shouldBe listOf("New One")
     }
 
     @Test
@@ -92,5 +128,67 @@ class WatchOrderTest {
         val sideOnly = RelatedTitles(sideStories = titles.sideStories)
         WatchOrder.merge(emptyList<Pair<String, String?>>(), sideOnly) { it }.hasOrder shouldBe true
         WatchOrder.merge(listOf("Show 3" to "Sequel"), RelatedTitles.EMPTY) { it }.hasOrder shouldBe true
+    }
+
+    private fun <L> WatchOrder.Row<L>.names() = items.map {
+        (it as? WatchOrder.Item.Local<L>)?.entry?.toString() ?: (it as WatchOrder.Item.External).media.title
+    }
+
+    private fun row(titles: RelatedTitles, local: List<Pair<String, String?>> = emptyList()) =
+        WatchOrder.row(WatchOrder.merge(local, titles) { it }) { it }
+
+    @Test
+    fun `the row holds the order, then the adaptations, then the side stories`() {
+        val row = row(titles.copy(adaptations = listOf(media("8", "Show: The Book", RelatedKind.SOURCE))))
+
+        row.names() shouldBe
+            listOf("Show", "Show 2", "Show 3", "Show: The Book", "Show: Special", "Show: Movie")
+        row.hasChain shouldBe true
+    }
+
+    @Test
+    fun `nothing is in the row twice`() {
+        val row = row(
+            titles.copy(sideStories = titles.sideStories + titles.chain.first() + titles.sideStories.first()),
+            local = listOf("Extra" to "Other", "Extra" to "Side story"),
+        )
+
+        row.names() shouldBe listOf("Extra", "Show", "Show 2", "Show 3", "Show: Special", "Show: Movie")
+    }
+
+    @Test
+    fun `two providers naming the same work give one card, another format stays`() {
+        val anime = media("9", "Show", RelatedKind.SIDE_STORY).copy(format = "TV", year = 2001)
+        val row = row(
+            RelatedTitles(
+                adaptations = listOf(anime.copy(providerId = "other", externalId = "1")),
+                sideStories = listOf(anime, anime.copy(externalId = "10", format = "MANGA")),
+            ),
+        )
+
+        row.items.size shouldBe 2
+    }
+
+    @Test
+    fun `without a real chain there is no order heading and no you are here`() {
+        val row = row(
+            RelatedTitles(
+                chain = listOf(media("2", "Show 2", RelatedKind.CURRENT)),
+                adaptations = listOf(media("8", "Show 2", RelatedKind.SOURCE)),
+            ),
+        )
+
+        row.hasChain shouldBe false
+        row.items.map { (it as WatchOrder.Item.External).media.externalId } shouldBe listOf("8")
+    }
+
+    @Test
+    fun `a title with nothing related has an empty row`() {
+        val standalone = RelatedTitles(
+            chain = listOf(media("2", "Show 2", RelatedKind.CURRENT)),
+            recommendations = titles.recommendations,
+        )
+
+        row(standalone).items shouldBe emptyList()
     }
 }

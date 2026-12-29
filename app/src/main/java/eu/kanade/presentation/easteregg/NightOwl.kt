@@ -13,8 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import neonmanga.feature.mascot.Mascot
-import neonmanga.feature.mascot.MascotPose
+import neonmanga.feature.mascot.SleeperMonster
 import tachiyomi.domain.easteregg.isNightOwlTime
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -35,7 +34,7 @@ fun NightOwlHeader(day: @Composable () -> Unit) {
             verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Mascot(pose = MascotPose.Sleeping, modifier = Modifier.size(108.dp))
+            SleeperMonster(Modifier.size(108.dp))
             Text(
                 text = stringResource(TLMR.strings.night_owl_line),
                 style = MaterialTheme.typography.bodyMedium,

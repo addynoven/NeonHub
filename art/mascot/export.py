@@ -20,7 +20,8 @@ KOTLIN = ROOT / "app/src/main/java/neonmanga/feature/mascot/MascotArt.kt"
 NS = "{http://www.w3.org/2000/svg}"
 
 # Named colours. A variant only changes accent and spark, never the art.
-PALETTE = {"ink": "#000000", "paper": "#FBFCF7", "outline": "#FBFCF7", "accent": "#B6FF00", "spark": "#FBFCF7"}
+PALETTE = {"ink": "#000000", "paper": "#FBFCF7", "outline": "#FBFCF7", "accent": "#B6FF00", "spark": "#FBFCF7",
+           "cover": "#A4552E", "spine": "#7D3D1E", "tan": "#F1C27A"}
 VARIANTS = {
     "lime": {},
     "midnight": {"accent": "#FF6AF0", "spark": "#B6FF00"},  # Midnight Monster, the secret theme
@@ -31,7 +32,8 @@ ON_LIGHT = {"spark": "#000000"}  # rays and stars must show on a light backgroun
 DISC = "#1D1E23"
 NIGHT = "#0F1014"
 OUTLINE_WIDTH = 22
-OUTLINED = ["body", "horn-left", "horn-right", "head", "book", "hand-left", "hand-right", "hat"]
+OUTLINED = ["body", "horn-left", "horn-right", "head", "book", "closed", "hand-left", "hand-right", "hat"]
+EDGED = ["ink", "cover"]  # the colours of those parts that get the white edge
 
 # --- poses: which parts, which square of the art (cx, cy, side), and an optional turn ---
 FACE = ["cheeks", "eye-left", "eye-right", "pupil-left", "pupil-right", "mouth", "teeth"]
@@ -352,6 +354,98 @@ def lettering_vector_xml():
     ])
 
 
+def wake_avd():
+    """The splash on Android 12 and up: asleep, then the right eye opens and the head lifts. Android 12
+    draws it on the system splash, which stays up for longer than this takes."""
+    names = POSES["sleeping"][0]
+    pal = PALETTE
+    x, y, side, _ = viewport(LAUNCHER)
+
+    def path(d, colour, width=0, name=None):
+        attrs = [f'android:name="{name}"'] if name else []
+        attrs.append(f'android:pathData="{d}"')
+        if width:
+            attrs += [f'android:strokeColor="{pal[colour]}"', f'android:strokeWidth="{width:g}"',
+                      'android:strokeLineJoin="round"', 'android:strokeLineCap="round"']
+        else:
+            attrs.append(f'android:fillColor="{pal[colour]}"')
+        return "<path " + " ".join(attrs) + " />"
+
+    def shapes(part, prefix=None):
+        return [path(d, c, w, f"{prefix}{i}" if prefix else None) for i, (d, c, w, _) in enumerate(PARTS[part]["shapes"])]
+
+    def group(name, body, **attrs):
+        head = " ".join([f'android:name="{name}"'] + [f'android:{k}="{v:g}"' for k, v in attrs.items()])
+        return [f"<group {head}>", *body, "</group>"]
+
+    def edge(part):
+        return [path(d, "outline", OUTLINE_WIDTH) for d, c, w, direct in PARTS[part]["shapes"]
+                if direct and c in EDGED and not w and part in OUTLINED]
+
+    # A lid is the eye's own outline in ink, rolled up towards its top to open.
+    def lid(eye, top):
+        d = PARTS[eye]["shapes"][0][0]
+        return group(f"lid_{eye[4:]}", [path(d, "ink"), path(d, "ink", 8)], pivotY=top)
+
+    face = (
+        shapes("cheeks") + shapes("eye-left") + shapes("eye-right")
+        + group("pupils", shapes("pupil-left") + shapes("pupil-right"))
+        + lid("eye-left", 282.5) + lid("eye-right", 274.5)
+        + [path(PARTS["eyelids"]["shapes"][0][0], "paper", 11, "lash_left"),
+           path(PARTS["eyelids"]["shapes"][1][0], "paper", 11, "lash_right")]
+        + shapes("mouth") + shapes("teeth")
+    )
+    head_parts = shapes("horn-left") + shapes("horn-right") + shapes("head") + face
+    body = [*shapes("splashes"), *edge("body"), *[e for p in HEAD for e in edge(p)], *shapes("body"),
+            *group("head", head_parts, pivotX=512, pivotY=470, rotation=-6),
+            *[line for p in HOLD for line in edge(p)], *[line for p in HOLD for line in shapes(p)],
+            *shapes("zzz", "zzz")]
+    assert "zzz" in names
+
+    def target(name, *animators):
+        return "\n".join([
+            f'    <target android:name="{name}">',
+            '        <aapt:attr name="android:animation">',
+            "            <set>",
+            *["                <objectAnimator " + " ".join(f'android:{k}="{v}"' for k, v in a.items()) + " />"
+              for a in animators],
+            "            </set>",
+            "        </aapt:attr>",
+            "    </target>",
+        ])
+
+    def move(prop, start, end, offset, duration, kind="floatType"):
+        return {"propertyName": prop, "valueFrom": start, "valueTo": end, "startOffset": offset,
+                "duration": duration, "valueType": kind,
+                "interpolator": "@android:interpolator/fast_out_slow_in"}
+
+    targets = [
+        target("head", move("rotation", -6, 0, 160, 300)),
+        target("lid_right", move("scaleY", 1, 0, 160, 220)),
+        target("lash_right", move("strokeAlpha", 1, 0, 160, 60)),
+        target("pupils", move("translateX", 0, 5.2, 260, 180)),
+        *[target(f"zzz{i}", move("strokeAlpha", 1, 0, 160, 240)) for i in range(len(PARTS["zzz"]["shapes"]))],
+    ]
+    return "\n".join([
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<!-- Generated by art/mascot/export.py. Do not edit. -->",
+        '<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"',
+        '    xmlns:aapt="http://schemas.android.com/aapt">',
+        '    <aapt:attr name="android:drawable">',
+        "        <vector",
+        '            android:width="108dp" android:height="108dp"',
+        f'            android:viewportWidth="{side:g}" android:viewportHeight="{side:g}">',
+        f'            <group android:translateX="{-x:g}" android:translateY="{-y:g}">',
+        *["                " + line for line in body],
+        "            </group>",
+        "        </vector>",
+        "    </aapt:attr>",
+        *targets,
+        "</animated-vector>",
+        "",
+    ])
+
+
 # --- Kotlin -------------------------------------------------------------------------------------------
 
 def camel(name):
@@ -377,9 +471,12 @@ def kotlin():
         "",
         "internal val MascotInkColor = " + argb(PALETTE["ink"]),
         "internal val MascotPaperColor = " + argb(PALETTE["paper"]),
+        "internal val MascotCoverColor = " + argb(PALETTE["cover"]),
+        "internal val MascotSpineColor = " + argb(PALETTE["spine"]),
+        "internal val MascotTanColor = " + argb(PALETTE["tan"]),
         f"internal const val MASCOT_OUTLINE_WIDTH = {OUTLINE_WIDTH}f",
         "",
-        "internal enum class MascotColor { Ink, Paper, Accent, Spark }",
+        "internal enum class MascotColor { Ink, Paper, Accent, Spark, Cover, Spine, Tan }",
         "",
         "internal class MascotShape(val path: String, val color: MascotColor, val stroke: Float = 0f, val edge: Boolean = false)",
         "",
@@ -396,7 +493,7 @@ def kotlin():
             args = [f'"{d}"', f"MascotColor.{c.capitalize()}"]
             if w:
                 args.append(f"stroke = {w:g}f")
-            if name in OUTLINED and direct and c == "ink" and not w:
+            if name in OUTLINED and direct and c in EDGED and not w:
                 args.append("edge = true")
             out.append(f"            MascotShape({', '.join(args)}),")
         out.append("        ),")
@@ -475,6 +572,7 @@ def export():
 
     write(KOTLIN, kotlin())
     write(MAIN_RES / "drawable/ic_neonhub_lettering.xml", lettering_vector_xml())
+    write(MAIN_RES / "drawable-v31/avd_monster_wake.xml", wake_avd())
 
     # launcher foregrounds: same resource names as before, so aliases and shortcuts keep working
     write(MAIN_RES / "drawable/ic_launcher_neonhub_foreground.xml", vector_xml())

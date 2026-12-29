@@ -10,6 +10,8 @@
 
 ## Queue
 
+- Monster moments: built and checked on an emulator (see `docs/feature-decisions.md`); phone check is the owner's.
+
 | ID | Title | Area | Source | Default | Status |
 |---|---|---|---|---|---|
 | T-01 | Trust all / batch-trust extensions in one tap | Extensions · Trust | Custom | Always on | ✅ In use (6 h daily use, 2026-12-08) |

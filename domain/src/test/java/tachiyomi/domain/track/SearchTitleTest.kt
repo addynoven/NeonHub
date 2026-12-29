@@ -53,4 +53,22 @@ class SearchTitleTest {
             listOf("Kimetsu no Yaiba", "鬼滅の刃")
         SearchTitle.alternativeTitles("A story about other names.") shouldBe emptyList()
     }
+
+    @Test
+    fun `a markdown list of alternative names is read, the links after it are not`() {
+        val description = "A gardener.\n\n**Alternative Names:**\n\n- The Invented Gardener\n- 架空の庭師\n" +
+            "- Le Jardinier Inventé\n- Der Erfundene Gärtner\n\n**Links:**\n- [Somewhere](https://example.com)"
+
+        SearchTitle.alternativeTitles(description) shouldContainExactly
+            listOf("The Invented Gardener", "架空の庭師", "Le Jardinier Inventé", "Der Erfundene Gärtner")
+    }
+
+    @Test
+    fun `a list of names ends where the list stops`() {
+        SearchTitle.alternativeTitles("## Alternative Titles:\n- One Name\nRead it on our site") shouldContainExactly
+            listOf("One Name")
+        SearchTitle.alternativeTitles("Alternative Names:\n- One Name\n[Raw](https://example.com)") shouldContainExactly
+            listOf("One Name")
+        SearchTitle.alternativeTitles("Alternative Names:\n\nA story about a gardener.") shouldBe emptyList()
+    }
 }

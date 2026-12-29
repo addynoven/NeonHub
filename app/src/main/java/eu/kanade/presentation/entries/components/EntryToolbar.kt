@@ -25,7 +25,6 @@ import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.RecommendsRoute
 import mihon.core.navigation.SourceFeedRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Download
@@ -76,8 +75,8 @@ fun EntryToolbar(
     isManga: Boolean,
     modifier: Modifier = Modifier,
     entryId: Long? = null,
-    /** The source of the open entry: a recommendation is looked up there first. */
-    sourceId: Long? = null,
+    /** Opens the Recommendations page. `null` when recommendations are turned off. */
+    onClickRecommendations: (() -> Unit)? = null,
     castConnected: Boolean = false,
     onClickCast: (() -> Unit)? = null,
     onClickHosterPriority: (() -> Unit)? = null,
@@ -283,15 +282,11 @@ fun EntryToolbar(
                         )
                     }
                     // KMK <--
-                    if (recommendsInOverflow) {
+                    if (recommendsInOverflow && onClickRecommendations != null) {
                         add(
                             AppBar.OverflowAction(
                                 title = stringResource(TLMR.strings.label_recommendations),
-                                onClick = {
-                                    navigator.push(
-                                        RecommendsRoute(title = title, isManga = isManga, sourceId = sourceId),
-                                    )
-                                },
+                                onClick = onClickRecommendations,
                             ),
                         )
                     }

@@ -3,7 +3,6 @@ package eu.kanade.presentation.more
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Link
@@ -17,12 +16,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.presentation.easteregg.MascotPeek
+import eu.kanade.presentation.easteregg.MascotPeekRoom
 import eu.kanade.presentation.easteregg.NightOwlHeader
+import eu.kanade.presentation.easteregg.mascotPeekContent
+import eu.kanade.presentation.easteregg.mascotPoke
 import eu.kanade.presentation.easteregg.rememberMascotPeek
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
@@ -38,7 +39,6 @@ import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
-import neonmanga.feature.mascot.rememberMascotState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -46,6 +46,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun MoreScreen(
@@ -73,17 +74,17 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
 ) {
     val mascot = rememberMascotPeek()
-    val logoMascot = rememberMascotState()
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(
-            modifier = Modifier.nestedScroll(mascot.connection),
-            contentPadding = contentPadding,
+            modifier = Modifier.mascotPeekContent(mascot),
+            contentPadding = contentPadding + PaddingValues(top = MascotPeekRoom),
         ) {
             item {
                 NightOwlHeader {
                     LogoHeader(
                         iconPadding = PaddingValues(vertical = 32.dp),
-                        mascot = logoMascot,
+                        mascot = mascot.logo,
+                        iconModifier = Modifier.mascotPoke(mascot),
                     )
                 }
             }
@@ -216,6 +217,6 @@ fun MoreScreen(
                 )
             }
         }
-        MascotPeek(mascot, logoMascot, Modifier.padding(top = contentPadding.calculateTopPadding()))
+        MascotPeek(mascot, contentPadding.calculateTopPadding())
     }
 }

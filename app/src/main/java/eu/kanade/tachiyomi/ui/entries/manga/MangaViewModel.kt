@@ -89,6 +89,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.domain.items.chapter.interactor.FilterChaptersForDownload
+import neonmanga.feature.mascot.RefreshFailures
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -122,6 +123,7 @@ import tachiyomi.domain.items.chapter.model.NoChaptersException
 import tachiyomi.domain.items.chapter.service.calculateChapterGap
 import tachiyomi.domain.items.chapter.service.getChapterSort
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.related.WatchOrder
 import tachiyomi.domain.related.model.RelatedTitles
 import tachiyomi.domain.related.repository.MangaRelatedTitlesRepository
 import tachiyomi.domain.source.manga.model.StubMangaSource
@@ -529,6 +531,7 @@ class MangaViewModel(
             }
         } catch (e: Throwable) {
             if (e is HttpException && e.code == 103) return
+            RefreshFailures.mark()
             checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)
@@ -949,6 +952,7 @@ class MangaViewModel(
                 deadLinks.recordSuccess(deadLinkKey, state.manga.source)
             }
         } catch (e: Throwable) {
+            RefreshFailures.mark()
             checkDeadLink(e)
             val message = if (e is NoChaptersException || e is UnsupportedOperationException) {
                 context.stringResource(MR.strings.no_chapters_error)
@@ -1603,9 +1607,18 @@ class MangaViewModel(
                 .filterIsInstance<RelatedManga.Success>()
                 .flatMap { it.mangaList }
 
-            /** The keyword search produced the Recommendations: "More like these..." has its sections to show. */
-            val hasKeywordRecommendations: Boolean = relatedMangaCollection.orEmpty()
-                .any { it is RelatedManga.Success && (it.keyword.isNotEmpty() || it.isGenre) && !it.isEmpty }
+            /** The Recommendations page: the extension, keyword and genre searches and the providers, in that order. */
+            val recommendations: List<WatchOrder.Item<Manga>> by lazy {
+                WatchOrder.recommendations(
+                    relatedSourceRecommendations.distinctBy { it.url },
+                    relatedTitles,
+                    titleOf = { it.title },
+                    alreadyShown = listOf(manga.title, manga.ogTitle),
+                )
+            }
+
+            val isLoadingRecommendations: Boolean
+                get() = isRelatedMangasFetched != true
             // KMK <--
 
             val isAnySelected by lazy {

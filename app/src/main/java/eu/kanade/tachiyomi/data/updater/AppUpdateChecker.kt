@@ -47,7 +47,8 @@ val RELEASE_TAG: String by lazy {
     if (isNightlyBuildType) {
         "r${BuildConfig.COMMIT_COUNT}"
     } else {
-        "v${BuildConfig.VERSION_NAME}"
+        // release.yml tags v<versionName>-custom
+        "v${BuildConfig.VERSION_NAME}-custom"
     }
 }
 

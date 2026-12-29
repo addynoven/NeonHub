@@ -18,6 +18,8 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSearchViewMo
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
 import eu.kanade.tachiyomi.ui.browse.bulk.BulkFavoriteState
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import neonmanga.feature.mascot.SearchFoundNothing
+import neonmanga.feature.mascot.searchFoundNothing
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -67,6 +69,9 @@ fun GlobalAnimeSearchScreen(
         },
     ) { paddingValues ->
         GlobalSearchContent(
+            // Every source answered, and none had anything
+            nothingFound = !state.searchQuery.isNullOrBlank() &&
+                searchFoundNothing(state.items.values.map { (it as? AnimeSearchItemResult.Success)?.result?.size }),
             items = state.filteredItems,
             isRefreshing = state.isRefreshing,
             canRefresh = state.total > 0,
@@ -94,6 +99,7 @@ internal fun GlobalSearchContent(
     onLongClickItem: (Anime) -> Unit,
     fromSourceId: Long? = null,
     selection: Set<Long> = emptySet(),
+    nothingFound: Boolean = false,
 ) {
     PullRefresh(
         refreshing = isRefreshing,
@@ -105,6 +111,9 @@ internal fun GlobalSearchContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
+            if (nothingFound) {
+                item(key = "monster-nothing-found") { SearchFoundNothing() }
+            }
             items.forEach { (source, result) ->
                 item(key = source.id) {
                     GlobalSearchResultItem(

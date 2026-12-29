@@ -38,14 +38,6 @@ data object StatsRoute : NavKey
 data object StorageRoute : NavKey
 
 @Serializable
-data class RecommendsRoute(
-    val title: String,
-    val isManga: Boolean,
-    /** The source of the entry the screen was opened from; a tapped recommendation is looked up there first. */
-    val sourceId: Long? = null,
-) : NavKey
-
-@Serializable
 data object NetworkStreamRoute : NavKey
 
 @Serializable
