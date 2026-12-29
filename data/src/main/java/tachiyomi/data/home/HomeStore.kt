@@ -6,6 +6,9 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import tachiyomi.data.handlers.anime.AnimeDatabaseHandler
 import tachiyomi.data.handlers.manga.MangaDatabaseHandler
+import tachiyomi.domain.home.BecauseLabel
+import tachiyomi.domain.home.ForYouCard
+import tachiyomi.domain.home.ForYouSaved
 import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowOrder
 import tachiyomi.domain.home.HomeRowSpec
@@ -70,7 +73,10 @@ class HomeStore(
 
     /** Takes a row off Home: an added one is deleted, one the app makes is remembered as hidden. */
     suspend fun remove(row: HomeRowSpec) {
-        if (row.type.isAutomatic || row.type == HomeRowType.PINNED_AUTHOR || row.type == HomeRowType.TAG) {
+        if (
+            row.type.isAutomatic || row.type == HomeRowType.PINNED_AUTHOR || row.type == HomeRowType.TAG ||
+            row.type == HomeRowType.FOR_YOU
+        ) {
             // A pinned author row would come back as an automatic one if it were only deleted
             save(listOf(row.copy(hidden = true)))
         } else {
@@ -96,6 +102,66 @@ class HomeStore(
         }
     }
 
+    /** Forgets which "For you" rows were hidden. */
+    suspend fun showHiddenForYou() {
+        animeHandler.await { homeQueries.deleteRowsOfType(HomeRowType.FOR_YOU.name) }
+    }
+
+    suspend fun forYouRows(): List<ForYouSaved> = animeHandler.await(inTransaction = true) {
+        val cards = homeQueries.selectForYouItems {
+                key,
+                _,
+                title,
+                isAnime,
+                coverUrl,
+                source,
+                url,
+                entryId,
+                adult,
+                genres,
+                label,
+            ->
+            key to ForYouCard(
+                title = title,
+                isAnime = isAnime == 1L,
+                coverUrl = coverUrl,
+                source = source,
+                url = url,
+                entryId = entryId,
+                adult = adult == 1L,
+                genres = genres.split('\n').filter { it.isNotEmpty() },
+                label = BecauseLabel.entries.firstOrNull { it.name == label },
+            )
+        }.awaitAsList().groupBy({ it.first }, { it.second })
+        homeQueries.selectForYou { key, position, preparedAt, retryAt ->
+            ForYouSaved(key, position, preparedAt, retryAt, cards[key].orEmpty())
+        }.awaitAsList()
+    }
+
+    suspend fun saveForYou(rows: List<ForYouSaved>) {
+        animeHandler.await(inTransaction = true) {
+            rows.forEach { row ->
+                homeQueries.upsertForYou(row.key, row.position, row.preparedAt, row.retryAt)
+                homeQueries.deleteForYouItems(row.key)
+                row.cards.forEachIndexed { index, card ->
+                    homeQueries.insertForYouItem(
+                        row.key,
+                        index.toLong(),
+                        card.title,
+                        if (card.isAnime) 1L else 0L,
+                        card.coverUrl,
+                        card.source,
+                        card.url,
+                        card.entryId,
+                        if (card.adult) 1L else 0L,
+                        card.genres.joinToString("\n"),
+                        card.label?.name,
+                    )
+                }
+            }
+        }
+    }
+
     /** Every stored manga, anime and novel. */
     suspend fun titles(): List<HomeTitle> {
         val manga = mangaHandler.awaitList {
@@ -114,11 +180,12 @@ class HomeStore(
                     completed,
                     started,
                     hasRelated,
+                    readCount,
                 ->
                 HomeTitle(
                     false, id, source, url, title, author, artist, genre.orEmpty(), cover,
                     favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
-                    started = started == 1L, hasRelated = hasRelated == 1L,
+                    started = started == 1L, hasRelated = hasRelated == 1L, readCount = readCount.toInt(),
                 )
             }
         }
@@ -138,11 +205,12 @@ class HomeStore(
                     completed,
                     started,
                     hasRelated,
+                    readCount,
                 ->
                 HomeTitle(
                     true, id, source, url, title, author, artist, genre.orEmpty(), cover,
                     favorite == 1L, secret == 1L, lastRead ?: 0, completed == 1L,
-                    started = started == 1L, hasRelated = hasRelated == 1L,
+                    started = started == 1L, hasRelated = hasRelated == 1L, readCount = readCount.toInt(),
                 )
             }
         }

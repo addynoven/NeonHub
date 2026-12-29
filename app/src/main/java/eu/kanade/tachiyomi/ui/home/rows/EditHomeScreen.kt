@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,9 @@ fun EditHomeScreen() {
     var adding by remember { mutableStateOf(false) }
     val showAdult by viewModel.showAdult.collectAsState()
 
+    val forYou = metroViewModel<ForYouViewModel>()
+    val forYouOn by forYou.enabled.collectAsState()
+    val hasHidden by forYou.hasHidden.collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(Unit) { viewModel.loadEdit() }
 
     Scaffold(
@@ -90,6 +94,26 @@ fun EditHomeScreen() {
                     checked = showAdult,
                     onCheckedChanged = viewModel.showAdult::set,
                 )
+            }
+            item(key = "for-you") {
+                SwitchPreferenceWidget(
+                    title = stringResource(TLMR.strings.home_for_you),
+                    subtitle = stringResource(TLMR.strings.home_for_you_from),
+                    checked = forYouOn,
+                    onCheckedChanged = forYou.enabled::set,
+                )
+            }
+            if (hasHidden) {
+                item(key = "for-you-hidden") {
+                    TextButton(
+                        onClick = forYou::showHidden,
+                        modifier = Modifier
+                            .padding(horizontal = MaterialTheme.padding.small)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(TLMR.strings.home_for_you_show_hidden))
+                    }
+                }
             }
             item(key = "header-rows") { SectionHeader(stringResource(TLMR.strings.home_your_rows)) }
             items(rows, key = { it.spec.key }) { row ->
@@ -222,7 +246,8 @@ private fun editRowText(row: HomeEditRow): Pair<String, String> = when (row.spec
     HomeRowType.SEARCH -> row.savedSearchName.orEmpty() to
         stringResource(TLMR.strings.home_your_filter, row.sourceName)
 
-    HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR, HomeRowType.TAG ->
+    // FOR_YOU rows are not listed here: the order leaves them out
+    HomeRowType.AUTHOR, HomeRowType.PINNED_AUTHOR, HomeRowType.TAG, HomeRowType.FOR_YOU ->
         stringResource(TLMR.strings.home_more_by, row.spec.person.orEmpty()) to row.sourceName
 }
 

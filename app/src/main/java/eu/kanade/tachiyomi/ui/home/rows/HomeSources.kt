@@ -26,9 +26,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.data.home.HomeRowItem
+import tachiyomi.domain.home.AuthorRule
 import tachiyomi.domain.home.AuthorSearchMode
 import tachiyomi.domain.home.HomeAdult
+import tachiyomi.domain.home.HomeIndex
 import tachiyomi.domain.home.HomeRowType
+import tachiyomi.domain.home.HomeTitle
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.domain.source.manga.service.MangaSourceManager
@@ -36,7 +39,7 @@ import tachiyomi.source.local.entries.manga.isLocal
 import xyz.nulldev.ts.api.http.serializer.FilterSerializer
 
 /** One search result of an extension, with the people it names, if it does. */
-data class HomeResult(val item: HomeRowItem, val credits: List<String>?)
+data class HomeResult(val item: HomeRowItem, val credits: List<String>?, val genres: List<String> = emptyList())
 
 /** What Home asks of the extensions. Every request goes through the one [RelatedProviderSetup.sourceGate]. */
 @Inject
@@ -170,7 +173,7 @@ class HomeSources(
                 animeTextFilters(filters).first { pattern.containsMatchIn(it.name) }.state = person
             }
             source.anime.getSearchAnime(1, query, filters).animes.map {
-                HomeResult(HomeRowItem(it.url, it.title, it.thumbnail_url), credits(it.author, it.artist))
+                result(it.url, it.title, it.thumbnail_url, it.author, it.artist, it.getGenres())
             }
         } else {
             val manga = source.manga!!
@@ -179,10 +182,66 @@ class HomeSources(
                 mangaTextFilters(filters).first { pattern.containsMatchIn(it.name) }.state = person
             }
             manga.getSearchManga(1, query, filters).mangas.map {
-                HomeResult(HomeRowItem(it.url, it.title, it.thumbnail_url), credits(it.author, it.artist))
+                result(it.url, it.title, it.thumbnail_url, it.author, it.artist, it.getGenres())
             }
         }
     }.distinctBy { it.item.url }.take(ROW_SIZE)
+
+    /**
+     * The first page of this extension's own genre filter set to all of [genres], `null` when its filters do not
+     * have every one of them: never a text search for a genre.
+     */
+    suspend fun byGenres(source: Source, genres: List<String>): List<HomeResult>? {
+        val filtered = withIOContext {
+            runCatching {
+                if (source.anime != null) {
+                    val filters = source.anime.getFilterList()
+                    (filters as Any).takeIf { GenreFilterMapper.apply(filters, genres) == genres.size }
+                } else {
+                    val filters = source.manga!!.getFilterList()
+                    (filters as Any).takeIf { GenreFilterMapper.apply(filters, genres) == genres.size }
+                }
+            }.getOrNull()
+        } ?: return null
+        return gated(source) {
+            if (filtered is AnimeFilterList) {
+                source.anime!!.getSearchAnime(1, "", filtered).animes.map {
+                    result(it.url, it.title, it.thumbnail_url, it.author, it.artist, it.getGenres())
+                }
+            } else {
+                source.manga!!.getSearchManga(1, "", filtered as FilterList).mangas.map {
+                    result(it.url, it.title, it.thumbnail_url, it.author, it.artist, it.getGenres())
+                }
+            }
+        }.distinctBy { it.item.url }.take(ROW_SIZE)
+    }
+
+    /** A "More by" search: [known] is every stored title, to check a text search against. */
+    suspend fun searchPerson(source: Source, person: String, known: List<HomeTitle>): List<HomeResult> {
+        val (author, artist) = authorModes(source)
+        val credited = HomeIndex(known).visible
+            .filter { it.source == source.id }
+            .associate { it.url to listOfNotNull(it.author, it.artist) }
+        return AuthorRule.search(
+            person = person,
+            modes = AuthorRule.searchModes(author, artist),
+            run = { mode -> byPerson(source, person, mode) },
+            titleOf = { it.item.title },
+            creditsOf = { result -> result.credits ?: credited[result.item.url]?.takeIf { it.isNotEmpty() } },
+        )
+    }
+
+    /** Installed, not switched off in Browse and let through by the NSFW switch. */
+    suspend fun isUsable(isAnime: Boolean, id: Long): Boolean {
+        val disabled = if (isAnime) {
+            sourcePreferences.disabledAnimeSources.get()
+        } else {
+            sourcePreferences.disabledMangaSources.get()
+        }
+        if (id.toString() in disabled) return false
+        val source = get(id) ?: return false
+        return source.isAnime == isAnime && isShown(source)
+    }
 
     /**
      * The saved form of a search of this extension for [tag] with its own genre filter, `null` when it has no filter
@@ -220,6 +279,15 @@ class HomeSources(
             source.manga!!.getFilterList().also { MangaFilterSerializer.deserialize(it, Json.decodeFromString(json)) }
         }.getOrElse { FilterList() }
     }
+
+    private fun result(
+        url: String,
+        title: String,
+        coverUrl: String?,
+        author: String?,
+        artist: String?,
+        genres: List<String>?,
+    ) = HomeResult(HomeRowItem(url, title, coverUrl), credits(author, artist), genres.orEmpty())
 
     private fun credits(author: String?, artist: String?): List<String>? =
         listOfNotNull(author, artist).filter { it.isNotBlank() }.ifEmpty { null }

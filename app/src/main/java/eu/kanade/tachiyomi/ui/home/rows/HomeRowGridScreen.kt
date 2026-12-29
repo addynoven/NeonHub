@@ -19,16 +19,21 @@ import mihon.core.navigation.LocalNavigator
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-/** Every cover of a "because you read" or "More by" row. */
+/** Every cover of one row. */
 @Composable
 fun HomeRowGridScreen(rowKey: String) {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val viewModel = metroViewModel<NeonHomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val forYou = metroViewModel<ForYouViewModel>()
+    val forYouState by forYou.state.collectAsStateWithLifecycle()
+    // A "For you" row goes by its name among those rows, the others by their key on Home
     val row = state.content?.rows?.firstOrNull { it.spec.key == rowKey }
+        ?: forYouState.rows.firstOrNull { it.spec.person == rowKey }
+    LaunchedEffect(state.content) { state.content?.let(forYou::onTop) }
 
-    LaunchedEffect(row?.spec) { row?.let(viewModel::onRowShown) }
+    LaunchedEffect(row?.spec) { row?.takeIf { it.forYou == null }?.let(viewModel::onRowShown) }
 
     Scaffold(
         topBar = { scrollBehavior ->
