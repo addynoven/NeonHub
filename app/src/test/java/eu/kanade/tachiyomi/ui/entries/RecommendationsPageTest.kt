@@ -83,6 +83,16 @@ class RecommendationsPageTest {
     }
 
     @Test
+    fun `a long list from the source does not crowd out the providers, and no title is on it twice`() {
+        val found = (1..30).map { manga("found $it") }
+        val sameTitle = manga("found 1").copy(url = "/another")
+
+        val state = mangaState(listOf(RelatedManga.Success("", found + sameTitle)), fetched = true)
+
+        names(state.recommendations) { it.title } shouldBe found.map { it.title } + "From a provider"
+    }
+
+    @Test
     fun `the page is loading until the tiers are done`() {
         mangaState(null, fetched = null).isLoadingRecommendations shouldBe true
         mangaState(null, fetched = false).isLoadingRecommendations shouldBe true

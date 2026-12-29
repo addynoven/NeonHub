@@ -184,7 +184,8 @@ The entry page (anime, manga, novel) has one row for the series: the order (with
 based on or was adapted to, then side stories and spin-offs, the reason captioned on each cover, headed "Watch order" /
 "Reading order" or "Related". This replaces the side-story chip and the Recommendations row described above. One
 **Recommendations** button (or overflow entry) opens a cover grid of the merged four-tier list the row used to show
-(same tiers and 12-item cap). The separate AniList-only screen and the "More like these" page are gone. Recommendations
+(same tiers, no cap on the list, no title twice; a provider
+answer holds up to 25). The separate AniList-only screen and the "More like these" page are gone. Recommendations
 off in Settings means no button.
 
 ## Anikku batch: lock times, lewd filter, tag sort, phone fonts, batch recommendations (2026-12-28)

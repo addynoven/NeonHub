@@ -64,12 +64,32 @@ class WatchOrderTest {
     }
 
     @Test
-    fun `recommendations merge into one capped row without duplicates`() {
-        val row = WatchOrder.recommendations(listOf("Other", "Local pick"), titles, { it }, limit = 3)
+    fun `recommendations keep everything found, the source's first`() {
+        val local = (1..20).map { "Local $it" }
 
-        row.size shouldBe 3
-        (row[0] as WatchOrder.Item.Local).entry shouldBe "Other"
-        (row[2] as WatchOrder.Item.External).media.title shouldBe "Yet Another"
+        val list = WatchOrder.recommendations(local + "Other", titles) { it }
+
+        list.size shouldBe 22
+        (list.last() as WatchOrder.Item.External).media.title shouldBe "Yet Another"
+    }
+
+    @Test
+    fun `no title is recommended twice`() {
+        // Source entries stand for url and title: the same name under another url is the same title.
+        val local = listOf("/a" to "Same Name", "/b" to "same  name ", "/c" to "Same Name!")
+        val found = RelatedTitles(
+            recommendations = listOf(
+                media("1", "Same Name", RelatedKind.RECOMMENDATION),
+                media("2", "Twin", RelatedKind.RECOMMENDATION),
+                media("3", "Twin", RelatedKind.RECOMMENDATION),
+            ),
+        )
+
+        val list = WatchOrder.recommendations(local, found) { it.second }
+
+        list.map {
+            (it as? WatchOrder.Item.Local)?.entry?.first ?: (it as WatchOrder.Item.External).media.externalId
+        } shouldBe listOf("/a", "/c", "2")
     }
 
     @Test

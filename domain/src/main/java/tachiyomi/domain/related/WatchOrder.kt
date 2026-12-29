@@ -106,18 +106,27 @@ object WatchOrder {
     }
 
     /**
-     * One recommendation row: the source's own first, then the provider's, no title twice, capped.
+     * The recommendations: all of the source's own first, then all of the provider's, no title twice. Two source
+     * entries with the same name count as one title, whatever their urls.
      */
     fun <L> recommendations(
         local: List<L>,
         titles: RelatedTitles,
         titleOf: (L) -> String,
-        limit: Int = 12,
     ): List<Item<L>> {
         val localItems = local.map { Item.Local(it, null) }
         val external = titles.recommendations
             .filter { media -> local.none { TitleMatcher.isSameTitle(titleOf(it), media.title) } }
             .map { Item.External(it, position = null) }
-        return (localItems + external).take(limit)
+        return (localItems + external).distinctBy { item ->
+            val title = when (item) {
+                is Item.Local -> titleOf(item.entry)
+                is Item.External -> item.media.title
+            }
+            // Punctuation is kept: it can be all that tells two seasons apart.
+            title.trim().lowercase().replace(WHITESPACE, " ")
+        }
     }
+
+    private val WHITESPACE = Regex("\\s+")
 }
