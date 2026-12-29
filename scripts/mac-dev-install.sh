@@ -9,7 +9,8 @@
 # no daemon, 5-minute reaper). With --build-only the APK(s) are rsynced back to the same relative path in this worktree
 # (arm64: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk; the 450 MB universal APK is skipped). --task takes one or more Gradle tasks in one quoted string;
 # if they run tests (e.g. --task ":app:testDebugUnitTest :domain:test") the reports are copied back to
-# <module>/build/reports/tests and <module>/build/test-results and a summary is printed.
+# <module>/build/reports/tests and <module>/build/test-results and a summary is printed. Pictures recorded by the screen
+# tests (<module>/src/test/screenshots) and the differences of changed ones (<module>/build/outputs/roborazzi) come back too.
 #
 # Output contract: progress to stderr; stdout ends with exactly one line:
 #   DONE <apk path> <short sha>             (exit 0; a --build-only test run prints DONE <N tests, N failed, N skipped> <sha>)
@@ -34,7 +35,7 @@ fail() { local c="$1"; shift; printf 'ERROR %s %s\n' "$c" "$(printf '%s' "$*" | 
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     --no-build) NO_BUILD=1; shift ;;
     --build-only) BUILD_ONLY=1; shift ;;
     --task) [ $# -ge 2 ] || fail BAD_ARGS "--task needs a Gradle task"; TASK="$2"; shift 2 ;;
@@ -56,7 +57,8 @@ TEST_FAILED=0; TEST_SUMMARY=""
 
 # copy_test_reports: pull every module's test reports/results back, set TEST_SUMMARY and TEST_FAILED.
 copy_test_reports() {
-  rsync -a --prune-empty-dirs --include='*/' --include='*/build/reports/tests/***' --include='*/build/test-results/***' --exclude='*' \
+  rsync -a --prune-empty-dirs --include='*/' --include='*/build/reports/tests/***' --include='*/build/test-results/***' \
+    --include='*/src/test/screenshots/***' --include='*/build/outputs/roborazzi/***' --exclude='*' \
     "$MAC:$STAGE/" "$REPO/" >>"$LOG" 2>&1 || true
   local t=0 f=0 k=0 xml n
   while IFS= read -r xml; do
@@ -72,7 +74,7 @@ copy_test_reports() {
 ssh -o BatchMode=yes -o ConnectTimeout=8 "$MAC" true 2>/dev/null || fail MAC_UNREACHABLE "cannot ssh to $MAC (check tailscale and that the Mac is awake)"
 
 if [ "$NO_BUILD" -eq 0 ]; then
-  [ "$BUILD_ONLY" -eq 1 ] && [ "$IS_TEST" -eq 1 ] && { find "$REPO" -path '*/build/test-results' -prune -exec rm -rf {} + 2>/dev/null; }
+  [ "$BUILD_ONLY" -eq 1 ] && [ "$IS_TEST" -eq 1 ] && { find "$REPO" \( -path '*/build/test-results' -o -path '*/build/outputs/roborazzi' \) -prune -exec rm -rf {} + 2>/dev/null; }
   say "syncing $NAME to $MAC:$STAGE"
   ssh -o BatchMode=yes "$MAC" "mkdir -p ~/$STAGE" || fail MAC_UNREACHABLE "could not create the staging dir on the Mac"
   rsync -a --delete --exclude .git --exclude build --exclude .gradle --exclude .kotlin \

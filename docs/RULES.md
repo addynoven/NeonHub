@@ -69,6 +69,30 @@ Package `com.neonhub.app`. Architecture and build commands are in `CLAUDE.md`.
     History: on 2026-12-10 two workers built at once and spawned four 4 GB Gradle daemons, and
     on 2026-12-12 a build hit 101C.
 
+14. **Every new or changed screen gets a screen test** (`app/src/test/java/neonhub/screentest/`). They run on the JVM,
+    no phone or emulator, but **only with `-PscreenTests`**: a plain `testDebugUnitTest` skips them and every picture.
+    On a Mac they compare each screen with the stored pictures in `app/src/test/screenshots/`; on other systems text
+    renders differently, so only the behaviour is checked. The three runs:
+
+    ```bash
+    scripts/tests.sh plain                          # a normal change: the unit tests, no screen tests
+    scripts/tests.sh screen MoreScreenTest          # one screen changed: compare only that screen's tests
+    scripts/tests.sh screen MoreScreenTest record   #   ... or record its pictures again (look before committing)
+    scripts/tests.sh release                        # before a release: everything once
+    ```
+
+    `screen previews` (with or without `record`) runs the preview pictures.
+
+    Every `@Preview` in the app and `presentation-core` also gets a picture test by itself (pictures in
+    `screenshots/previews/`), so a new small component only needs a preview. Previews that cannot be drawn are listed,
+    each with why, in `neonhub/screentest/previews/PreviewTester.kt`. That includes previews whose data names a real show.
+
+    A changed picture fails the test; `app/build/outputs/roborazzi/<screen>_compare.png` shows the stored one, the
+    difference and the new one side by side. Pictures hold only invented titles and the plain generated covers of
+    `FakeCovers`: nothing from anyone's library, no real cover. Record them on the Mac only.
+    Not covered by these tests, check on a phone: the video picture, WebView, real extensions, edge-to-edge and
+    picture-in-picture. A dialog with a text field cannot be drawn either (Robolectric never goes idle).
+
 ## 4. Weekly sync, in one paragraph
 
 `.github/workflows/sync-upstream.yml` runs Sundays 00:00 UTC (or manually: Actions →

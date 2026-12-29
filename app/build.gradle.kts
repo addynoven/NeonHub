@@ -6,6 +6,7 @@ import mihon.gradle.getLatestCommitCount
 import mihon.gradle.getLatestCommitSha
 import mihon.gradle.getLatestCommitTime
 import mihon.gradle.tasks.ReplaceShortcutsPlaceholderTask
+import org.gradle.api.tasks.PathSensitivity
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -18,7 +19,14 @@ plugins {
     alias(libs.plugins.aboutLibraries)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.apollo)
+    // Screen tests: applied below, only when they are asked for
+    alias(libs.plugins.roborazzi) apply false
 }
+
+// Screen and preview picture tests run only with -PscreenTests (docs/RULES.md rule 14). Without it a test run
+// does not generate, scan or draw anything, and does not look at the pictures.
+val screenTests = providers.gradleProperty("screenTests").isPresent
+if (screenTests) apply(plugin = libs.plugins.roborazzi.get().pluginId)
 
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
 
@@ -183,6 +191,27 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = screenTests
+            // The preview tests list their parameters once outside Robolectric, where android.jar is stubs
+            isReturnDefaultValues = screenTests
+            all {
+                if (screenTests) {
+                    it.maxHeapSize = "2g"
+                    // Roborazzi: draw through the hardware renderer, which is closer to a phone
+                    it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                    // A changed picture alone must run the tests again, not reuse the last result
+                    it.inputs.files(layout.projectDirectory.dir("src/test/screenshots").asFileTree)
+                        .withPathSensitivity(PathSensitivity.RELATIVE)
+                        .withPropertyName("screenTestPictures")
+                } else {
+                    it.exclude("neonhub/screentest/**")
+                }
+            }
         }
     }
 
@@ -355,6 +384,16 @@ dependencies {
 
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Screen tests on the JVM. Robolectric and the Compose rules are JUnit 4, so they run on the vintage engine
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.uiTestJunit4)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.previewScanner)
+    testImplementation(libs.composablePreviewScanner)
+    testRuntimeOnly(libs.junit.vintage.engine)
     // An in-memory database on the JVM, for tests of what is stored
     testImplementation(libs.sqldelight.sqliteDriver)
 
@@ -451,6 +490,25 @@ apollo {
         introspection {
             endpointUrl.set("http://localhost:4567/api/graphql")
             schemaFile.set(file("$srcDir/suwayomi.graphqls"))
+        }
+    }
+}
+
+if (screenTests) {
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    configure<io.github.takahirom.roborazzi.RoborazziExtension> {
+        outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+        compare {
+            outputDir.set(layout.buildDirectory.dir("outputs/roborazzi"))
+        }
+        // A picture test for every @Preview of app and presentation-core, private ones too
+        generateComposePreviewRobolectricTests {
+            enable.set(true)
+            packages.set(listOf("eu.kanade", "tachiyomi.presentation", "mihon", "exh", "neonmanga"))
+            includePrivatePreviews.set(true)
+            testerQualifiedClassName.set("neonhub.screentest.previews.PreviewTester")
+            useScanOptionParametersInTester.set(true)
+            robolectricConfig.set(mapOf("sdk" to "[36]", "qualifiers" to "\"w411dp-h919dp-420dpi\""))
         }
     }
 }

@@ -52,6 +52,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Serializable
 data object SettingsConnectionsScreen : SearchableSettings {
@@ -163,7 +164,13 @@ data object SettingsConnectionsScreen : SearchableSettings {
                                     } else {
                                         Icons.Filled.VisibilityOff
                                     },
-                                    contentDescription = null,
+                                    contentDescription = stringResource(
+                                        if (hidePassword) {
+                                            TLMR.strings.action_show_password
+                                        } else {
+                                            TLMR.strings.action_hide_password
+                                        },
+                                    ),
                                 )
                             }
                         },

@@ -11,6 +11,10 @@ be distributed. This covers only code written by the Neon Hub contributors, not 
 
 Neon Hub includes code adapted from third-party projects.
 
+Now in Android (https://github.com/android/nowinandroid), Apache License 2.0
+  The screen tests (app/src/test/java/neonhub/screentest/) follow the approach of its core/screenshot-testing
+  module: Robolectric with native graphics, Roborazzi pictures of one fixed phone, in light and dark.
+
 Komikku (https://github.com/komikku-app/komikku), Apache License 2.0
   The page of one manga or novel source (Latest, Popular and saved searches as rows) is adapted from
   SourceFeedScreen.kt, SourceFeedScreenModel.kt and SourceFeedOrderScreen (eu/kanade/tachiyomi/ui/browse/source/feed/
