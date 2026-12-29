@@ -286,8 +286,6 @@
   <string name="invalid_category_name">Неверное имя категории</string>
   <string name="pref_source_related_mangas">Предложения</string>
   <string name="pref_source_related_mangas_summary">Показывать подсказки сайта при просмотре записи</string>
-  <string name="related_mangas_website_suggestions">Предложения сайта</string>
-  <string name="related_mangas_more">Больше похожих...</string>
   <string name="saved_searches_delete">Сохраненные поиски (удерживаются для удаления)</string>
   <string name="pref_expand_related_animes">Расширить предложения</string>
   <string name="pref_expand_related_animes_summary">Если выключено, предложения не будут автоматически загружаться &amp; показывать в развернутом виде</string>

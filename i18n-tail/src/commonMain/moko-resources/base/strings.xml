@@ -437,9 +437,6 @@
 
     <string name="pref_source_related_mangas">Suggestions</string>
     <string name="pref_source_related_mangas_summary">Show source-website's Suggestions while viewing entry</string>
-    <string name="related_mangas_website_suggestions">Website Suggestions</string>
-    <string name="related_mangas_more">More like these...</string>
-    <string name="related_mangas_same_genres">Same genres</string>
     <string name="saved_searches_add_feed">Saved Searches (Hold to add to Feed)</string>
     <string name="saved_searches_delete">Saved Searches (Hold to delete)</string>
     <string name="action_display_comfortable_grid_panorama">Panorama comfortable grid</string>
@@ -482,9 +479,6 @@
     <string name="related_kind_source">Based on</string>
     <string name="related_kind_summary">Summary</string>
     <string name="related_kind_other">Related</string>
-    <string name="related_side_stories_hide">Hide side stories</string>
-    <string name="related_adaptations">Adaptations</string>
-    <string name="related_based_on">Based on</string>
     <string name="pref_source_navigation">Replace latest button</string>
     <string name="pref_source_navigation_summery">Replace latest button with a custom browse view that includes both latest and browse</string>
     <string name="pref_sync_api_key">API key</string>
@@ -1483,7 +1477,6 @@
     <string name="put_recommends_in_overflow_summary">Put the recommendations button in the overflow menu instead of on the entry page</string>
     <string name="put_merge_in_overflow">Merge in overflow</string>
     <string name="put_merge_in_overflow_summary">Put the merge button in the overflow menu instead of on the entry page</string>
-    <string name="az_recommends">See Recommendations</string>
     <string name="action_merge_button">Merge</string>
     <string name="action_panorama_cover">Panorama cover</string>
     <string name="label_to_be_updated">To be updated</string>
@@ -1656,7 +1649,7 @@
     <string name="monster_back_online">Back online</string>
     <string name="monster_downloads_finished">Downloads finished</string>
     <string name="monster_finished_series">%1$s, finished</string>
-    <string name="whats_new_title">I tidied up a bit</string>
+    <string name="whats_new_title">We made it to 1.0!</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>
     <string name="whats_new_tracking_title">Tracking starts by itself</string>
@@ -1666,4 +1659,5 @@
     <string name="whats_new_home_turn_on">Turn it on</string>
     <string name="whats_new_home_on">On</string>
     <string name="whats_new_got_it">Got it</string>
+    <string name="whats_new_everything">Everything new</string>
 </resources>

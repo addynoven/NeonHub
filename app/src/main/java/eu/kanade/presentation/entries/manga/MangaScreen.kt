@@ -132,7 +132,7 @@ fun MangaScreen(
     // SY <--
 
     // KMK -->
-    onRelatedMangasScreenClick: () -> Unit,
+    onRelatedMangasScreenClick: (() -> Unit)?,
     onRelatedMangaClick: (Manga) -> Unit,
     onRelatedMangaLongClick: (Manga) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
@@ -317,7 +317,7 @@ private fun MangaScreenSmallImpl(
     // SY <--
 
     // KMK -->
-    onRelatedMangasScreenClick: () -> Unit,
+    onRelatedMangasScreenClick: (() -> Unit)?,
     onRelatedMangaClick: (Manga) -> Unit,
     onRelatedMangaLongClick: (Manga) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
@@ -412,7 +412,7 @@ private fun MangaScreenSmallImpl(
                 titleAlphaProvider = { titleAlpha },
                 backgroundAlphaProvider = { backgroundAlpha },
                 isManga = true,
-                sourceId = state.manga.source,
+                onClickRecommendations = onRelatedMangasScreenClick,
                 onClickRefreshRelated = onRefreshRelatedClick,
                 entryId = state.manga.id,
             )
@@ -541,13 +541,11 @@ private fun MangaScreenSmallImpl(
                         contentType = EntryScreenItem.RELATED_MANGAS,
                     ) {
                         RelatedTitlesSection(
-                            sourceRecommendations = state.relatedSourceRecommendations,
                             titles = state.relatedTitles,
                             onRelatedClick = onRelatedMangaClick,
                             onRelatedLongClick = onRelatedMangaLongClick,
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
-                            onSeeAll = onRelatedMangasScreenClick.takeIf { state.hasKeywordRecommendations },
                         )
                     }
                     // KMK <--
@@ -557,7 +555,7 @@ private fun MangaScreenSmallImpl(
                         key = EntryScreenItem.INFO_BUTTONS,
                         contentType = EntryScreenItem.INFO_BUTTONS,
                     ) {
-                        EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                        EntryRecommendsButton(onClick = onRelatedMangasScreenClick)
                         exh.gallery.EhPreviewRows(state.manga.id, state.manga.source)
                     }
                     // SY <--
@@ -640,7 +638,7 @@ fun MangaScreenLargeImpl(
     // SY <--
 
     // KMK -->
-    onRelatedMangasScreenClick: () -> Unit,
+    onRelatedMangasScreenClick: (() -> Unit)?,
     onRelatedMangaClick: (Manga) -> Unit,
     onRelatedMangaLongClick: (Manga) -> Unit,
     onRelatedMediaClick: (RelatedMedia) -> Unit,
@@ -728,7 +726,7 @@ fun MangaScreenLargeImpl(
                 titleAlphaProvider = { 1f },
                 backgroundAlphaProvider = { 1f },
                 isManga = true,
-                sourceId = state.manga.source,
+                onClickRecommendations = onRelatedMangasScreenClick,
                 onClickRefreshRelated = onRefreshRelatedClick,
                 entryId = state.manga.id,
             )
@@ -840,17 +838,15 @@ fun MangaScreenLargeImpl(
                         )
                         // KMK -->
                         RelatedTitlesSection(
-                            sourceRecommendations = state.relatedSourceRecommendations,
                             titles = state.relatedTitles,
                             onRelatedClick = onRelatedMangaClick,
                             onRelatedLongClick = onRelatedMangaLongClick,
                             onRelatedMediaClick = onRelatedMediaClick,
                             onRelatedMediaLongClick = onRelatedMediaLongClick,
-                            onSeeAll = onRelatedMangasScreenClick.takeIf { state.hasKeywordRecommendations },
                         )
                         // KMK <--
                         // SY -->
-                        EntryRecommendsButton(title = state.manga.title, isManga = true, sourceId = state.manga.source)
+                        EntryRecommendsButton(onClick = onRelatedMangasScreenClick)
                         exh.gallery.EhPreviewRows(state.manga.id, state.manga.source)
                         // SY <--
                     }

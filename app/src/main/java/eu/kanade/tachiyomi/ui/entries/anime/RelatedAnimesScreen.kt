@@ -1,86 +1,69 @@
 package eu.kanade.tachiyomi.ui.entries.anime
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import eu.kanade.core.preference.asState
-import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.presentation.browse.anime.RelatedAnimesContent
-import eu.kanade.presentation.browse.anime.components.BrowseSourceSimpleToolbar
-import kotlinx.coroutines.CoroutineScope
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.entries.components.RecommendationsGrid
 import mihon.app.di.appGraph
-import mihon.core.navigation.AnimeRoute
-import mihon.core.navigation.BrowseAnimeSourceRoute
-import mihon.core.navigation.GlobalAnimeSearchRoute
-import mihon.core.navigation.Navigator
-import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.related.model.RelatedMedia
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.LoadingScreen
 
+/** The Recommendations page of an entry: what the four tiers found, see [AnimeViewModel.State.Success]. */
 @Composable
 fun RelatedAnimesScreen(
-    viewModel: AnimeViewModel,
-    navigateUp: () -> Unit,
-    navigator: Navigator,
-    scope: CoroutineScope,
     successState: AnimeViewModel.State.Success,
+    navigateUp: () -> Unit,
+    onRelatedClick: (Anime) -> Unit,
+    onRelatedLongClick: (Anime) -> Unit,
+    onRelatedMediaClick: (RelatedMedia) -> Unit,
+    onRelatedMediaLongClick: (RelatedMedia) -> Unit,
 ) {
-    val appGraph = androidx.compose.ui.platform.LocalContext.current.appGraph
-    val sourcePreferences = appGraph.sourcePreferences
-    var displayMode by sourcePreferences.sourceDisplayMode.asState(scope)
-
-    val haptic = LocalHapticFeedback.current
-
-    val snackbarHostState = remember { SnackbarHostState() }
+    val libraryPreferences = LocalContext.current.appGraph.libraryPreferences
+    val columns = getColumnsPreference(LocalConfiguration.current.orientation, libraryPreferences)
 
     Scaffold(
         topBar = { scrollBehavior ->
-            BrowseSourceSimpleToolbar(
+            AppBar(
+                title = stringResource(TLMR.strings.label_recommendations),
+                subtitle = successState.anime.title,
                 navigateUp = navigateUp,
-                title = successState.anime.title,
-                displayMode = displayMode,
-                onDisplayModeChange = { displayMode = it },
                 scrollBehavior = scrollBehavior,
-                toggleSelectionMode = {},
-                isRunning = false,
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { paddingValues ->
-        RelatedAnimesContent(
-            relatedAnimes = successState.relatedAnimesSorted,
-            getMangaState = { manga -> viewModel.getManga(initialManga = manga) },
-            columns = getColumnsPreference(LocalConfiguration.current.orientation, appGraph.libraryPreferences),
-            displayMode = displayMode,
-            contentPadding = paddingValues,
-            onMangaClick = {
-                scope.launchIO {
-                    val manga = viewModel.networkToLocalAnime.getLocal(it)
-                    navigator.push(AnimeRoute(manga.id, true))
-                }
-            },
-            onMangaLongClick = {
-                scope.launchIO {
-                    val manga = viewModel.networkToLocalAnime.getLocal(it)
-                    navigator.push(AnimeRoute(manga.id, true))
-                }
-            },
-            onKeywordClick = { query ->
-                navigator.push(BrowseAnimeSourceRoute(successState.source.id, query))
-            },
-            onKeywordLongClick = { query ->
-                navigator.push(GlobalAnimeSearchRoute(query))
-            },
-            selection = emptyList(),
-        )
+    ) { contentPadding ->
+        when {
+            successState.isLoadingRecommendations -> LoadingScreen(Modifier.padding(contentPadding))
+
+            successState.recommendations.isEmpty() -> EmptyScreen(
+                message = stringResource(TLMR.strings.recommendations_empty),
+                modifier = Modifier.padding(contentPadding),
+            )
+
+            else -> RecommendationsGrid(
+                items = successState.recommendations,
+                columns = columns,
+                contentPadding = contentPadding,
+                titleOf = { it.title },
+                coverOf = { it.asAnimeCover() },
+                onRelatedClick = onRelatedClick,
+                onRelatedLongClick = onRelatedLongClick,
+                onRelatedMediaClick = onRelatedMediaClick,
+                onRelatedMediaLongClick = onRelatedMediaLongClick,
+            )
+        }
     }
 }
 

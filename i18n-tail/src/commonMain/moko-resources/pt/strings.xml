@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Nome de categoria inválido</string>
   <string name="pref_source_related_mangas">Sugestões</string>
   <string name="pref_source_related_mangas_summary">Exibir as sugestões do código-site ao visualizar a entrada</string>
-  <string name="related_mangas_website_suggestions">Sugestões do site</string>
-  <string name="related_mangas_more">Mais parecido com estas...</string>
   <string name="saved_searches_delete">Pesquisas salvas (Segure para excluir)</string>
   <string name="pref_expand_related_animes">Expandir sugestões</string>
   <string name="pref_expand_related_animes_summary">Se desativado, as sugestões não irão carregar automaticamente &amp; mostrar expandido</string>

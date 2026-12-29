@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Ugyldigt kategorinavn</string>
   <string name="pref_source_related_mangas">Forslag</string>
   <string name="pref_source_related_mangas_summary">Vis forslag til source-website under visning af posten</string>
-  <string name="related_mangas_website_suggestions">Websted Forslag</string>
-  <string name="related_mangas_more">Mere som disse...</string>
   <string name="saved_searches_delete">Gemte Søgninger (Hold til at slette)</string>
   <string name="pref_expand_related_animes">Udvid Forslag</string>
   <string name="pref_expand_related_animes_summary">Hvis slået fra, vil forslag ikke automatisk indlæse &amp; Vis udvidet</string>

@@ -284,8 +284,6 @@
   <string name="invalid_category_name">Ongeldige categorienaam</string>
   <string name="pref_source_related_mangas">Suggesties</string>
   <string name="pref_source_related_mangas_summary">Suggesties van bron-website weergeven tijdens het bekijken van invoer</string>
-  <string name="related_mangas_website_suggestions">Website Suggesties</string>
-  <string name="related_mangas_more">Meer van deze...</string>
   <string name="saved_searches_delete">Opgeslagen zoekopdrachten (Houd om te verwijderen)</string>
   <string name="pref_expand_related_animes">Suggesties uitbreiden</string>
   <string name="pref_expand_related_animes_summary">Suggesties zullen niet automatisch laden &amp; weergeven als ze zijn uitgeschakeld</string>

@@ -26,7 +26,7 @@ data class HomeCard(
         }
 }
 
-/** The continue banner. [itemId] is the chapter or episode a tap opens. */
+/** The continue banner. [itemId] is the chapter or episode a tap opens, unless [isFinished]. */
 data class HomeBanner(
     val isAnime: Boolean,
     val isNovel: Boolean,
@@ -40,6 +40,11 @@ data class HomeBanner(
     val page: Long? = null,
     val minutesLeft: Long? = null,
     val progress: Float? = null,
+    /** The chapter or episode was read or seen before and left partway this time: open it where it was left. */
+    val resumeAgain: Boolean = false,
+    val resumePage: Int? = null,
+    /** Nothing left to read or watch: a tap opens the title's page. */
+    val isFinished: Boolean = false,
 )
 
 data class HomeRow(

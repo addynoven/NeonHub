@@ -136,6 +136,7 @@ fun HomeRowHeader(title: String, subtitle: String?, onClick: () -> Unit) {
 @Composable
 fun HomeContinueBanner(banner: HomeBanner, onClick: () -> Unit) {
     val item = when {
+        banner.isFinished -> stringResource(TLMR.strings.cast_status_finished)
         banner.itemNumber < 0 -> banner.itemName
         banner.isAnime -> stringResource(AYMR.strings.display_mode_episode, formatEpisodeNumber(banner.itemNumber))
         else -> stringResource(MR.strings.display_mode_chapter, formatChapterNumber(banner.itemNumber))
@@ -181,15 +182,17 @@ fun HomeContinueBanner(banner: HomeBanner, onClick: () -> Unit) {
                     )
                 }
             }
-            FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = if (banner.isAnime) {
-                        Icons.Outlined.PlayArrow
-                    } else {
-                        Icons.AutoMirrored.Outlined.MenuBook
-                    },
-                    contentDescription = resume,
-                )
+            if (!banner.isFinished) {
+                FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = if (banner.isAnime) {
+                            Icons.Outlined.PlayArrow
+                        } else {
+                            Icons.AutoMirrored.Outlined.MenuBook
+                        },
+                        contentDescription = resume,
+                    )
+                }
             }
         }
     }

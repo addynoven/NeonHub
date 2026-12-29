@@ -106,7 +106,8 @@ class GraphRelatedProvider(
         if (allowAdult) this else filter { !it.isAdult || it.kind == RelatedKind.CURRENT }
 
     companion object {
-        const val MAX_RECOMMENDATIONS = 12
+        /** As many as the AniList query asks for. */
+        const val MAX_RECOMMENDATIONS = 25
         const val MAX_ADAPTATIONS = 20
     }
 }

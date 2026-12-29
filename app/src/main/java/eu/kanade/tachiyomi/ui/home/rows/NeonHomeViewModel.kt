@@ -81,6 +81,9 @@ class NeonHomeViewModel(
         val refreshing: Boolean = false,
     )
 
+    /** The one switch of what Home hides, the same one Settings shows. */
+    val showAdult = uiPreferences.showHomeAdult
+
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState.asStateFlow()
 

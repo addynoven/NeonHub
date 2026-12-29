@@ -161,6 +161,8 @@ import tachiyomi.domain.items.season.interactor.SetAnimeDefaultSeasonFlags
 import tachiyomi.domain.items.season.service.getSeasonSortComparator
 import tachiyomi.domain.items.season.service.seasonSortAlphabetically
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.related.WatchOrder
+import tachiyomi.domain.related.model.RelatedKind
 import tachiyomi.domain.related.model.RelatedTitles
 import tachiyomi.domain.related.repository.AnimeRelatedTitlesRepository
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -2211,9 +2213,33 @@ class AnimeViewModel(
                 .filterIsInstance<RelatedAnime.Success>()
                 .flatMap { it.mangaList }
 
-            /** The keyword search produced the Recommendations: "More like these..." has its sections to show. */
-            val hasKeywordRecommendations: Boolean = relatedAnimeCollection.orEmpty()
-                .any { it is RelatedAnime.Success && (it.keyword.isNotEmpty() || it.isGenre) && !it.isEmpty }
+            /** The source's relations that belong to this series, with their group label. */
+            val relatedOrder: List<Pair<Anime, String?>> by lazy {
+                val currentTitles = listOf(anime.ogTitle, anime.title).distinct()
+                // What the provider lists as the same franchise counts too, whatever it is called.
+                val known = (relatedTitles.chain.filter { it.kind != RelatedKind.CURRENT } + relatedTitles.sideStories)
+                    .map { it.title }
+                relatedAnime.flatMap { group -> group.orderEntries(currentTitles, known).map { it to group.name } }
+            }
+
+            /**
+             * The Recommendations page: the extension (its typed relations too), keyword and genre searches and the
+             * providers, in that order.
+             */
+            val recommendations: List<WatchOrder.Item<Anime>> by lazy {
+                val ordered = relatedOrder.mapTo(mutableSetOf()) { it.first.url }
+                WatchOrder.recommendations(
+                    (relatedAnime.flatMap { it.anime } + relatedSourceRecommendations)
+                        .filterNot { it.url in ordered }
+                        .distinctBy { it.url },
+                    relatedTitles,
+                    titleOf = { it.title },
+                    alreadyShown = listOf(anime.title, anime.ogTitle) + relatedOrder.map { it.first.title },
+                )
+            }
+
+            val isLoadingRecommendations: Boolean
+                get() = isRelatedMangasFetched != true || isLoadingRelatedAnime
             // KMK <--
 
             val processedEpisodes by lazy {

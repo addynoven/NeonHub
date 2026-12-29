@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import mihon.core.navigation.LocalNavigator
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -46,6 +47,7 @@ import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun EditHomeScreen() {
@@ -53,6 +55,7 @@ fun EditHomeScreen() {
     val viewModel = metroViewModel<NeonHomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    val showAdult by viewModel.showAdult.collectAsState()
 
     LaunchedEffect(Unit) { viewModel.loadEdit() }
 
@@ -68,7 +71,6 @@ fun EditHomeScreen() {
         val stored = state.editRows.orEmpty()
         val rows = remember { mutableStateListOf<HomeEditRow>() }
         val listState = rememberLazyListState()
-        // The list starts with one header item, so the rows are one off
         val reorderable = rememberReorderableLazyListState(listState, contentPadding) { from, to ->
             val fromIndex = rows.indexOfFirst { it.spec.key == from.key }
             val toIndex = rows.indexOfFirst { it.spec.key == to.key }
@@ -82,6 +84,13 @@ fun EditHomeScreen() {
         }
 
         LazyColumn(state = listState, contentPadding = contentPadding) {
+            item(key = "adult") {
+                SwitchPreferenceWidget(
+                    title = stringResource(TLMR.strings.pref_home_show_adult),
+                    checked = showAdult,
+                    onCheckedChanged = viewModel.showAdult::set,
+                )
+            }
             item(key = "header-rows") { SectionHeader(stringResource(TLMR.strings.home_your_rows)) }
             items(rows, key = { it.spec.key }) { row ->
                 ReorderableItem(reorderable, row.spec.key) {
