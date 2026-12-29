@@ -16,7 +16,9 @@ import org.robolectric.annotation.Config
 class EditInfoScreenTest : ScreenTest(AppCompatActivity::class.java) {
 
     private fun picture(night: Boolean) {
-        show { EditMangaDialog(manga = Invented.manga(), onDismissRequest = {}, onPositiveClick = { _, _, _, _, _, _ -> }) }
+        show {
+            EditMangaDialog(manga = Invented.manga(), onDismissRequest = {}, onPositiveClick = { _, _, _, _, _, _ -> })
+        }
 
         compose.onNodeWithText(app.getString(android.R.string.cancel)).assertIsDisplayed()
         snapshot("entries/edit-info", wholeScreen = true, nights = listOf(night))
