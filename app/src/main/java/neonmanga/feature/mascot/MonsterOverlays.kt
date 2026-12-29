@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.first
 import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 private const val CHEER_MS = 3_500L
 private const val FINISHED_MS = 4_200L
@@ -281,7 +282,9 @@ private fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                lines.forEach { line -> WhatsNewRow(line) { context.appGraph.uiPreferences.showHomeTab.set(true) } }
+                val showHome = context.appGraph.uiPreferences.showHomeTab
+                val homeOn by showHome.collectAsState()
+                lines.forEach { line -> WhatsNewRow(line, homeOn) { showHome.set(true) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(
                         onClick = {
@@ -310,8 +313,7 @@ private fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
 }
 
 @Composable
-private fun WhatsNewRow(line: WhatsNewLine, onTurnOnHome: () -> Unit) {
-    var turnedOn by remember { mutableStateOf(false) }
+private fun WhatsNewRow(line: WhatsNewLine, homeOn: Boolean, onTurnOnHome: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -328,15 +330,12 @@ private fun WhatsNewRow(line: WhatsNewLine, onTurnOnHome: () -> Unit) {
         }
         if (line.turnsOnHome) {
             OutlinedButton(
-                enabled = !turnedOn,
-                onClick = {
-                    onTurnOnHome()
-                    turnedOn = true
-                },
+                enabled = !homeOn,
+                onClick = onTurnOnHome,
             ) {
                 Text(
                     stringResource(
-                        if (turnedOn) TLMR.strings.whats_new_home_on else TLMR.strings.whats_new_home_turn_on,
+                        if (homeOn) TLMR.strings.whats_new_home_on else TLMR.strings.whats_new_home_turn_on,
                     ),
                 )
             }

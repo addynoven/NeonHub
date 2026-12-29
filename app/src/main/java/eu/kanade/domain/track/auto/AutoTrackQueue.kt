@@ -20,6 +20,7 @@ class AutoTrackQueue(
 
     private fun request(entry: AutoTrackEntry) {
         if (!preferences.autoTrack.get() || store.isSettled(entry)) return
+        if (store.triedRecently(entry, System.currentTimeMillis())) return
         store.addPending(entry)
         logcat(LogPriority.INFO) { "Auto-track queued ${entry.key}" }
         AutoTrackJob.schedule(context)

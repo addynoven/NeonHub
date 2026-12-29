@@ -21,6 +21,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 
 class TraktApi(private val client: OkHttpClient, private val interceptor: TraktInterceptor) {
 
@@ -107,6 +108,7 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
         val request = buildSearchRequest(query)
         // Use a client without cookies for public search requests to avoid Cloudflare/session cookie issues.
         val response = publicClient.newCall(request).execute()
+        if (!response.isSuccessful) throw IOException("Trakt: Search failed (${response.code})")
         val body = response.body.string()
         return json.decodeFromString(body)
     }
@@ -118,6 +120,7 @@ class TraktApi(private val client: OkHttpClient, private val interceptor: TraktI
             .get()
             .build()
         val response = publicClient.newCall(request).execute()
+        if (!response.isSuccessful) throw IOException("Trakt: Search failed (${response.code})")
         val body = response.body.string()
         return json.decodeFromString(body)
     }

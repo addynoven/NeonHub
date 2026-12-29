@@ -107,15 +107,24 @@ object WatchOrder {
 
     /**
      * The recommendations: all of the source's own first, then all of the provider's, no title twice. Two source
-     * entries with the same name count as one title, whatever their urls.
+     * entries with the same name count as one title, whatever their urls. A work of the related row is left out,
+     * by its name or by the provider's id, which holds when the provider lists it under another name.
+     *
+     * @param alreadyShown the names of the open entry and of the source entries in the related row.
      */
     fun <L> recommendations(
         local: List<L>,
         titles: RelatedTitles,
+        alreadyShown: List<String> = emptyList(),
         titleOf: (L) -> String,
     ): List<Item<L>> {
-        val localItems = local.map { Item.Local(it, null) }
+        val related = titles.chain + titles.sideStories + titles.adaptations
+        val shown = alreadyShown + related.map { it.title }
+        fun isShown(title: String) = shown.any { TitleMatcher.isSameTitle(it, title) }
+
+        val localItems = local.filterNot { isShown(titleOf(it)) }.map { Item.Local(it, null) }
         val external = titles.recommendations
+            .filterNot { media -> isShown(media.title) || related.any { isSameId(it, media) } }
             .filter { media -> local.none { TitleMatcher.isSameTitle(titleOf(it), media.title) } }
             .map { Item.External(it, position = null) }
         return (localItems + external).distinctBy { item ->
@@ -127,6 +136,12 @@ object WatchOrder {
             title.trim().lowercase().replace(WHITESPACE, " ")
         }
     }
+
+    /** MyAnimeList numbers anime and manga apart, so the two kinds are told apart where both formats are known. */
+    private fun isSameId(a: RelatedMedia, b: RelatedMedia) =
+        a.providerId == b.providerId &&
+            a.externalId == b.externalId &&
+            (a.format == null || b.format == null || a.isAnime == b.isAnime)
 
     private val WHITESPACE = Regex("\\s+")
 }

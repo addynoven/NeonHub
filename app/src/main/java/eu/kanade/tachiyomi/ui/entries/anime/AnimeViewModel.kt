@@ -2234,6 +2234,7 @@ class AnimeViewModel(
                         .distinctBy { it.url },
                     relatedTitles,
                     titleOf = { it.title },
+                    alreadyShown = listOf(anime.title, anime.ogTitle) + relatedOrder.map { it.first.title },
                 )
             }
 

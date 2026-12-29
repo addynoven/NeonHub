@@ -93,6 +93,22 @@ class WatchOrderTest {
     }
 
     @Test
+    fun `a work of the related row is not recommended again, whatever the provider calls it`() {
+        val found = titles.copy(
+            recommendations = listOf(
+                media("3", "Sanbanme", RelatedKind.RECOMMENDATION),
+                media("90", "show: special", RelatedKind.RECOMMENDATION),
+                media("91", "My Own Name", RelatedKind.RECOMMENDATION),
+                media("92", "New One", RelatedKind.RECOMMENDATION),
+            ),
+        )
+
+        val list = WatchOrder.recommendations(listOf("Show 2", "Show 3"), found, listOf("My Own Name")) { it }
+
+        list.map { (it as WatchOrder.Item.External).media.title } shouldBe listOf("New One")
+    }
+
+    @Test
     fun `a title with no order shows no watch order, even when the source has no relations either`() {
         val standalone = RelatedTitles(recommendations = titles.recommendations)
 

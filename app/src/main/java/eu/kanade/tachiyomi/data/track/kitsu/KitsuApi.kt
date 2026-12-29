@@ -40,6 +40,7 @@ import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
+import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import tachiyomi.domain.track.anime.model.AnimeTrack as DomainAnimeTrack
@@ -261,7 +262,8 @@ class KitsuApi(
             .execute()
             .dataOrElse(
                 errorLog = "Kitsu: Search failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("Kitsu: Search failed") },
             ) {
                 it.searchMangaByTitle.nodes
                     ?.filter { node -> (node?.mangaFragment?.subtype == MangaSubtypeEnum.NOVEL) == novels }
@@ -280,7 +282,8 @@ class KitsuApi(
             .execute()
             .dataOrElse(
                 errorLog = "Kitsu: Search anime failed",
-                default = { emptyList() },
+                // An error is not "nothing found": auto-tracking tries again
+                default = { throw IOException("Kitsu: Search anime failed") },
             ) {
                 it.searchAnimeByTitle.nodes
                     ?.mapNotNull { node -> node?.toTrackSearch(trackerId) }

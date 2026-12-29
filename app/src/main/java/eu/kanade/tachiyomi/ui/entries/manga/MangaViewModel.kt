@@ -1613,6 +1613,7 @@ class MangaViewModel(
                     relatedSourceRecommendations.distinctBy { it.url },
                     relatedTitles,
                     titleOf = { it.title },
+                    alreadyShown = listOf(manga.title, manga.ogTitle),
                 )
             }
 

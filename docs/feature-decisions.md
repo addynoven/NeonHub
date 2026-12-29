@@ -188,6 +188,10 @@ based on or was adapted to, then side stories and spin-offs, the reason captione
 answer holds up to 25). The separate AniList-only screen and the "More like these" page are gone. Recommendations
 off in Settings means no button.
 
+Auto-tracking (2026-12-29): a failed tracker search is an error and the entry stays pending; an entry is only settled
+once it has a track, or the user declined or untracked it. With nothing to link it is asked again the next time it is
+read or watched, at most once a day. What earlier builds settled without a track is tried again.
+
 ## Anikku batch: lock times, lewd filter, tag sort, phone fonts, batch recommendations (2026-12-28)
 
 Copied from Anikku (TachiyomiSY lineage), credited in `NOTICE`. All off or invisible until the user turns them on.
