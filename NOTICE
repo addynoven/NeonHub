@@ -1,4 +1,4 @@
-Neon Hub is licensed under the GNU General Public License v3.0 (LICENSE).
+iKKi is licensed under the GNU General Public License v3.0 (LICENSE).
 
 It is a modified version of Animetail (https://github.com/Animetailapp/Animetail), which is based on
 Aniyomi (https://github.com/aniyomiorg/aniyomi), Mihon (https://github.com/mihonapp/mihon) and Tachiyomi.
@@ -9,7 +9,7 @@ Additional permission under GNU GPL version 3 section 7: the Neon Hub contributo
 combined with the Google Play services libraries (Google Cast) and the Discord Partner SDK, and the result to
 be distributed. This covers only code written by the Neon Hub contributors, not GPL code taken from others.
 
-Neon Hub includes code adapted from third-party projects.
+iKKi includes code adapted from third-party projects.
 
 Now in Android (https://github.com/android/nowinandroid), Apache License 2.0
   The screen tests (app/src/test/java/neonhub/screentest/) follow the approach of its core/screenshot-testing
@@ -98,7 +98,7 @@ Anikku (https://github.com/komikku-app/anikku), Apache License 2.0
 
 App icon choice and reader zoom/seekbar options
   The launcher icon switching (activity aliases, eu/kanade/domain/ui/model/AppIcon.kt and the setting) is taken
-  from Anikku. Anikku's icon artwork is not used: the choices are Neon Hub's own icon on other colours.
+  from Anikku. Anikku's icon artwork is not used: the choices are iKKi's own icon on other colours.
   Paged double tap zoom and "disable zoom in", webtoon pinch to zoom and smart scale, the double zoom mode for
   wide images and the landscape seekbar switch are taken from Komikku (Apache License 2.0).
 

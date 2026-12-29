@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sync:
-    if: github.repository == 'addynoven/NeonHub'
+    if: github.repository == 'addynoven/ikki'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
