@@ -12,6 +12,9 @@ import mihon.domain.upcoming.manga.model.UpcomingManga
 import mihon.domain.upcoming.updatingEntryIds
 import tachiyomi.domain.entries.manga.interactor.GetLibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.TrackerCompletion
+import tachiyomi.domain.library.service.completedMangaIds
+import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -22,12 +25,15 @@ import kotlin.time.Instant
 class GetUpdatingManga(
     private val getLibraryManga: GetLibraryManga,
     private val libraryPreferences: LibraryPreferences,
+    private val getTracks: GetMangaTracks,
+    private val trackerCompletion: TrackerCompletion,
 ) {
 
     suspend fun await(): List<UpcomingManga> {
         val timeZone = TimeZone.currentSystemDefault()
         val todayStart = Clock.System.todayIn(timeZone).atStartOfDayIn(timeZone).toEpochMilliseconds()
         val library = getLibraryManga.await()
+        val completed = trackerCompletion.completedMangaIds(getTracks.await())
         val ids = updatingEntryIds(
             candidates = library.map {
                 UpdatingCandidate(
@@ -39,6 +45,7 @@ class GetUpdatingManga(
                     totalCount = it.totalChapters,
                     started = it.hasStarted,
                     nextUpdate = it.manga.nextUpdate,
+                    completedOnTracker = it.manga.id in completed,
                 )
             },
             includedCategories = libraryPreferences.updateCategories.get().map { it.toLong() }.toSet(),

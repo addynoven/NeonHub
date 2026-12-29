@@ -2,11 +2,13 @@ package mihon.core.migration.migrations
 
 import android.content.SharedPreferences
 
-/** An in-memory [SharedPreferences] for the boolean and string values these preferences keep. */
+/** An in-memory [SharedPreferences] for the boolean, string and string set values these preferences keep. */
 class MapSharedPreferences(private val values: MutableMap<String, Any?>) : SharedPreferences {
     override fun getAll(): Map<String, *> = values.toMap()
     override fun getString(key: String, defValue: String?) = values[key] as? String ?: defValue
-    override fun getStringSet(key: String, defValues: Set<String>?) = defValues
+
+    @Suppress("UNCHECKED_CAST")
+    override fun getStringSet(key: String, defValues: Set<String>?) = values[key] as? Set<String> ?: defValues
     override fun getInt(key: String, defValue: Int) = defValue
     override fun getLong(key: String, defValue: Long) = defValue
     override fun getFloat(key: String, defValue: Float) = defValue
@@ -23,7 +25,7 @@ class MapSharedPreferences(private val values: MutableMap<String, Any?>) : Share
         private val changes = mutableMapOf<String, Any?>()
 
         override fun putString(key: String, value: String?) = apply { changes[key] = value }
-        override fun putStringSet(key: String, values: Set<String>?) = this
+        override fun putStringSet(key: String, values: Set<String>?) = apply { changes[key] = values }
         override fun putInt(key: String, value: Int) = this
         override fun putLong(key: String, value: Long) = this
         override fun putFloat(key: String, value: Float) = this

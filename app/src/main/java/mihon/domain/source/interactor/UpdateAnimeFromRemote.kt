@@ -74,7 +74,7 @@ class UpdateAnimeFromRemote(
                     fetchEpisodes = fetchEpisodes,
                 )
             }
-            awaitUpdateFromSource(anime, update.anime, manualFetch)
+            awaitUpdateFromSource(anime, update.anime, manualFetch, fetchDetails)
             val newEpisodes = syncEpisodesWithSource.await(
                 rawSourceEpisodes = update.episodes,
                 anime = anime,
@@ -128,7 +128,7 @@ class UpdateAnimeFromRemote(
                     fetchSeasons = fetchSeasons,
                 )
             }
-            awaitUpdateFromSource(anime, update.anime, manualFetch)
+            awaitUpdateFromSource(anime, update.anime, manualFetch, fetchDetails)
             val newSeasons = syncSeasonsWithSource.await(
                 rawSourceSeasons = update.seasons,
                 anime = anime,
@@ -149,6 +149,7 @@ class UpdateAnimeFromRemote(
         localAnime: Anime,
         remoteAnime: SAnime,
         manualFetch: Boolean,
+        detailsRequested: Boolean,
     ): Boolean {
         val remoteTitle = try {
             remoteAnime.title
@@ -221,7 +222,7 @@ class UpdateAnimeFromRemote(
                 backgroundUrl = backgroundUrl,
                 status = remoteAnime.status.toLong(),
                 updateStrategy = remoteAnime.update_strategy,
-                initialized = true,
+                initialized = true.takeIf { detailsRequested },
                 memo = remoteAnime.memo,
                 cast = remoteAnime.cast,
             ),

@@ -102,6 +102,7 @@ class LibraryPreferences(
             ENTRY_NON_COMPLETED,
             ENTRY_NON_VIEWED,
             ENTRY_OUTSIDE_RELEASE_PERIOD,
+            ENTRY_TRACKER_COMPLETED,
         ),
     )
 
@@ -591,6 +592,7 @@ class LibraryPreferences(
         const val ENTRY_HAS_UNVIEWED = "manga_fully_read"
         const val ENTRY_NON_VIEWED = "manga_started"
         const val ENTRY_OUTSIDE_RELEASE_PERIOD = "manga_outside_release_period"
+        const val ENTRY_TRACKER_COMPLETED = "tracker_completed"
 
         const val MARK_DUPLICATE_CHAPTER_READ_NEW = "new"
         const val MARK_DUPLICATE_CHAPTER_READ_EXISTING = "existing"

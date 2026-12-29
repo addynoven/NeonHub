@@ -1660,4 +1660,6 @@
     <string name="whats_new_home_on">On</string>
     <string name="whats_new_got_it">Got it</string>
     <string name="whats_new_everything">Everything new</string>
+    <string name="pref_update_skip_tracker_completed">Skip titles completed on your tracker</string>
+    <string name="skipped_reason_tracker_completed">Skipped because your tracker says it is completed</string>
 </resources>
