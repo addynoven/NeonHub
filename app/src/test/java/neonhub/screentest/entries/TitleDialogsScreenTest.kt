@@ -11,7 +11,6 @@ import eu.kanade.presentation.entries.anime.EpisodeSettingsDialog
 import eu.kanade.presentation.entries.manga.ChapterSettingsDialog
 import eu.kanade.presentation.entries.manga.DuplicateMangaDialog
 import eu.kanade.presentation.entries.manga.components.MangaCoverDialog
-import eu.kanade.tachiyomi.ui.entries.manga.EditMangaDialog
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -130,14 +129,6 @@ class TitleDialogsScreenTest : ScreenTest() {
         compose.onNodeWithText(string(TLMR.strings.action_merge)).assertIsDisplayed()
         compose.onNodeWithText(Invented.titles[1]).assertIsDisplayed()
         snapshot("entries/merge", wholeScreen = true)
-    }
-
-    @Test
-    fun `edit info dialog`() {
-        show { EditMangaDialog(manga = manga, onDismissRequest = {}, onPositiveClick = { _, _, _, _, _, _ -> }) }
-
-        compose.onNodeWithText(app.getString(android.R.string.cancel)).assertIsDisplayed()
-        snapshot("entries/edit-info", wholeScreen = true)
     }
 
     @Test

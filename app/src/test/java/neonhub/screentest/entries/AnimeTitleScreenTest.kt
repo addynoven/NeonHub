@@ -29,8 +29,10 @@ import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.related.model.RelatedTitles
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 
 class AnimeTitleScreenTest : ScreenTest() {
 
@@ -52,12 +54,16 @@ class AnimeTitleScreenTest : ScreenTest() {
         )
     }
 
-    private fun state(episodes: List<EpisodeList.Item> = episodes()) = AnimeViewModel.State.Success(
+    private fun state(
+        episodes: List<EpisodeList.Item> = episodes(),
+        related: RelatedTitles = RelatedTitles.EMPTY,
+    ) = AnimeViewModel.State.Success(
         anime = Invented.anime(),
         source = source,
         isFromSource = false,
         episodes = episodes,
         seasons = emptyList(),
+        relatedTitles = related,
     )
 
     private fun showTitle(
@@ -186,6 +192,15 @@ class AnimeTitleScreenTest : ScreenTest() {
                 .fetchSemanticsNodes()
                 .any { node -> node.boundsInRoot.top < TOP_BAR_BOTTOM_PX } shouldBe true
         }
+    }
+
+    @Test
+    fun `the related row sits above the recommendations button`() {
+        showTitle({ state(related = TitleFakes.related(format = "TV")) })
+
+        compose.onNodeWithText("Embers of the Lantern").assertIsDisplayed()
+        compose.onNodeWithText(string(TLMR.strings.label_recommendations)).assertIsDisplayed()
+        snapshot("entries/anime-related")
     }
 
     private companion object {

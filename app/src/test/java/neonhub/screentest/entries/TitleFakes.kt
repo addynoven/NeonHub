@@ -8,6 +8,9 @@ import io.mockk.every
 import io.mockk.mockk
 import neonhub.screentest.Invented
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.domain.related.model.RelatedKind
+import tachiyomi.domain.related.model.RelatedMedia
+import tachiyomi.domain.related.model.RelatedTitles
 
 object TitleFakes {
 
@@ -33,6 +36,7 @@ object TitleFakes {
         manga: Manga = Invented.manga(),
         source: MangaSource = mangaSource(),
         chapters: List<ChapterList.Item> = chapterItems(manga.id),
+        related: RelatedTitles = RelatedTitles.EMPTY,
     ) = MangaViewModel.State.Success(
         manga = manga,
         source = source,
@@ -40,5 +44,22 @@ object TitleFakes {
         chapters = chapters,
         availableScanlators = setOf("Harbor Scans"),
         excludedScanlators = emptySet(),
+        relatedTitles = related,
     )
+
+    /** A series with a part before this one, a part after it, an adaptation and a side story. */
+    fun related(format: String = "MANGA"): RelatedTitles {
+        fun media(id: Int, title: String, kind: RelatedKind, year: Int) =
+            RelatedMedia("anilist", "$id", title, "fake://related/$id", format, year, kind = kind)
+        val current = media(1, "The Lantern Keeper's Apprentice", RelatedKind.CURRENT, 2022)
+        return RelatedTitles(
+            chain = listOf(
+                media(2, "Embers of the Lantern", RelatedKind.PREQUEL, 2020),
+                current,
+                media(3, "The Lighthouse Year", RelatedKind.SEQUEL, 2024),
+            ),
+            adaptations = listOf(media(4, "Lantern Keeper: The Animation", RelatedKind.ADAPTATION, 2025)),
+            sideStories = listOf(media(5, "Moth Days", RelatedKind.SIDE_STORY, 2023)),
+        )
+    }
 }

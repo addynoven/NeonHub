@@ -13,6 +13,7 @@ import tachiyomi.domain.library.service.LibraryPreferences
 fun MangaTitle(
     state: MangaViewModel.State.Success,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit = { _, _, _ -> },
+    onRecommendationsClick: () -> Unit = {},
 ) {
     MangaScreen(
         state = state,
@@ -42,7 +43,7 @@ fun MangaTitle(
         onEditNotesClicked = {},
         onGalleryInfoClicked = null,
         onEditInfoClicked = {},
-        onRelatedMangasScreenClick = {},
+        onRelatedMangasScreenClick = onRecommendationsClick,
         onRelatedMangaClick = {},
         onRelatedMangaLongClick = {},
         onRelatedMediaClick = {},

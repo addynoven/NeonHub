@@ -21,6 +21,7 @@ import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 
 /** Title pages of manga and novels, which are the same screen. */
 class MangaTitleScreenTest : ScreenTest() {
@@ -118,6 +119,23 @@ class MangaTitleScreenTest : ScreenTest() {
 
         // The button's text is only in the unmerged tree, see the ignored label test above
         compose.onNodeWithText(string(MR.strings.action_resume), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the related row sits above the recommendations button`() {
+        var opened = false
+        show {
+            MangaTitle(
+                TitleFakes.mangaState(related = TitleFakes.related()),
+                onRecommendationsClick = { opened = true },
+            )
+        }
+
+        compose.onNodeWithText(string(TLMR.strings.related_reading_order)).assertIsDisplayed()
+        compose.onNodeWithText("Embers of the Lantern").assertIsDisplayed()
+        snapshot("entries/manga-related")
+        compose.onNodeWithText(string(TLMR.strings.label_recommendations)).performClick()
+        opened shouldBe true
     }
 
     private companion object {

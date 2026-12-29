@@ -53,9 +53,6 @@ class PreviewTester(
     private companion object {
         /** Previews with no picture test, as part of `<file>Kt.<function>`, each with why. */
         val LEFT_OUT = mapOf(
-            "EmptyScreen" to "the monster mascot moves; merged while these tests were written, add in a follow-up",
-            "neonmanga.feature.mascot" to
-                "moves all the time; merged while these tests were written, add in a follow-up",
             "TrackInfoDialogHome" to
                 "its DummyTracker is no Manga or AnimeTracker, so the preview crashes, in Android Studio too; " +
                 "TrackingSheetScreenTest draws the sheet",
@@ -63,7 +60,6 @@ class PreviewTester(
             "AnimeEpisodeListItemPreview" to "its data names a real show; the anime title tests draw the rows",
             "ExtensionStoresContentPreview" to "its data names a real store; the settings tests draw the screen",
             "TrackerSearchPreviews" to "its data is random, so the picture differs on every run",
-            "LoadingScreen" to "the monster mascot moves; add in a follow-up",
         )
     }
 }

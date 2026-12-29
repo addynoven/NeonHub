@@ -1,8 +1,10 @@
 package neonhub.screentest
 
 import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
@@ -24,6 +26,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.roborazziSystemPropertyTaskType
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.tachiyomi.R
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -74,6 +77,14 @@ internal class ScreenTestEnvironment : TestWatcher() {
         )
         val app = ApplicationProvider.getApplicationContext<ScreenTestApp>()
         shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        // For a screen made of Android views, which takes its colours and widgets from the activity, as in the app
+        shadowOf(app.packageManager).addOrUpdateActivity(
+            ActivityInfo().apply {
+                name = AppCompatActivity::class.java.name
+                packageName = app.packageName
+                theme = R.style.Theme_Tachiyomi
+            },
+        )
         FakeCovers.install(app)
     }
 
@@ -90,13 +101,13 @@ internal class ScreenTestEnvironment : TestWatcher() {
  * tests. [show] draws a screen; [snapshot] compares it with the stored pictures in light and dark.
  */
 @RunWith(RobolectricTestRunner::class)
-abstract class ScreenTest {
+abstract class ScreenTest(activity: Class<out ComponentActivity> = ComponentActivity::class.java) {
 
     @get:Rule(order = 0)
     val environment: TestRule = ScreenTestEnvironment()
 
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createAndroidComposeRule(activity)
 
     val app: ScreenTestApp get() = ApplicationProvider.getApplicationContext()
 
@@ -141,9 +152,9 @@ abstract class ScreenTest {
      * picture also has the dialogs, sheets and menus that are open in windows of their own.
      */
     @OptIn(ExperimentalRoborazziApi::class)
-    fun snapshot(name: String, wholeScreen: Boolean = false) {
+    fun snapshot(name: String, wholeScreen: Boolean = false, nights: List<Boolean> = listOf(false, true)) {
         compose.mainClock.autoAdvance = false
-        for (night in listOf(false, true)) {
+        for (night in nights) {
             dark = night
             // The clock stands still, so the change is handed to the composition by hand
             Snapshot.sendApplyNotifications()
