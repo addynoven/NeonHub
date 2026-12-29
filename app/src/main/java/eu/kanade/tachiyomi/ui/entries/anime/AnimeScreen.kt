@@ -93,7 +93,6 @@ import mihon.core.navigation.MigrateSeasonSelectRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.WebViewRoute
 import mihon.presentation.core.util.isTabletUi
-import neonmanga.feature.mascot.FinishedSeriesMoment
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
@@ -136,13 +135,6 @@ fun AnimeScreen(
     }
 
     val successState = state as AnimeViewModel.State.Success
-    FinishedSeriesMoment(
-        key = "anime:${successState.anime.id}",
-        title = successState.anime.title,
-        completed = successState.anime.status == SAnime.COMPLETED.toLong(),
-        numbersAndDone = successState.episodes.map { it.episode.episodeNumber to it.episode.seen },
-        incognito = { context.appGraph.getAnimeIncognitoState.await(successState.source.id) },
-    )
     // KMK -->
 
     val showingRelatedMangasScreen = rememberSaveable { mutableStateOf(false) }

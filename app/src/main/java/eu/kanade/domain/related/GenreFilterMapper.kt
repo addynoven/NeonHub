@@ -59,11 +59,22 @@ object GenreFilterMapper {
         val loose = mutableListOf<Option>()
         for (filter in this@toChoices) {
             when (filter) {
-                is Filter.Group<*> -> add(Choices(filter.name, filter.state.mapNotNull { it.asOption() }))
+                is Filter.Group<*> -> addGroup(filter.name, filter.state)
                 else -> filter.asSelect()?.let { add(it) } ?: filter.asOption()?.let { loose += it }
             }
         }
         if (loose.isNotEmpty()) add(Choices("", loose))
+    }
+
+    /** A group's choices, then those of the groups inside it, which the outer group's name counts for. */
+    private fun MutableList<Choices>.addGroup(name: String, items: List<*>) {
+        add(Choices(name, items.mapNotNull { it.asOption() ?: it.asAnimeOption() }))
+        items.forEach {
+            when (it) {
+                is Filter.Group<*> -> addGroup("$name ${it.name}", it.state)
+                is AnimeFilter.Group<*> -> addGroup("$name ${it.name}", it.state)
+            }
+        }
     }
 
     private fun Any?.asOption(): Option? = when (this) {
@@ -85,7 +96,7 @@ object GenreFilterMapper {
         val loose = mutableListOf<Option>()
         for (filter in this@toChoices) {
             when (filter) {
-                is AnimeFilter.Group<*> -> add(Choices(filter.name, filter.state.mapNotNull { it.asAnimeOption() }))
+                is AnimeFilter.Group<*> -> addGroup(filter.name, filter.state)
                 else -> filter.asAnimeSelect()?.let { add(it) } ?: filter.asAnimeOption()?.let { loose += it }
             }
         }

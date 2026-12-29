@@ -5,7 +5,7 @@ package neonmanga.feature.mascot
  */
 
 /** The moments that are events. The later one is the more important one. */
-enum class MonsterMoment { DownloadDone, WhatsNew, FinishedSeries }
+enum class MonsterMoment { DownloadDone, WhatsNew }
 
 /** Lets one moment play at a time: only the most important of those asking, once. */
 class MonsterStage {
@@ -96,26 +96,6 @@ class DownloadCheer {
         return cheer
     }
 }
-
-/**
- * Whether every chapter or episode is done. Several uploads of one number count as one; a number below
- * zero is unknown, so each of those counts for itself.
- */
-fun allDone(numbersAndDone: List<Pair<Double, Boolean>>): Boolean {
-    if (numbersAndDone.isEmpty()) return false
-    val (numbered, unnumbered) = numbersAndDone.partition { it.first >= 0 }
-    return unnumbered.all { it.second } &&
-        numbered.groupBy { it.first }.values.all { uploads -> uploads.any { it.second } }
-}
-
-/** The big one: the last one was just done, the title is completed, and it has not played for it. */
-fun justFinishedSeries(
-    doneBeforeLeaving: Boolean,
-    doneNow: Boolean,
-    completed: Boolean,
-    alreadyPlayed: Boolean,
-    incognito: Boolean,
-): Boolean = !doneBeforeLeaving && doneNow && completed && !alreadyPlayed && !incognito
 
 /** How the paw leaves. */
 enum class PawEnd {
