@@ -37,7 +37,6 @@ import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import neonhub.screentest.WithViewModel
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -168,10 +167,6 @@ class SourcePageScreenTest : ScreenTest() {
     }
 
     @Test
-    @Ignore(
-        "App bug: Material 3 clears the semantics of the button's text and the icon has no description, " +
-            "so a screen reader hears an unnamed button",
-    )
     fun `the feed's filter button has a label`() {
         showFeed()
 

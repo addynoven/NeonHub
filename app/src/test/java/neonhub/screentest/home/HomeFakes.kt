@@ -1,6 +1,7 @@
 package neonhub.screentest.home
 
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.tachiyomi.ui.home.rows.ForYouViewModel
 import eu.kanade.tachiyomi.ui.home.rows.HomeBanner
 import eu.kanade.tachiyomi.ui.home.rows.HomeCard
 import eu.kanade.tachiyomi.ui.home.rows.HomeContent
@@ -9,6 +10,7 @@ import eu.kanade.tachiyomi.ui.home.rows.NeonHomeViewModel
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import neonhub.screentest.FakePreferenceStore
 import neonhub.screentest.Invented
 import tachiyomi.domain.entries.manga.model.MangaCover
@@ -69,6 +71,13 @@ object HomeFakes {
             ),
         ),
     )
+
+    /** The "For you" part with nothing saved and nothing left to ask for. */
+    fun forYou(): ForYouViewModel = mockk(relaxed = true) {
+        every { state } returns MutableStateFlow(ForYouViewModel.State(ready = true, more = false))
+        every { enabled } returns UiPreferences(FakePreferenceStore()).showHomeForYou
+        every { hasHidden } returns flowOf(false)
+    }
 
     fun viewModel(state: NeonHomeViewModel.State): NeonHomeViewModel = mockk(relaxed = true) {
         every { this@mockk.state } returns MutableStateFlow(state)

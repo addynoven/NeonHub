@@ -9,7 +9,7 @@ import eu.kanade.tachiyomi.ui.home.rows.NeonHomeScreen
 import eu.kanade.tachiyomi.ui.home.rows.NeonHomeViewModel
 import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
-import neonhub.screentest.WithViewModel
+import neonhub.screentest.library.WithViewModels
 import org.junit.Test
 import tachiyomi.domain.home.HomeRowType
 import tachiyomi.i18n.tail.TLMR
@@ -18,7 +18,7 @@ class HomeScreenTest : ScreenTest() {
 
     private fun showHome(state: NeonHomeViewModel.State) {
         val viewModel = HomeFakes.viewModel(state)
-        show { WithViewModel(viewModel) { NeonHomeScreen() } }
+        show { WithViewModels(viewModel, HomeFakes.forYou()) { NeonHomeScreen() } }
     }
 
     @Test

@@ -15,7 +15,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
-import neonhub.screentest.WithViewModel
+import neonhub.screentest.library.WithViewModels
 import org.junit.Test
 import tachiyomi.domain.home.HomeRowKeys
 import tachiyomi.domain.home.HomeRowType
@@ -48,7 +48,7 @@ class EditHomeScreenTest : ScreenTest() {
 
     private fun showEditHome() {
         val viewModel = HomeFakes.viewModel(state)
-        show { WithViewModel(viewModel) { EditHomeScreen() } }
+        show { WithViewModels(viewModel, HomeFakes.forYou()) { EditHomeScreen() } }
     }
 
     @Test

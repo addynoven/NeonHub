@@ -25,7 +25,6 @@ import io.mockk.mockk
 import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.related.model.RelatedTitles
@@ -166,10 +165,6 @@ class AnimeTitleScreenTest : ScreenTest() {
     }
 
     @Test
-    @Ignore(
-        "App bug: Material 3 clears the semantics of the button's text and the icon has no description, " +
-            "so a screen reader hears an unnamed button",
-    )
     fun `the start button has a label`() {
         showTitle({ state(episodes(seen = 0)) })
 

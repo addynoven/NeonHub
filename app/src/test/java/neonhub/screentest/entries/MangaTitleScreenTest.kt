@@ -17,7 +17,6 @@ import io.kotest.matchers.shouldBe
 import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -85,10 +84,6 @@ class MangaTitleScreenTest : ScreenTest() {
     }
 
     @Test
-    @Ignore(
-        "App bug: Material 3 clears the semantics of the button's text and the icon has no description, " +
-            "so a screen reader hears an unnamed button",
-    )
     fun `the start button has a label`() {
         show { MangaTitle(TitleFakes.mangaState(chapters = TitleFakes.chapterItems(read = 0))) }
 

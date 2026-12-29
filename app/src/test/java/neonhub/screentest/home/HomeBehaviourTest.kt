@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import neonhub.screentest.Invented
 import neonhub.screentest.ScreenTest
-import neonhub.screentest.WithViewModel
+import neonhub.screentest.library.WithViewModels
 import org.junit.Test
 import tachiyomi.data.home.HomeStore
 import tachiyomi.domain.entries.manga.model.MangaCover
@@ -112,9 +112,10 @@ class HomeBehaviourTest : ScreenTest() {
             animeRelations = mockk(relaxed = true),
             readerPreferences = app.readerPreferences,
             playerPreferences = app.playerPreferences,
+            uiPreferences = app.uiPreferences,
         )
         val viewModel = viewModel(loader, sources, getMangaHistory, getAnimeHistory)
-        show { WithViewModel(viewModel) { NeonHomeScreen() } }
+        show { WithViewModels(viewModel, HomeFakes.forYou()) { NeonHomeScreen() } }
 
         waitForText(plain)
         compose.onNodeWithText(adult).assertDoesNotExist()
@@ -153,7 +154,7 @@ class HomeBehaviourTest : ScreenTest() {
         val history = mockk<GetMangaHistory> { every { subscribeEntries(any()) } returns flowOf(emptyList()) }
         val animeHistory = mockk<GetAnimeHistory> { every { subscribeEntries(any()) } returns flowOf(emptyList()) }
         val viewModel = viewModel(loader, sources, history, animeHistory)
-        show { WithViewModel(viewModel) { NeonHomeScreen() } }
+        show { WithViewModels(viewModel, HomeFakes.forYou()) { NeonHomeScreen() } }
         waitForText(Invented.titles[2])
         spinner().assertDoesNotExist()
 
