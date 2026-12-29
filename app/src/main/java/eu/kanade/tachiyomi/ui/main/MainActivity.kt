@@ -54,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -179,7 +180,9 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.VolunteerActivism
 import mihon.presentation.core.util.isTabletUi
+import neonmanga.feature.mascot.MonsterEvents
 import neonmanga.feature.mascot.MonsterOverlays
+import neonmanga.feature.mascot.updatePageMayOpen
 import neonmanga.feature.mascot.whatsNewFor
 import neonmanga.feature.mpvfiles.MpvConfig
 import soup.compose.material.motion.animation.materialSharedAxisX
@@ -629,6 +632,7 @@ class MainActivity : BaseActivity() {
             if (updaterEnabled) {
                 try {
                     val result = context.appGraph.updateChecker.checkForUpdate()
+                    snapshotFlow { MonsterEvents.playing }.first { updatePageMayOpen(it) }
                     if (
                         result is GetApplicationRelease.Result.NewUpdate &&
                         navigator.routes.none { it is NewUpdateRoute }
