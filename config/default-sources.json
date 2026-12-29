@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 6,
+  "revision": 7,
   "minAppVersionCode": 0,
   "ttlHours": 12,
   "blocked": [],
@@ -16,10 +16,9 @@
     },
     "anime": {
       "enabled": true,
-      "activeCount": 2,
+      "activeCount": 1,
       "entries": [
-        { "id": "anikoto", "name": "Anikoto", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.anikoto" },
-        { "id": "reanime", "name": "Re:ANIME", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.reanime" }
+        { "id": "anikoto", "name": "Anikoto", "kind": "anime", "pkg": "eu.kanade.tachiyomi.animeextension.en.anikoto" }
       ]
     },
     "movies": {
