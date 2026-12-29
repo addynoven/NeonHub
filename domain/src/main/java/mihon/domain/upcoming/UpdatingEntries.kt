@@ -4,6 +4,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.isFinishedOnTracker
 
 // KMK -->
 
@@ -17,6 +18,7 @@ data class UpdatingCandidate(
     val totalCount: Long,
     val started: Boolean,
     val nextUpdate: Long,
+    val completedOnTracker: Boolean = false,
 )
 
 /**
@@ -40,6 +42,7 @@ fun updatingEntryIds(
             when {
                 !it.alwaysUpdate -> false
                 ENTRY_NON_COMPLETED in restrictions && it.completed -> false
+                isFinishedOnTracker(restrictions, it.completedOnTracker, it.unviewedCount, it.totalCount) -> false
                 ENTRY_HAS_UNVIEWED in restrictions && it.unviewedCount != 0L -> false
                 ENTRY_NON_VIEWED in restrictions && it.totalCount > 0L && !it.started -> false
                 ENTRY_OUTSIDE_RELEASE_PERIOD in restrictions && it.nextUpdate < todayStart -> false

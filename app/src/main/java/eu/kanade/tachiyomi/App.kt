@@ -112,6 +112,7 @@ import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadManager
 import eu.kanade.tachiyomi.data.download.manga.MangaDownloadProvider
+import eu.kanade.tachiyomi.data.library.details.CompleteImportUpgrade
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -325,6 +326,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var animeSourceManager: AnimeSourceManager
 
+    @Inject lateinit var completeImportUpgrade: CompleteImportUpgrade
+
     @Inject lateinit var mangaExtensionManager: MangaExtensionManager
 
     @Inject lateinit var animeExtensionManager: AnimeExtensionManager
@@ -439,6 +442,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         ProcessLifecycleOwner.get().lifecycleScope.launchIO { moveAnimeTrackingQueue.await(this@App) }
         deleteOrphanedCustomImages()
+        if (isMainProcess()) {
+            ProcessLifecycleOwner.get().lifecycleScope.launchIO { completeImportUpgrade.await() }
+        }
 
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {

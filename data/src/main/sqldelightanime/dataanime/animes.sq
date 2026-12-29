@@ -332,3 +332,13 @@ UPDATE animes SET
     auto_download = coalesce(:autoDownload, auto_download)
 WHERE _id = :animeId;
 
+markDetailsMissing:
+-- Titles marked as loaded that have nothing to show for it. Only the flag changes.
+UPDATE animes SET initialized = 0
+WHERE initialized = 1
+AND favorite = 1
+AND source IN :sourceIds
+AND coalesce(description, '') = ''
+AND coalesce(genre, '') = ''
+AND coalesce(author, '') = ''
+AND status = 0;

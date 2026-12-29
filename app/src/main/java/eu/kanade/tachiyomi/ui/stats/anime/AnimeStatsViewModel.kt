@@ -32,6 +32,9 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_UNVIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
+import tachiyomi.domain.library.service.TrackerCompletion
+import tachiyomi.domain.library.service.completedAnimeIds
+import tachiyomi.domain.library.service.isFinishedOnTracker
 import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.model.AnimeTrack
 import tachiyomi.source.local.entries.anime.isLocal
@@ -45,6 +48,7 @@ class AnimeStatsViewModel(
     private val getEpisodesByAnimeId: GetEpisodesByAnimeId,
     private val getTracks: GetAnimeTracks,
     private val preferences: LibraryPreferences,
+    private val trackerCompletion: TrackerCompletion,
     private val trackerManager: TrackerManager,
     // SY -->
     private val animeRepository: AnimeRepository,
@@ -100,7 +104,10 @@ class AnimeStatsViewModel(
         )
 
         val titlesStatData = StatsData.AnimeTitles(
-            globalUpdateItemCount = getGlobalUpdateItemCount(library),
+            globalUpdateItemCount = getGlobalUpdateItemCount(
+                library,
+                trackerCompletion.completedAnimeIds(getTracks.await()),
+            ),
             startedAnimeCount = distinctLibraryAnime.count { it.hasStarted },
             localAnimeCount = distinctLibraryAnime.count { it.anime.isLocal() },
         )
@@ -127,7 +134,10 @@ class AnimeStatsViewModel(
         }
     }
 
-    private fun getGlobalUpdateItemCount(libraryAnime: List<LibraryAnime>): Int {
+    private fun getGlobalUpdateItemCount(
+        libraryAnime: List<LibraryAnime>,
+        completedOnTracker: Set<Long>,
+    ): Int {
         val includedCategories = preferences.animeUpdateCategories.get().map { it.toLong() }
         val includedAnime = if (includedCategories.isNotEmpty()) {
             libraryAnime.filter { it.category in includedCategories }
@@ -150,6 +160,12 @@ class AnimeStatsViewModel(
             .fastDistinctBy { it.anime.id }
             .fastCountNot {
                 (ENTRY_NON_COMPLETED in updateRestrictions && it.anime.status.toInt() == SAnime.COMPLETED) ||
+                    isFinishedOnTracker(
+                        updateRestrictions,
+                        it.anime.id in completedOnTracker,
+                        it.unseenCount,
+                        it.totalCount,
+                    ) ||
                     (ENTRY_HAS_UNVIEWED in updateRestrictions && it.unseenCount != 0L) ||
                     (ENTRY_NON_VIEWED in updateRestrictions && it.totalCount > 0 && !it.hasStarted)
             }
