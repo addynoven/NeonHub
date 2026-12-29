@@ -3,9 +3,6 @@ package neonmanga.feature.mascot
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.util.Consumer
@@ -71,7 +67,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
 private const val CHEER_MS = 3_500L
-private const val FINISHED_MS = 4_200L
 private const val BLINK_MS = 3_800L
 private val Lime = Color(0xFFB6FF00)
 
@@ -91,7 +86,7 @@ fun MonsterOverlays(plainStart: Boolean) {
     val navigator = LocalNavigator.current
     val preferences = remember { context.appGraph.uiPreferences }
     val info = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
-    val version = remember { PackageInfoCompat.getLongVersionCode(info).toInt() }
+    val version = remember { whatsNewCardOf(PackageInfoCompat.getLongVersionCode(info).toInt()) }
     // Saveable, so a card still waiting is not lost when the activity is recreated.
     var waiting by rememberSaveable { mutableStateOf(false) }
     CancelOnNewIntent { waiting = false }
@@ -112,23 +107,6 @@ fun MonsterOverlays(plainStart: Boolean) {
     val onMainTab = navigator.current == HomeRoute
     LaunchedEffect(waiting, onMainTab, playing) {
         if (whatsNewMayShow(waiting, onMainTab) && MonsterEvents.offer(MonsterMoment.WhatsNew)) waiting = false
-    }
-    Panel(
-        visible = playing == MonsterMoment.FinishedSeries,
-        onShown = {
-            delay(FINISHED_MS)
-            MonsterEvents.finish(MonsterMoment.FinishedSeries)
-        },
-    ) {
-        val scene = remember { FinishedScene() }
-        Stage(scene, play = scene::play)
-        Text(
-            text = stringResource(TLMR.strings.monster_finished_series, MonsterEvents.finishedTitle),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
     }
     if (playing == MonsterMoment.DownloadDone) Cheer()
     // A tap on the update notification can open that page while the card is up: the card steps aside.
@@ -171,25 +149,6 @@ private fun WatchDownloads(on: Boolean) {
                     anime.forEach { put("a${it.episode.id}") { it.status == AnimeDownload.State.DOWNLOADED } }
                 }
             }.collect { if (cheer.update(it)) MonsterEvents.offer(MonsterMoment.DownloadDone) }
-        }
-    }
-}
-
-/** A panel low on the screen that takes no touches, so nothing under it is blocked. */
-@Composable
-private fun Panel(visible: Boolean, onShown: suspend () -> Unit, content: @Composable () -> Unit) {
-    if (visible) LaunchedEffect(Unit) { onShown() }
-    Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
-        AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
-            Column(
-                modifier = Modifier
-                    .padding(bottom = 96.dp)
-                    .width(STAGE_WIDTH.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                content()
-            }
         }
     }
 }

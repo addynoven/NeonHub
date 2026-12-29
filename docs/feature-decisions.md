@@ -316,7 +316,7 @@ tenth of a novel chapter, or two minutes of an episode. Never in incognito.
 
 The mascot's approved animations, ported from the preview page: a paw on pull-to-refresh, the head that drops
 in on More, poke reactions, a one-time What's new card, the app opening (Android 12+), no search results, no
-internet, downloads finished, a finished series, the night owl, `rawr`, and a page-turning loader after one
+internet, downloads finished, the night owl, `rawr`, and a page-turning loader after one
 second of full-screen loading. Settings > Appearance > Monster moments, on by default; the easter eggs stay when
 it is off. Never in the reader or player, and never for errors, slow networks or loading inside them. With
 system animations off nothing travels. A new release's card text goes in `whatsNewFor`
@@ -329,3 +329,7 @@ system animations off nothing travels. A new release's card text goes in `whatsN
 |---|---|---|
 | Complete list imports | The tracker list import loads each title's details with its episode or chapter list. Titles marked "details loaded" with nothing in them are put back once, and each library update loads up to 25 of those (after Komikku's batch add). | Always |
 | Skip titles completed on your tracker | Settings > Library > Smart update. Left out of the update, the statistics count and Upcoming when a tracker says Completed and everything in the app is seen or read (after Neko, stricter). | On |
+
+## Suggestions for extensions without word search (2026-12-29)
+
+An extension that sets `disableRelatedMangasBySearch` (or the anime one) is asked through its own filters after its own list: artist, group or author (a plain search for the quoted name when no filter takes one), then its two rarest tags together, in a text filter or else its tick boxes and selects, groups inside groups included. A list without the tags is asked again once the extension has loaded them. At most 3 requests per opened title, one at a time through `SourceGate`; off with the same setting as the keyword search. Lists saved earlier are asked once more. The source's own suggestions are no longer dropped for sharing a name. Code: `SimilarPlan.kt`, `SimilarByFilters.kt`.

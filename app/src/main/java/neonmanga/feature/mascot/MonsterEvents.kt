@@ -11,13 +11,8 @@ object MonsterEvents {
     var playing by mutableStateOf<MonsterMoment?>(null)
         private set
 
-    /** The title the finished series moment is about. */
-    var finishedTitle = ""
-        private set
-
-    fun offer(moment: MonsterMoment, title: String = ""): Boolean {
+    fun offer(moment: MonsterMoment): Boolean {
         if (!stage.offer(moment)) return false
-        if (moment == MonsterMoment.FinishedSeries) finishedTitle = title
         playing = moment
         return true
     }

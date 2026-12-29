@@ -106,9 +106,11 @@ object WatchOrder {
     }
 
     /**
-     * The recommendations: all of the source's own first, then all of the provider's, no title twice. Two source
-     * entries with the same name count as one title, whatever their urls. A work of the related row is left out,
-     * by its name or by the provider's id, which holds when the provider lists it under another name.
+     * The recommendations: all of the source's own first, then all of the provider's. The source's own are never
+     * left out by name, as a website may hold several entries under one (languages, versions): the caller drops the
+     * same address and the open entry. The provider's are left out when their name is already shown, or when they
+     * are a work of the related row, by name or by the provider's id, which holds when it is listed under another
+     * name.
      *
      * @param alreadyShown the names of the open entry and of the source entries in the related row.
      */
@@ -119,22 +121,14 @@ object WatchOrder {
         titleOf: (L) -> String,
     ): List<Item<L>> {
         val related = titles.chain + titles.sideStories + titles.adaptations
-        val shown = alreadyShown + related.map { it.title }
-        fun isShown(title: String) = shown.any { TitleMatcher.isSameTitle(it, title) }
-
-        val localItems = local.filterNot { isShown(titleOf(it)) }.map { Item.Local(it, null) }
+        val shown = alreadyShown + related.map { it.title } + local.map(titleOf)
         val external = titles.recommendations
-            .filterNot { media -> isShown(media.title) || related.any { isSameId(it, media) } }
-            .filter { media -> local.none { TitleMatcher.isSameTitle(titleOf(it), media.title) } }
-            .map { Item.External(it, position = null) }
-        return (localItems + external).distinctBy { item ->
-            val title = when (item) {
-                is Item.Local -> titleOf(item.entry)
-                is Item.External -> item.media.title
+            .filterNot { media ->
+                shown.any { TitleMatcher.isSameTitle(it, media.title) } || related.any { isSameId(it, media) }
             }
             // Punctuation is kept: it can be all that tells two seasons apart.
-            title.trim().lowercase().replace(WHITESPACE, " ")
-        }
+            .distinctBy { it.title.trim().lowercase().replace(WHITESPACE, " ") }
+        return local.map { Item.Local(it, null) } + external.map { Item.External(it, position = null) }
     }
 
     /** MyAnimeList numbers anime and manga apart, so the two kinds are told apart where both formats are known. */
