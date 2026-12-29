@@ -120,4 +120,29 @@ class GetApplicationReleaseTest {
     fun `1_0_0 does not see itself as newer`() = runTest {
         check("1.0.0", "v1.0.0-custom") shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
+
+    @Test
+    fun `1_0_0 does not see 0_23_1_1 as newer`() = runTest {
+        check("1.0.0", "v0.23.1.1-custom") shouldBe GetApplicationRelease.Result.NoNewUpdate
+    }
+
+    @Test
+    fun `1_0_0 sees 1_0_1 as newer`() = runTest {
+        (check("1.0.0", "v1.0.1-custom") is GetApplicationRelease.Result.NewUpdate) shouldBe true
+    }
+
+    @Test
+    fun `a missing part counts as zero`() = runTest {
+        check("1.0.0", "v1.0-custom") shouldBe GetApplicationRelease.Result.NoNewUpdate
+    }
+
+    @Test
+    fun `1_0 sees 1_0_1 as newer`() = runTest {
+        (check("1.0", "v1.0.1-custom") is GetApplicationRelease.Result.NewUpdate) shouldBe true
+    }
+
+    @Test
+    fun `0_23_1_1 sees 0_23_2 as newer`() = runTest {
+        (check("0.23.1.1", "v0.23.2-custom") is GetApplicationRelease.Result.NewUpdate) shouldBe true
+    }
 }

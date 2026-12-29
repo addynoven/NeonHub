@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.NewReleases
+import neonmanga.feature.update.releaseNotesForDisplay
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -68,7 +69,7 @@ fun NewUpdateScreen(
                 ),
             ),
         ) {
-            Markdown(content = changelogInfo)
+            Markdown(content = remember(changelogInfo) { releaseNotesForDisplay(changelogInfo) })
 
             TextButton(
                 onClick = onOpenInBrowser,

@@ -75,6 +75,22 @@ class MonsterRulesTest {
     }
 
     @Test
+    fun `the card waits for a main tab`() {
+        assertTrue(whatsNewMayShow(waiting = true, onMainTab = true))
+        // The update page, or any other screen, is in front
+        assertFalse(whatsNewMayShow(waiting = true, onMainTab = false))
+        assertFalse(whatsNewMayShow(waiting = false, onMainTab = true))
+    }
+
+    @Test
+    fun `the update page waits for the card to be closed`() {
+        assertFalse(updatePageMayOpen(MonsterMoment.WhatsNew))
+        assertTrue(updatePageMayOpen(null))
+        assertTrue(updatePageMayOpen(MonsterMoment.DownloadDone))
+        assertTrue(updatePageMayOpen(MonsterMoment.FinishedSeries))
+    }
+
+    @Test
     fun `the card has text for the next version only, two or three lines`() {
         assertNull(whatsNewFor(168))
         assertNotNull(whatsNewFor(169))
