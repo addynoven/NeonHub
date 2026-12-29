@@ -87,6 +87,6 @@ class ReleaseNotesTest {
     private companion object {
         const val WHICH_FILE =
             "**Which file?** Most phones: `app-arm64-v8a-release.apk`. If unsure: `app-universal-release.apk`."
-        const val CHANGELOG = "**Full changelog:** https://github.com/addynoven/NeonHub/compare/a...b"
+        const val CHANGELOG = "**Full changelog:** https://github.com/addynoven/ikki/compare/a...b"
     }
 }

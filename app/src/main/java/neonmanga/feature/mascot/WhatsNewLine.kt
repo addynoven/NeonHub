@@ -26,5 +26,15 @@ fun whatsNewFor(versionCode: Int): List<WhatsNewLine>? = when (whatsNewCardOf(ve
         WhatsNewLine(TLMR.strings.whats_new_suggestions_title, TLMR.strings.whats_new_suggestions_body),
     )
 
+    172 -> listOf(
+        WhatsNewLine(TLMR.strings.whats_new_rename_title, TLMR.strings.whats_new_rename_body),
+        WhatsNewLine(
+            TLMR.strings.whats_new_home_first_title,
+            TLMR.strings.whats_new_home_first_body,
+            turnsOnHome = true,
+        ),
+        WhatsNewLine(TLMR.strings.whats_new_reanime_title, TLMR.strings.whats_new_reanime_body),
+    )
+
     else -> null
 }

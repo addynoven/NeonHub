@@ -37,9 +37,9 @@ class AppUpdateChecker(
 
 val GITHUB_REPO: String by lazy {
     if (isNightlyBuildType) {
-        "addynoven/NeonHub"
+        "addynoven/ikki"
     } else {
-        "addynoven/NeonHub"
+        "addynoven/ikki"
     }
 }
 

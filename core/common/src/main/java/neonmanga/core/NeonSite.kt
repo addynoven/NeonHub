@@ -4,7 +4,10 @@ package neonmanga.core
  * Every page of the project website the app links to. A rename or a move of the site only changes [BASE].
  */
 object NeonSite {
-    const val BASE = "https://addynoven.github.io/NeonHub"
+    /** The shown name, for texts built in code; screens use the `app_name` string. */
+    const val NAME = "iKKi"
+
+    const val BASE = "https://addynoven.github.io/ikki"
 
     const val GETTING_STARTED = "$BASE/docs/guides/getting-started"
     const val TRACKING = "$BASE/docs/guides/tracking"

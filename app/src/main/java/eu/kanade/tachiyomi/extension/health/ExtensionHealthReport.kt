@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.extension.health
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import neonmanga.core.NeonSite
 import java.net.URLEncoder
 
 /** What a report says about the app. No device model, no identifiers: only the app version and the Android API level. */
@@ -107,7 +108,7 @@ object ExtensionHealthReport {
     fun markdown(results: List<ExtensionResult>, meta: ReportMeta): String = buildString {
         appendLine("# Extension health report")
         appendLine()
-        appendLine("- App: Neon Hub ${meta.appVersion}")
+        appendLine("- App: ${NeonSite.NAME} ${meta.appVersion}")
         appendLine("- Android API: ${meta.apiLevel}")
         appendLine("- Generated: ${meta.generatedAt}")
         appendLine("- Extensions tested: ${results.size}")
@@ -172,7 +173,7 @@ object ExtensionHealthReport {
             }
 
     fun issueBody(results: List<ExtensionResult>, meta: ReportMeta, lines: List<String>, omitted: Int): String = buildString {
-        appendLine("Neon Hub ${meta.appVersion}, Android API ${meta.apiLevel}")
+        appendLine("${NeonSite.NAME} ${meta.appVersion}, Android API ${meta.apiLevel}")
         appendLine()
         appendLine("**Result:** ${countsLine(results)}")
         appendLine()

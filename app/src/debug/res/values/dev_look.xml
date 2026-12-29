@@ -2,5 +2,6 @@
 <!-- Debug builds only, so the dev app is easy to tell apart from the real one -->
 <resources>
     <color name="ic_launcher_neonhub_bg">#FF6A00</color>
-    <string name="app_name" translatable="false">Neon Hub Dev</string>
+    <string name="app_name" translatable="false">iKKi Dev</string>
+    <string name="kept_folder_name" translatable="false">Neon Hub Dev</string>
 </resources>

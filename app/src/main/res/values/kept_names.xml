@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Folder and file names that are already on people's phones and in their Drive. They do not follow app_name:
+        under another name, saved pages, covers and synced data would be out of sight.
+    -->
+    <string name="kept_folder_name" translatable="false">Neon Hub</string>
+</resources>

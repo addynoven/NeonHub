@@ -8,16 +8,11 @@ import androidx.compose.ui.test.performScrollToNode
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import io.kotest.matchers.shouldBe
 import neonhub.screentest.ScreenTest
-import org.junit.Before
 import org.junit.Test
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 
 class AppearanceSettingsScreenTest : ScreenTest() {
-
-    // The adult switch is only listed while Home is on
-    @Before
-    fun homeOn() = app.uiPreferences.showHomeTab.set(true)
 
     @Test
     fun `appearance settings`() {
