@@ -55,6 +55,13 @@ class PreviewTester(
         val LEFT_OUT = mapOf(
             "EmptyScreen" to "empty screens are being redrawn (monster mascot); add back once that is merged",
             "neonmanga.feature.mascot" to "the monster is being redrawn; add back once that is merged",
+            "TrackInfoDialogHome" to
+                "its DummyTracker is no Manga or AnimeTracker, so the preview crashes, in Android Studio too; " +
+                "TrackingSheetScreenTest draws the sheet",
+            "AnimeDownloadItemBodyPreview" to "its data names a real show; DownloadQueue tests draw the rows",
+            "AnimeEpisodeListItemPreview" to "its data names a real show; the anime title tests draw the rows",
+            "ExtensionStoresContentPreview" to "its data names a real store; the settings tests draw the screen",
+            "TrackerSearchPreviews" to "its data is random, so the picture differs on every run",
             "LoadingScreen" to "loading screens are being redrawn (monster mascot)",
         )
     }

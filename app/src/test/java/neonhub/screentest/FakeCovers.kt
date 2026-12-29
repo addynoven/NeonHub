@@ -14,7 +14,14 @@ import coil3.request.SuccessResult
 object FakeCovers : Interceptor {
 
     private val colors = longArrayOf(
-        0xFF5C6BC0, 0xFF26A69A, 0xFFEF6C00, 0xFFAB47BC, 0xFF689F38, 0xFF8D6E63, 0xFF0288D1, 0xFFC62828,
+        0xFF5C6BC0,
+        0xFF26A69A,
+        0xFFEF6C00,
+        0xFFAB47BC,
+        0xFF689F38,
+        0xFF8D6E63,
+        0xFF0288D1,
+        0xFFC62828,
     )
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
@@ -22,7 +29,8 @@ object FakeCovers : Interceptor {
         return SuccessResult(
             image = ColorImage(color, width = 200, height = 300),
             request = chain.request,
-            dataSource = DataSource.MEMORY,
+            // As from the memory cache, so no cross-fade is running when a picture is taken
+            dataSource = DataSource.MEMORY_CACHE,
         )
     }
 

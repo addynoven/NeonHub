@@ -14,6 +14,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import io.kotest.matchers.shouldBe
 import io.mockk.verify
 import neonhub.screentest.ScreenTest
+import neonhub.screentest.library.WithViewModels
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -29,6 +30,8 @@ class SettingsSearchScreenTest : ScreenTest() {
         SearchableSettings.highlightKey = null
     }
 
+    private fun showSearch() = show { WithViewModels { SettingsSearchScreen() } }
+
     private fun field() = compose.onNode(hasSetTextAction())
 
     private fun waitForResult(title: String) = compose.waitUntil(TIMEOUT_MILLIS) {
@@ -37,7 +40,7 @@ class SettingsSearchScreenTest : ScreenTest() {
 
     @Test
     fun `settings search`() {
-        show { SettingsSearchScreen() }
+        showSearch()
         val title = string(TLMR.strings.pref_power_collapsible_categories)
 
         field().performTextInput("collapsible")
@@ -51,7 +54,7 @@ class SettingsSearchScreenTest : ScreenTest() {
 
     @Test
     fun `the field keeps every typed letter`() {
-        show { SettingsSearchScreen() }
+        showSearch()
 
         for (letter in "collapsible") field().performTextInput(letter.toString())
 
@@ -60,7 +63,7 @@ class SettingsSearchScreenTest : ScreenTest() {
 
     @Test
     fun `a result opens its page`() {
-        show { SettingsSearchScreen() }
+        showSearch()
         val title = string(TLMR.strings.pref_power_collapsible_categories)
         field().performTextInput("collapsible")
         waitForResult(title)

@@ -61,7 +61,7 @@ class FeedAndNovelScreenTest : ScreenTest() {
                 onLongClickManga = {},
                 onRefresh = {},
                 getAnimeState = { remember(it) { mutableStateOf(it) } },
-                onClickMangaSource = {},
+                onClickMangaSource = { _, _ -> },
                 onClickMangaEntry = {},
             )
         }

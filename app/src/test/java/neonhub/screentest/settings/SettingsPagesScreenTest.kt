@@ -36,7 +36,6 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
-import java.io.File
 import neonhub.screentest.ScreenTest
 import org.junit.After
 import org.junit.Before
@@ -46,6 +45,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import java.io.File
 
 /** Every settings page with the shared layout. Appearance has its own test. */
 @RunWith(ParameterizedRobolectricTestRunner::class)

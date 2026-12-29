@@ -3,6 +3,8 @@ package neonhub.screentest
 import android.content.ComponentName
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,7 +112,11 @@ abstract class ScreenTest {
         every { Clock.System.now() } returns Invented.NOW
     }
 
-    /** Draws [content] in the app's theme. */
+    /**
+     * Draws [content] in the app's theme. No touch ripples: they fade on the render thread in real time, so a picture
+     * taken after a click would differ from run to run.
+     */
+    @OptIn(ExperimentalMaterial3Api::class)
     fun show(content: @Composable () -> Unit) {
         compose.setContent {
             val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
@@ -120,6 +126,7 @@ abstract class ScreenTest {
             CompositionLocalProvider(
                 LocalConfiguration provides configuration,
                 LocalNavigator provides navigator,
+                LocalRippleConfiguration provides null,
             ) {
                 TachiyomiPreviewTheme {
                     Surface { content() }

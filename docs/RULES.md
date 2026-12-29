@@ -75,20 +75,24 @@ Package `com.neonhub.app`. Architecture and build commands are in `CLAUDE.md`.
     Run them:
 
     ```bash
-    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*'"
+    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*' --tests 'com.github.takahirom.roborazzi.*'"
     ```
 
     Record the pictures again after a change you meant (look at them before committing):
 
     ```bash
-    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*' -Proborazzi.test.record=true"
+    scripts/mac-dev-install.sh --build-only --task ":app:testDebugUnitTest --tests 'neonhub.screentest.*' --tests 'com.github.takahirom.roborazzi.*' -Proborazzi.test.record=true"
     ```
+
+    Every `@Preview` in the app and `presentation-core` also gets a picture test by itself (the second filter; pictures in
+    `screenshots/previews/`), so a new small component only needs a preview. Previews that cannot be drawn are listed,
+    each with why, in `neonhub/screentest/previews/PreviewTester.kt`. That includes previews whose data names a real show.
 
     A changed picture fails the test; `app/build/outputs/roborazzi/<screen>_compare.png` shows the stored one, the
     difference and the new one side by side. Pictures hold only invented titles and the plain generated covers of
     `FakeCovers`: nothing from anyone's library, no real cover. Record them on the Mac only.
     Not covered by these tests, check on a phone: the video picture, WebView, real extensions, edge-to-edge and
-    picture-in-picture.
+    picture-in-picture. A dialog with a text field cannot be drawn either (Robolectric never goes idle).
 
 ## 4. Weekly sync, in one paragraph
 

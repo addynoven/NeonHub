@@ -92,8 +92,11 @@ object Invented {
         initialized = true,
     )
 
-    fun novel(id: Long = 21, title: String = titles[((id - 1) % titles.size).toInt()], favorite: Boolean = true): Manga =
-        manga(id, title, NOVEL_SOURCE, favorite)
+    fun novel(
+        id: Long = 21,
+        title: String = titles[((id - 1) % titles.size).toInt()],
+        favorite: Boolean = true,
+    ): Manga = manga(id, title, NOVEL_SOURCE, favorite)
 
     fun anime(
         id: Long = 1,

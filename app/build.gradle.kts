@@ -196,6 +196,8 @@ android {
             isReturnDefaultValues = true
             all {
                 it.maxHeapSize = "2g"
+                // Two test processes on a Mac to shorten the screen tests; elsewhere memory is tighter
+                if (System.getProperty("os.name").startsWith("Mac")) it.maxParallelForks = 2
                 // Roborazzi: draw through the hardware renderer, which is closer to a phone
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A changed picture alone must run the tests again, not reuse the last result
