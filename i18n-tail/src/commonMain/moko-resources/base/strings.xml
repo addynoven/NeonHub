@@ -1652,8 +1652,8 @@
     <string name="whats_new_title">We made it to 1.0!</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>
-    <string name="whats_new_tracking_title">Tracking starts by itself</string>
-    <string name="whats_new_tracking_body">Read a few pages and it\'s on your list.</string>
+    <string name="whats_new_tracking_title">Tracking can start by itself</string>
+    <string name="whats_new_tracking_body">Turn on Auto-track in Settings, under Tracking.</string>
     <string name="whats_new_home_title">There\'s a Home page</string>
     <string name="whats_new_home_body">It\'s off until you want it.</string>
     <string name="whats_new_home_turn_on">Turn it on</string>
