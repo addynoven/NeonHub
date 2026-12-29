@@ -6,7 +6,7 @@ Shipped features: `docs/feature-decisions.md`. Backlog: `todo.md`.
 
 ## 1. What this project is
 
-"iKKi" (formerly Neon Hub): a personal, solo-maintained fork `addynoven/ikki` of
+"iKKi": a personal, solo-maintained fork `addynoven/ikki` of
 `Animetailapp/Animetail` (an Aniyomi/Mihon derivative). Reads manga, watches anime, reads
 novels (LNReader JS plugins), with TachiyomiSY / Komikku / J2K features ported in.
 Package `com.neonhub.app`. Architecture and build commands are in `CLAUDE.md`.

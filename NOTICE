@@ -5,9 +5,9 @@ Aniyomi (https://github.com/aniyomiorg/aniyomi), Mihon (https://github.com/mihon
 That code is licensed under the Apache License 2.0 (licenses/Apache-2.0.txt) and keeps that license. The
 changes made to it are recorded in this repository's git history.
 
-Additional permission under GNU GPL version 3 section 7: the Neon Hub contributors allow their own code to be
+Additional permission under GNU GPL version 3 section 7: the iKKi contributors allow their own code to be
 combined with the Google Play services libraries (Google Cast) and the Discord Partner SDK, and the result to
-be distributed. This covers only code written by the Neon Hub contributors, not GPL code taken from others.
+be distributed. This covers only code written by the iKKi contributors, not GPL code taken from others.
 
 iKKi includes code adapted from third-party projects.
 

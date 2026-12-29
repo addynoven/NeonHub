@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Neon Hub mascot, the one master. Every icon, logo and in-app drawing is generated from this file
+  iKKi mascot, the one master. Every icon, logo and in-app drawing is generated from this file
   by export.py. Edit here, run export.py, never edit an exported file.
 
   Rules the exporter relies on: only <g id data-pivot> and <path d class> (no transforms, no shapes,

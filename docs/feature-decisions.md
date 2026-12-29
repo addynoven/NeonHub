@@ -210,7 +210,7 @@ Left out: "show empty categories in search". Here the library keeps empty catego
 
 | Feature | What it does | Default |
 |---|---|---|
-| T-23 App icon choice | Settings > Appearance > Display > App icon: Neon Hub's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias. An icon pinned before this update stays on the Pixel launcher (checked on an emulator updating from v0.23.1.1-custom: it moves to the new entry); other launchers are untested. | Current icon |
+| T-23 App icon choice | Settings > Appearance > Display > App icon: iKKi's icon on white, black, red, blue or purple. Switching code from Anikku (`activity-alias` per icon). The launcher entry is now an alias. An icon pinned before this update stays on the Pixel launcher (checked on an emulator updating from v0.23.1.1-custom: it moves to the new entry); other launchers are untested. | Current icon |
 | T-24 Reader zoom and seekbar options | From Komikku: paged "disable zoom in" and double tap zoom, webtoon pinch to zoom, smart scale on wide screens (also for long strip with gaps), double zoom for wide images, and hiding the vertical seekbar in landscape. The high quality (WebGPU) renderer does not read the zoom ones. | Reader behaves as before |
 
 ## Filler tags (2026-12-28)
@@ -276,7 +276,7 @@ Not ported:
 
 One vector mascot in `art/mascot` (rules in its README) now draws every icon, logo and in-app
 appearance; `neonmanga.feature.mascot.Mascot` is the component for anything new in the app. The logos
-say Neon Hub. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
+say iKKi. Launcher resource names and activity aliases are unchanged, so a chosen app icon and
 pinned shortcuts survive the update.
 
 ## Feed for every media type (2026-12-28)
