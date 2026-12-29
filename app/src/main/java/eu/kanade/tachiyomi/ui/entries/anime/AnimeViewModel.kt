@@ -2230,7 +2230,7 @@ class AnimeViewModel(
                 val ordered = relatedOrder.mapTo(mutableSetOf()) { it.first.url }
                 WatchOrder.recommendations(
                     (relatedAnime.flatMap { it.anime } + relatedSourceRecommendations)
-                        .filterNot { it.url in ordered }
+                        .filterNot { it.url in ordered || it.url == anime.url }
                         .distinctBy { it.url },
                     relatedTitles,
                     titleOf = { it.title },

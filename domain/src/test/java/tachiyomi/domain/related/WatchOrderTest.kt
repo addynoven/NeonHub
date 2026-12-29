@@ -74,9 +74,18 @@ class WatchOrderTest {
     }
 
     @Test
-    fun `no title is recommended twice`() {
-        // Source entries stand for url and title: the same name under another url is the same title.
-        val local = listOf("/a" to "Same Name", "/b" to "same  name ", "/c" to "Same Name!")
+    fun `the source's own suggestions are all kept, whatever their names`() {
+        // Five galleries: three share one name, one has the open entry's name.
+        val local = listOf("/1" to "Blue Kite", "/2" to "Blue Kite", "/3" to "blue  kite ", "/4" to "Open", "/5" to "Fox")
+
+        val list = WatchOrder.recommendations(local, titles, listOf("Open")) { it.second }
+
+        list.filterIsInstance<WatchOrder.Item.Local<Pair<String, String>>>().map { it.entry.first } shouldBe
+            listOf("/1", "/2", "/3", "/4", "/5")
+    }
+
+    @Test
+    fun `a provider's title is not recommended when its name is already shown`() {
         val found = RelatedTitles(
             recommendations = listOf(
                 media("1", "Same Name", RelatedKind.RECOMMENDATION),
@@ -85,15 +94,13 @@ class WatchOrderTest {
             ),
         )
 
-        val list = WatchOrder.recommendations(local, found) { it.second }
+        val list = WatchOrder.recommendations(listOf("Same Name"), found) { it }
 
-        list.map {
-            (it as? WatchOrder.Item.Local)?.entry?.first ?: (it as WatchOrder.Item.External).media.externalId
-        } shouldBe listOf("/a", "/c", "2")
+        list.filterIsInstance<WatchOrder.Item.External>().map { it.media.externalId } shouldBe listOf("2")
     }
 
     @Test
-    fun `a work of the related row is not recommended again, whatever the provider calls it`() {
+    fun `a work of the related row is not recommended by a provider again, whatever it calls it`() {
         val found = titles.copy(
             recommendations = listOf(
                 media("3", "Sanbanme", RelatedKind.RECOMMENDATION),
@@ -103,7 +110,7 @@ class WatchOrderTest {
             ),
         )
 
-        val list = WatchOrder.recommendations(listOf("Show 2", "Show 3"), found, listOf("My Own Name")) { it }
+        val list = WatchOrder.recommendations(emptyList<String>(), found, listOf("My Own Name")) { it }
 
         list.map { (it as WatchOrder.Item.External).media.title } shouldBe listOf("New One")
     }

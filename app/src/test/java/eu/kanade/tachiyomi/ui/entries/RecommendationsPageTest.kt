@@ -83,13 +83,22 @@ class RecommendationsPageTest {
     }
 
     @Test
-    fun `a long list from the source does not crowd out the providers, and no title is on it twice`() {
+    fun `a long list from the source does not crowd out the providers, and no address is on it twice`() {
         val found = (1..30).map { manga("found $it") }
-        val sameTitle = manga("found 1").copy(url = "/another")
+        val sameName = manga("found 1").copy(url = "/another")
 
-        val state = mangaState(listOf(RelatedManga.Success("", found + sameTitle)), fetched = true)
+        val state = mangaState(listOf(RelatedManga.Success("", found + sameName + found.first())), fetched = true)
 
-        names(state.recommendations) { it.title } shouldBe found.map { it.title } + "From a provider"
+        names(state.recommendations) { it.title } shouldBe found.map { it.title } + "found 1" + "From a provider"
+    }
+
+    @Test
+    fun `the open entry is not recommended, another entry with its name is`() {
+        val twin = manga("current").copy(url = "/another")
+
+        val state = mangaState(listOf(RelatedManga.Success("", listOf(manga("current"), twin))), fetched = true)
+
+        names(state.recommendations) { it.title } shouldBe listOf("current", "From a provider")
     }
 
     @Test
