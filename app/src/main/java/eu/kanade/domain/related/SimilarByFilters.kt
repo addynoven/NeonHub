@@ -21,32 +21,41 @@ private const val RESULT_CAP = 20
 /** What the log lines of these top level functions are tagged with. */
 private object SimilarLog
 
-internal fun FilterList.textFilters(): List<Filter.Text> = flatMap { filter ->
-    when (filter) {
-        is Filter.Text -> listOf(filter)
-        is Filter.Group<*> -> filter.state.filterIsInstance<Filter.Text>()
-        else -> emptyList()
-    }
-}
+internal fun FilterList.textFilters(): List<Filter.Text> = textsIn(this).filterIsInstance<Filter.Text>()
 
-internal fun AnimeFilterList.textFilters(): List<AnimeFilter.Text> = flatMap { filter ->
-    when (filter) {
-        is AnimeFilter.Group<*> -> filter.state.filterIsInstance<AnimeFilter.Text>()
-        is AnimeFilter.Text -> listOf(filter)
-        else -> emptyList()
+internal fun AnimeFilterList.textFilters(): List<AnimeFilter.Text> = textsIn(this).filterIsInstance<AnimeFilter.Text>()
+
+/** Every filter, those inside groups (and groups inside them) too. */
+private fun textsIn(filters: List<*>): List<Any?> = filters.flatMap {
+    when (it) {
+        is Filter.Group<*> -> textsIn(it.state)
+        is AnimeFilter.Group<*> -> textsIn(it.state)
+        else -> listOf(it)
     }
 }
 
 /** The extension's filters with only [request] filled in. */
 internal fun FilterList.fill(request: SimilarPlan.Request) = apply {
     textFilters().forEach { it.state = "" }
-    textFilters().first { it.name == request.filter }.state = request.value
+    when (request) {
+        is SimilarPlan.Request.Filled -> textFilters().first { it.name == request.filter }.state = request.value
+        is SimilarPlan.Request.Ticked -> GenreFilterMapper.apply(this, request.tags)
+        is SimilarPlan.Request.Quoted -> Unit
+    }
 }
 
 internal fun AnimeFilterList.fill(request: SimilarPlan.Request) = apply {
     textFilters().forEach { it.state = "" }
-    textFilters().first { it.name == request.filter }.state = request.value
+    when (request) {
+        is SimilarPlan.Request.Filled -> textFilters().first { it.name == request.filter }.state = request.value
+        is SimilarPlan.Request.Ticked -> GenreFilterMapper.apply(this, request.tags)
+        is SimilarPlan.Request.Quoted -> Unit
+    }
 }
+
+/** The words of the search: none, unless it is the quoted name. */
+internal val SimilarPlan.Request.query: String
+    get() = if (this is SimilarPlan.Request.Quoted) "\"$name\"" else ""
 
 /** An extension too old or too broken to give its filters has none. */
 internal fun <T> filtersOrNull(get: () -> T): T? = try {
@@ -85,7 +94,7 @@ internal suspend fun <T> runSimilar(
             throw e
         } catch (e: Exception) {
             complete = false
-            SimilarLog.logcat(LogPriority.ERROR, e) { "Failed to search by ${request.filter}" }
+            SimilarLog.logcat(LogPriority.ERROR, e) { "Failed to search: $request" }
         }
     }
     return found to complete

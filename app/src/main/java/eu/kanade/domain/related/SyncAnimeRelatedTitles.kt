@@ -65,6 +65,10 @@ class SyncAnimeRelatedTitles(
         val genreSuggestions: List<Anime> = emptyList(),
         /** Whether the text filter searches (see [similarSearch]) are part of it. */
         val similarAsked: Boolean = false,
+        /** Whether the tags were among them: an extension may still be loading its list of them. */
+        val tagsAsked: Boolean = false,
+        /** A search failed this time. Not saved: after a restart it is asked again. */
+        val similarFailed: Boolean = false,
     )
 
     /** The providers in the order they are asked, the ones the user turned off left out. MangaUpdates has no anime. */
@@ -96,12 +100,12 @@ class SyncAnimeRelatedTitles(
         val catalogue = source.takeIf { it !is StubAnimeSource } as? AnimeCatalogueSource
         val plan = similarPlan(catalogue, anime)
         var similarAsked = false
-        // What the source searches found a moment ago for this entry: sent again only on a refresh.
-        val cached = if (forceRefresh) {
-            null
-        } else {
-            RelatedProviderSetup.animeSuggestions.get(anime.id) ?: saved(anime.id, needsSimilar = plan.isNotEmpty())
-        }
+        var similarFailed = false
+        val asksTags = plan.any { it.asksTags }
+        // What the source searches found before: kept when they are asked again and the website gives nothing.
+        val previous = RelatedProviderSetup.animeSuggestions.get(anime.id) ?: saved(anime.id)
+        // Sent again only on a refresh, or for the text filter searches that are still missing.
+        val cached = previous?.takeIf { !forceRefresh && it.isUpToDate(plan) }
         // The tiers run side by side, so they add to these at the same time.
         val sourceSuggestions = java.util.Collections.synchronizedList(mutableListOf<Pair<String, List<Anime>>>())
         val genreSuggestions = java.util.Collections.synchronizedList(mutableListOf<Anime>())
@@ -137,6 +141,9 @@ class SyncAnimeRelatedTitles(
                     }
                     typedRecommendations + sourceSuggestions.flatMap { it.second }
                 } finally {
+                    if (plan.isNotEmpty() && sourceSuggestions.isEmpty()) {
+                        sourceSuggestions += previous?.sourceSuggestions.orEmpty()
+                    }
                     extensionDone.complete(Unit)
                 }
             },
@@ -145,6 +152,7 @@ class SyncAnimeRelatedTitles(
                     ?: similarSearch(catalogue, plan, extensionDone) { found, complete ->
                         sourceSuggestions += found
                         similarAsked = complete
+                        similarFailed = !complete
                     }
                 ).takeIf { cached == null },
             genreSearch = genreSearch(catalogue, anime, extensionDone) { genreSuggestions += it }
@@ -155,7 +163,7 @@ class SyncAnimeRelatedTitles(
             val result = RelatedTitlesOrchestrator<Anime>(providers(), repository, RelatedProviderSetup.breaker)
                 .run(request)
             if (cached != null) return cached
-            val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList(), similarAsked)
+            val outcome = Outcome(sourceSuggestions.toList(), genreSuggestions.toList(), similarAsked, similarAsked && asksTags, similarFailed)
             if (outcome.sourceSuggestions.isNotEmpty() || outcome.genreSuggestions.isNotEmpty()) {
                 RelatedProviderSetup.animeSuggestions.put(
                     anime.id,
@@ -180,14 +188,21 @@ class SyncAnimeRelatedTitles(
     }
 
     /** What the searches found before the app was closed, put back in memory. */
-    private suspend fun saved(entryId: Long, needsSimilar: Boolean): Outcome? {
+    private suspend fun saved(entryId: Long): Outcome? {
         val rows = homeStore.suggestions(true, entryId)
         val timeLeft = (rows.firstOrNull()?.expiresAt ?: return null) - System.currentTimeMillis()
         if (timeLeft <= 0) return null
-        // Saved before the text filter searches existed: asked once more, not kept until it expires.
-        return rows.toAnimeOutcome()
-            .takeIf { !needsSimilar || it.similarAsked }
-            ?.also { RelatedProviderSetup.animeSuggestions.put(entryId, it, timeLeft) }
+        return rows.toAnimeOutcome().also { RelatedProviderSetup.animeSuggestions.put(entryId, it, timeLeft) }
+    }
+
+    /**
+     * A list saved before the text filter searches existed is asked once more, and so is one without the tags once
+     * the extension has them. A list whose search failed is kept while the app runs.
+     */
+    private fun Outcome.isUpToDate(plan: List<SimilarPlan.Request>): Boolean {
+        if (plan.isEmpty()) return true
+        if (!similarAsked) return similarFailed
+        return tagsAsked || plan.none { it.asksTags }
     }
 
     /** The requests for an extension that switches the word search off, none for every other. */
@@ -195,13 +210,15 @@ class SyncAnimeRelatedTitles(
         if (catalogue == null || !sourcePreferences.relatedAnimes.get()) return emptyList()
         if (catalogue.disableRelatedAnimes || !catalogue.disableRelatedAnimesBySearch) return emptyList()
         val filters = filtersOrNull { catalogue.getFilterList().textFilters().map { it.name } }.orEmpty()
-        if (filters.isEmpty()) return emptyList()
         return SimilarPlan.requests(
             filters,
             anime.artist,
             anime.author,
             anime.genre.orEmpty(),
             homeStore.tagCounts(true, catalogue.id),
+            canTick = { tags ->
+                filtersOrNull { GenreFilterMapper.apply(catalogue.getFilterList(), tags) > 0 } == true
+            },
         )
     }
 
@@ -216,7 +233,12 @@ class SyncAnimeRelatedTitles(
         return {
             extensionDone.await()
             val (found, complete) = runSimilar(catalogue.id, plan) { request ->
-                catalogue.getSearchAnime(1, "", catalogue.getFilterList().fill(request)).animes
+                val filters = if (request is SimilarPlan.Request.Quoted) {
+                    AnimeFilterList()
+                } else {
+                    catalogue.getFilterList().fill(request)
+                }
+                catalogue.getSearchAnime(1, request.query, filters).animes
             }
             // No keyword: these follow the website's own suggestions, in this order.
             val suggestions = found.map { list -> "" to list.map { it.toDomainAnime(catalogue.id) } }

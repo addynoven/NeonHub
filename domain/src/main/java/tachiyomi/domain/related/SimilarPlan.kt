@@ -3,13 +3,25 @@ package tachiyomi.domain.related
 import tachiyomi.domain.home.AuthorRule
 
 /**
- * What to ask an extension that switches the word search off for: its own text filters filled with the entry's
- * artist or group, then with its most telling tags. At most 3 requests, and never plain words.
+ * What to ask an extension that switches the word search off for: the entry's artist or group, then its most
+ * telling tags, with the extension's own filters. At most 3 requests. The only plain search is for a quoted name,
+ * when no filter takes one.
  */
 object SimilarPlan {
 
-    /** Put [value] in the text filter called [filter], with nothing else filled in. */
-    data class Request(val filter: String, val value: String)
+    sealed interface Request {
+        /** Put [value] in the text filter called [filter], with nothing else filled in. */
+        data class Filled(val filter: String, val value: String) : Request
+
+        /** Turn [tags] on among the extension's tick boxes and selects, the most telling ones first. */
+        data class Ticked(val tags: List<String>) : Request
+
+        /** A plain search for [name] in quotes. */
+        data class Quoted(val name: String) : Request
+
+        val asksTags: Boolean
+            get() = this is Ticked || (this is Filled && TAGS.containsMatchIn(filter))
+    }
 
     private const val MAX_TAGS = 2
 
@@ -22,6 +34,7 @@ object SimilarPlan {
      * @param filters the names of the extension's text filters.
      * @param tagCounts how many stored titles of this extension have each tag, lowercased: the rarer the tag, the
      * more it tells. Tags with the same count keep the entry's order.
+     * @param canTick whether the extension has a box or choice for any of these tags.
      */
     fun requests(
         filters: List<String>,
@@ -29,6 +42,7 @@ object SimilarPlan {
         author: String?,
         tags: List<String>,
         tagCounts: Map<String, Int> = emptyMap(),
+        canTick: (List<String>) -> Boolean = { false },
     ): List<Request> {
         fun filter(pattern: Regex) =
             filters.firstOrNull { pattern.containsMatchIn(it) && !it.contains("exclu", ignoreCase = true) }
@@ -36,26 +50,29 @@ object SimilarPlan {
         val writers = AuthorRule.names(author)
 
         val byArtist = filter(ARTIST)?.let { name ->
-            (artists.firstOrNull() ?: writers.firstOrNull())?.let { Request(name, it) }
+            (artists.firstOrNull() ?: writers.firstOrNull())?.let { Request.Filled(name, it) }
         }
         // A group that is only the artist's name again would find nothing new.
         val byGroup = filter(GROUP)?.let { name ->
             (writers.firstOrNull() ?: artists.firstOrNull().takeIf { byArtist == null })
                 ?.takeIf { it.lowercase() != byArtist?.value?.lowercase() }
-                ?.let { Request(name, it) }
+                ?.let { Request.Filled(name, it) }
         }
         val byAuthor = filter(AUTHOR)?.takeIf { byArtist == null && byGroup == null }?.let { name ->
-            (writers.firstOrNull() ?: artists.firstOrNull())?.let { Request(name, it) }
+            (writers.firstOrNull() ?: artists.firstOrNull())?.let { Request.Filled(name, it) }
         }
-        val byTags = filter(TAGS)?.let { name ->
-            tags.map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinctBy { it.lowercase() }
-                .sortedBy { tagCounts[it.lowercase()] ?: 0 }
-                .take(MAX_TAGS)
-                .takeIf { it.isNotEmpty() }
-                ?.let { Request(name, it.joinToString(", ")) }
+        val byName = (artists.firstOrNull() ?: writers.firstOrNull())
+            ?.takeIf { byArtist == null && byGroup == null && byAuthor == null }
+            ?.let { Request.Quoted(it) }
+        val rarest = tags.map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .sortedBy { tagCounts[it.lowercase()] ?: 0 }
+        val byTags = when {
+            rarest.isEmpty() -> null
+            else -> filter(TAGS)?.let { Request.Filled(it, rarest.take(MAX_TAGS).joinToString(", ")) }
+                ?: Request.Ticked(rarest).takeIf { canTick(rarest) }
         }
-        return listOfNotNull(byArtist, byGroup, byAuthor, byTags)
+        return listOfNotNull(byArtist, byGroup, byAuthor, byName, byTags)
     }
 }
