@@ -231,7 +231,7 @@ private fun Cheer() {
 
 /** The card after an update. Got it, Back and a tap outside all send it away. */
 @Composable
-private fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
+internal fun WhatsNewCard(lines: List<WhatsNewLine>, onGone: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val moments = monsterMomentsOn()
