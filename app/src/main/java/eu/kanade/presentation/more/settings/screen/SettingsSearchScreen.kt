@@ -142,7 +142,7 @@ fun SettingsSearchScreen(isPlayer: Boolean = false) {
                             IconButton(onClick = { textFieldState.clearText() }) {
                                 Icon(
                                     imageVector = MaterialSymbols.Rounded.Close,
-                                    contentDescription = null,
+                                    contentDescription = stringResource(MR.strings.action_reset),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }

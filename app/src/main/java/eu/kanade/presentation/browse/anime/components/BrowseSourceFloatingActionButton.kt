@@ -17,18 +17,16 @@ fun BrowseSourceFloatingActionButton(
     onFabClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val label = if (isVisible) {
+        stringResource(MR.strings.action_filter)
+    } else {
+        stringResource(TLMR.strings.saved_searches)
+    }
     ExtendedFloatingActionButton(
         modifier = modifier,
-        text = {
-            Text(
-                text = if (isVisible) {
-                    stringResource(MR.strings.action_filter)
-                } else {
-                    stringResource(TLMR.strings.saved_searches)
-                },
-            )
-        },
-        icon = { Icon(Icons.Outlined.FilterList, contentDescription = "") },
+        text = { Text(text = label) },
+        // Names the button: the text is hidden from screen readers
+        icon = { Icon(Icons.Outlined.FilterList, contentDescription = label) },
         onClick = onFabClick,
     )
 }
