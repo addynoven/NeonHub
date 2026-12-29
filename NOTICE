@@ -138,3 +138,8 @@ Komikku (https://github.com/komikku-app/komikku), Apache License 2.0, details
   (exh/gallery/BatchLinkParser.kt and EhImportScreen.kt) its exh/ui/batchadd and GalleryAdder.kt.
   The watched list default, source blacklist, preview rows and page preview cache follow its ExhPreferences,
   BlacklistedSources.kt and exh/pagepreview.
+
+Neko (https://github.com/nekomangaorg/Neko), Apache License 2.0
+  The library update leaving out titles a tracker calls completed follows its ShouldUpdateMangaUseCase
+  (domain/src/main/java/tachiyomi/domain/library/service/FinishedOnTracker.kt, rewritten: here everything in the app
+  must also be seen or read). The Neko name, logo and icons are not used.

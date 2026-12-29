@@ -38,8 +38,12 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
 import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
+import eu.kanade.tachiyomi.data.library.details.DetailsBackfill
+import eu.kanade.tachiyomi.data.library.details.lacksDetails
+import eu.kanade.tachiyomi.data.library.details.loadDetails
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.data.track.AppTrackerCompletion
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.SManga
@@ -70,6 +74,7 @@ import mihon.core.metro.metroGraph
 import mihon.domain.items.chapter.interactor.FilterChaptersForDownload
 import neonmanga.core.NeonSite
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
@@ -94,7 +99,9 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.completedMangaIds
 import tachiyomi.domain.library.service.isExpectedReleaseDay
+import tachiyomi.domain.library.service.isFinishedOnTracker
 import tachiyomi.domain.library.service.isNothingDue
 import tachiyomi.domain.source.manga.model.SourceNotInstalledException
 import tachiyomi.domain.source.manga.service.MangaSourceManager
@@ -153,6 +160,12 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
+
+    @Inject private lateinit var preferenceStore: PreferenceStore
+
+    /** Titles in this update's scope whose details were never loaded, skipped ones included. */
+    private var missingDetails: List<Manga> = emptyList()
+    private val detailsBackfill by lazy { DetailsBackfill(preferenceStore, isAnime = false) }
 
     private val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
     private var skippedByReleasePeriod = 0
@@ -332,6 +345,10 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             // SY <--
         }
 
+        missingDetails = detailsBackfill.pick(
+            listToUpdate.map { it.manga }.distinctBy { it.id }.filter { it.lacksDetails(sourceManager) },
+        ) { it.id }
+
         val manual = !tags.contains(WORK_NAME_AUTO)
         val restrictions = libraryPreferences.entryUpdateRestrictions(
             manual = manual,
@@ -344,6 +361,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         )
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
+        val completedOnTracker = AppTrackerCompletion().completedMangaIds(getTracks.await())
         fun outsideReleasePeriod(entry: LibraryManga): Boolean {
             if (entry.manga.nextUpdate <= fetchWindowUpperBound) return false
             return !manual || !isExpectedReleaseDay(entry.latestUpload, entry.manga.fetchInterval, today, zone)
@@ -366,6 +384,18 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     ENTRY_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
                         skippedUpdates.add(
                             it.manga to context.stringResource(MR.strings.skipped_reason_completed),
+                        )
+                        false
+                    }
+
+                    isFinishedOnTracker(
+                        restrictions,
+                        it.manga.id in completedOnTracker,
+                        it.unreadCount,
+                        it.totalChapters,
+                    ) -> {
+                        skippedUpdates.add(
+                            it.manga to context.stringResource(TLMR.strings.skipped_reason_tracker_completed),
                         )
                         false
                     }
@@ -440,12 +470,14 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val fetchWindow = mangaFetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
 
         coroutineScope {
-            mangaToUpdate.groupBy { it.manga.source }.values
-                .sortedByDescending { it.size }
-                .map { mangaInSource ->
+            val updatesBySource = mangaToUpdate.groupBy { it.manga.source }
+            val detailsBySource = missingDetails.groupBy { it.source }
+            (updatesBySource.keys + detailsBySource.keys)
+                .sortedByDescending { updatesBySource[it]?.size ?: 0 }
+                .map { sourceId ->
                     async {
                         semaphore.withPermit {
-                            mangaInSource.forEach { libraryManga ->
+                            updatesBySource[sourceId].orEmpty().forEach { libraryManga ->
                                 val manga = libraryManga.manga
                                 ensureActive()
 
@@ -499,6 +531,7 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     checkedIds.add(manga.id)
                                 }
                             }
+                            detailsBySource[sourceId].orEmpty().forEach { loadMissingDetails(it) }
                         }
                     }
                 }
@@ -624,13 +657,27 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             fetchChapters = true,
         )
 
-        updateManga.awaitUpdateFromSource(manga, mangaUpdate.manga, manualFetch = false, coverCache)
+        updateManga.awaitUpdateFromSource(
+            manga,
+            mangaUpdate.manga,
+            manualFetch = false,
+            coverCache,
+            detailsRequested = fetchDetails,
+        )
 
         // Get manga from database to account for if it was removed during the update and
         // to get latest data so it doesn't get overwritten later on
         val dbManga = getManga.await(manga.id)?.takeIf { it.favorite } ?: return emptyList()
 
         return syncChaptersWithSource.await(mangaUpdate.chapters, dbManga, source, false, fetchWindow)
+    }
+
+    /** One at a time with the rest of its source. A failure here isn't a failed update. */
+    private suspend fun loadMissingDetails(manga: Manga) {
+        currentCoroutineContext().ensureActive()
+        // The update itself, or opening the title, may have loaded them since the queue was made
+        val current = getManga.await(manga.id)?.takeIf { it.favorite && !it.initialized } ?: return
+        detailsBackfill.load(current.id) { loadDetails(current, sourceManager, updateManga) }
     }
 
     private fun showProgress(

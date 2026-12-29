@@ -21,6 +21,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import aniyomi.util.nullIfBlank
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.entries.anime.interactor.UpdateAnime
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.animesource.UnmeteredSource
 import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
@@ -36,8 +37,12 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
 import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
 import eu.kanade.tachiyomi.data.library.UpdatingEntries
+import eu.kanade.tachiyomi.data.library.details.DetailsBackfill
+import eu.kanade.tachiyomi.data.library.details.lacksDetails
+import eu.kanade.tachiyomi.data.library.details.loadDetails
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.data.track.AppTrackerCompletion
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -66,6 +71,7 @@ import mihon.domain.items.episode.interactor.FilterEpisodesForDownload
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
 import neonmanga.core.NeonSite
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
@@ -90,7 +96,9 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_U
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_NON_VIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.completedAnimeIds
 import tachiyomi.domain.library.service.isExpectedReleaseDay
+import tachiyomi.domain.library.service.isFinishedOnTracker
 import tachiyomi.domain.library.service.isNothingDue
 import tachiyomi.domain.source.anime.model.AnimeSourceNotInstalledException
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -136,6 +144,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
     @Inject private lateinit var getAnimeSeasonsByParentId: GetAnimeSeasonsByParentId
 
+    @Inject private lateinit var updateAnime: UpdateAnime
+
     @Inject private lateinit var updateAnimeFromRemote: UpdateAnimeFromRemote
 
     @Inject private lateinit var notifier: AnimeLibraryUpdateNotifier
@@ -145,6 +155,12 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     @Inject private lateinit var updateErrorLog: LibraryUpdateErrorLog
 
     private var animeToUpdate: List<LibraryAnime> = mutableListOf()
+
+    @Inject private lateinit var preferenceStore: PreferenceStore
+
+    /** Titles in this update's scope whose details were never loaded, skipped ones included. */
+    private var missingDetails: List<Anime> = emptyList()
+    private val detailsBackfill by lazy { DetailsBackfill(preferenceStore, isAnime = true) }
 
     private val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
     private var skippedByReleasePeriod = 0
@@ -352,6 +368,10 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             }
         }
 
+        missingDetails = detailsBackfill.pick(
+            listToUpdate.map { it.anime }.distinctBy { it.id }.filter { it.lacksDetails(sourceManager) },
+        ) { it.id }
+
         val manual = !tags.contains(WORK_NAME_AUTO)
         val restrictions = libraryPreferences.entryUpdateRestrictions(
             manual = manual,
@@ -359,6 +379,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         )
         val now = ZonedDateTime.now()
         val (_, fetchWindowUpperBound) = animeFetchInterval.getWindow(now)
+        val completedOnTracker = AppTrackerCompletion().completedAnimeIds(getTracks.await())
         fun outsideReleasePeriod(entry: LibraryAnime): Boolean {
             if (entry.anime.nextUpdate <= fetchWindowUpperBound) return false
             return !manual ||
@@ -382,6 +403,18 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                     ENTRY_NON_COMPLETED in restrictions && it.anime.status.toInt() == SAnime.COMPLETED -> {
                         skippedUpdates.add(
                             it.anime to context.stringResource(MR.strings.skipped_reason_completed),
+                        )
+                        false
+                    }
+
+                    isFinishedOnTracker(
+                        restrictions,
+                        it.anime.id in completedOnTracker,
+                        it.unseenCount,
+                        it.totalCount,
+                    ) -> {
+                        skippedUpdates.add(
+                            it.anime to context.stringResource(TLMR.strings.skipped_reason_tracker_completed),
                         )
                         false
                     }
@@ -454,12 +487,14 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val fetchWindow = animeFetchInterval.getWindow(ZonedDateTime.now())
 
         coroutineScope {
-            animeToUpdate.groupBy { it.anime.source }.values
-                .sortedByDescending { it.size }
-                .map { animeInSource ->
+            val updatesBySource = animeToUpdate.groupBy { it.anime.source }
+            val detailsBySource = missingDetails.groupBy { it.source }
+            (updatesBySource.keys + detailsBySource.keys)
+                .sortedByDescending { updatesBySource[it]?.size ?: 0 }
+                .map { sourceId ->
                     async {
                         semaphore.withPermit {
-                            animeInSource.forEach { libraryAnime ->
+                            updatesBySource[sourceId].orEmpty().forEach { libraryAnime ->
                                 val anime = libraryAnime.anime
                                 ensureActive()
 
@@ -515,6 +550,7 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                     checkedIds.add(anime.id)
                                 }
                             }
+                            detailsBySource[sourceId].orEmpty().forEach { loadMissingDetails(it) }
                         }
                     }
                 }
@@ -643,6 +679,14 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             .getOrThrow()
 
         return if (update.anime.favorite) update.newEpisodes else emptyList()
+    }
+
+    /** One at a time with the rest of its source. A failure here isn't a failed update. */
+    private suspend fun loadMissingDetails(anime: Anime) {
+        currentCoroutineContext().ensureActive()
+        // The update itself, or opening the title, may have loaded them since the queue was made
+        val current = getAnime.await(anime.id)?.takeIf { it.favorite && !it.initialized } ?: return
+        detailsBackfill.load(current.id) { loadDetails(current, sourceManager, updateAnime) }
     }
 
     private fun showProgress(

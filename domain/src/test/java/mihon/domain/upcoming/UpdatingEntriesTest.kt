@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_HAS_UNVIEWED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.ENTRY_TRACKER_COMPLETED
 
 class UpdatingEntriesTest {
 
@@ -58,5 +59,22 @@ class UpdatingEntriesTest {
         )
 
         assertEquals(setOf(1L), ids)
+    }
+
+    @Test
+    fun `entries the tracker rule skips are not coming up`() {
+        val ids = updatingEntryIds(
+            candidates = listOf(
+                candidate(1).copy(completedOnTracker = true),
+                candidate(2, unviewed = 1).copy(completedOnTracker = true),
+                candidate(3),
+            ),
+            includedCategories = emptySet(),
+            excludedCategories = emptySet(),
+            restrictions = setOf(ENTRY_TRACKER_COMPLETED),
+            todayStart = 100L,
+        )
+
+        assertEquals(setOf(2L, 3L), ids)
     }
 }

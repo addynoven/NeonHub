@@ -43,6 +43,7 @@ class UpdateManga(
         remoteManga: SManga,
         manualFetch: Boolean,
         coverCache: MangaCoverCache = this.coverCache,
+        detailsRequested: Boolean = true,
     ): Boolean {
         val remoteTitle = try {
             remoteManga.title
@@ -92,7 +93,7 @@ class UpdateManga(
                 thumbnailUrl = thumbnailUrl,
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
-                initialized = true,
+                initialized = detailsRequested || localManga.initialized,
                 memo = remoteManga.memo,
             ),
         )
