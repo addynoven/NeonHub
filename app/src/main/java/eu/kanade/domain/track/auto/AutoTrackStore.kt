@@ -72,7 +72,7 @@ class AutoTrackStore(preferenceStore: PreferenceStore) {
     fun triedRecently(entry: AutoTrackEntry, now: Long) =
         tried.get().any { it.substringBefore('@') == entry.key && isRecent(it, now) }
 
-    /** Nothing to link for now: ask again the next time [entry] is read or watched, a day from [now] at the earliest. */
+    /** Nothing to link for now: ask again the next time [entry] is read or watched, but not within a day of [now]. */
     @Synchronized
     fun retryLater(entry: AutoTrackEntry, now: Long) {
         val others = tried.get().filter { it.substringBefore('@') != entry.key && isRecent(it, now) }
