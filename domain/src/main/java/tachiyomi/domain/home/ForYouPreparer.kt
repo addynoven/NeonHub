@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -56,7 +57,12 @@ class ForYouPreparer(
      * not on screen.
      *
      * @param lastSeen the index, among the shown rows, of the furthest one the user has seen; -1 for none.
+     * Without scrolling a visit stops at its limit. At the end of the list it goes on, more slowly, for as long as a
+     * candidate is left.
+     *
+     * @param atEnd whether the user can scroll no further.
      * @param shown the keys of the rows that would be shown of these.
+     * @return whether a candidate is left that may still be asked for now; `false` is the real end of the list.
      */
     suspend fun prepare(
         candidates: List<ForYouCandidate>,
@@ -64,16 +70,35 @@ class ForYouPreparer(
         seed: Long,
         lastSeen: () -> Int,
         onScreen: () -> Set<String>,
+        atEnd: () -> Boolean = { false },
         shown: suspend (List<ForYouSaved>) -> List<String>,
-    ) = mutex.withLock {
+    ): Boolean = mutex.withLock {
         val byKey = candidates.associateBy { it.key }
         while (isEnabled()) {
             val saved = cache.rows()
-            val batch = nextBatch(candidates, byKey, hidden, seed, saved, lastSeen(), onScreen(), shown)
+            var batch = nextBatch(candidates, byKey, hidden, seed, saved, lastSeen(), onScreen(), false, shown)
+            if (batch.isEmpty() && atEnd()) {
+                delay(ForYouLimits.PAUSE_BEYOND_LIMIT)
+                // Looked at again: the user may have been given something to scroll to meanwhile
+                if (!atEnd()) break
+                batch = nextBatch(candidates, byKey, hidden, seed, saved, lastSeen(), onScreen(), true, shown)
+            }
             if (batch.isEmpty()) break
             if (!run(batch, saved, onScreen)) break
         }
+        hasMore(candidates, hidden)
     }
+
+    /** Whether a row could still be added: nothing is while offline, or for an extension that failed this visit. */
+    private suspend fun hasMore(candidates: List<ForYouCandidate>, hidden: Set<String>): Boolean {
+        if (!isEnabled() || !isOnline()) return false
+        val cached = cache.rows().associateBy { it.key }
+        val time = now()
+        return candidates.any { it.lane !in failed && isWaiting(it, cached[it.key], hidden, time) }
+    }
+
+    private fun isWaiting(candidate: ForYouCandidate, row: ForYouSaved?, hidden: Set<String>, time: Long): Boolean =
+        candidate.key !in hidden && (row == null || (row.position == null && time >= row.retryAt))
 
     private suspend fun nextBatch(
         candidates: List<ForYouCandidate>,
@@ -83,25 +108,30 @@ class ForYouPreparer(
         saved: List<ForYouSaved>,
         lastSeen: Int,
         onScreen: Set<String>,
+        beyondLimit: Boolean,
         shown: suspend (List<ForYouSaved>) -> List<String>,
     ): List<Job> {
         val time = now()
         val cached = saved.associateBy { it.key }
-        val allowed = ForYouLimits.VISIT_REQUESTS + ForYouLimits.REQUESTS_PER_ROW_SEEN * (lastSeen + 1)
+        val limit = ForYouLimits.VISIT_REQUESTS + ForYouLimits.REQUESTS_PER_ROW_SEEN * (lastSeen + 1)
+        val allowed = if (beyondLimit) maxOf(limit, requests + ForYouLimits.MAX_AT_ONCE) else limit
         val online = isOnline()
-        val missing = ForYouLimits.AHEAD - (shown(saved).size - (lastSeen + 1))
+        // At the end nothing waits below the user, whatever has been counted
+        val missing = if (beyondLimit) {
+            ForYouLimits.MAX_AT_ONCE
+        } else {
+            ForYouLimits.AHEAD - (shown(saved).size - (lastSeen + 1))
+        }
 
         var pending = emptyList<ForYouCandidate>()
         if (missing > 0) {
-            val waiting = candidates.filter { candidate ->
-                val row = cached[candidate.key]
-                candidate.key !in hidden && (row == null || (row.position == null && time >= row.retryAt))
-            }
+            val waiting = candidates.filter { isWaiting(it, cached[it.key], hidden, time) }
             val placed = saved.filter { it.position != null }.sortedBy { it.position }.mapNotNull { byKey[it.key] }
             pending = ForYouMix.order(waiting, seed, placed)
         }
         val batch = pick(pending.map { it to null }, minOf(missing, ForYouLimits.MAX_AT_ONCE), allowed, online)
-        if (batch.isNotEmpty()) return batch
+        // Old rows can wait for the next visit: only new ones are worth going past the limit
+        if (batch.isNotEmpty() || beyondLimit) return batch
 
         val old = saved
             .filter { it.position != null && time - it.preparedAt >= ForYouLimits.MAX_AGE && time >= it.retryAt }

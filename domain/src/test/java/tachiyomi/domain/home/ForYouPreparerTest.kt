@@ -63,7 +63,8 @@ class ForYouPreparerTest {
         lastSeen: Int = -1,
         list: List<ForYouCandidate> = candidates,
         onScreen: Set<String> = emptySet(),
-    ) = prepare(list, emptySet(), seed = 1, lastSeen = { lastSeen }, onScreen = { onScreen }) { saved ->
+        atEnd: () -> Boolean = { false },
+    ) = prepare(list, emptySet(), seed = 1, lastSeen = { lastSeen }, onScreen = { onScreen }, atEnd = atEnd) { saved ->
         saved.filter { it.position != null && it.cards.size >= ForYouLimits.MIN_CARDS }
             .sortedBy { it.position }
             .map { it.key }
@@ -199,6 +200,81 @@ class ForYouPreparerTest {
         preparer().run()
 
         fetcher.asked.shouldBeEmpty()
+    }
+
+    /** Nine of ten have nothing, as for someone who has read most of an author or genre. */
+    private val sparse = List(100) {
+        ForYouCandidate(ForYouKind.AUTHOR, false, it % 3L, "sparse:$it", listOf("Name $it"), strength = 100.0 - it)
+    }
+
+    private fun mostlyEmpty() {
+        fetcher.answer = {
+            if (it.topKey.substringAfter(':').toInt() % 10 == 0) cards(it.topKey, source = it.source) else emptyList()
+        }
+    }
+
+    @Test
+    fun `scrolling to the end reaches the real end when most candidates are empty`() = runTest {
+        mostlyEmpty()
+        val preparer = preparer()
+        var more = preparer.run(list = sparse)
+        var scrolls = 0
+        while (more && scrolls++ < 100) {
+            // The user is at the end of what is there; a new row takes them off it
+            val seen = ready().size
+            more = preparer.run(lastSeen = seen - 1, list = sparse, atEnd = { ready().size == seen })
+        }
+
+        more shouldBe false
+        fetcher.asked.toSet().size shouldBe 100
+        ready().size shouldBe 10
+        fetcher.mostPerSource shouldBe 1
+        fetcher.mostAtOnce shouldBe 2
+    }
+
+    @Test
+    fun `at the end it goes on even when it counts rows the user cannot see`() = runTest {
+        mostlyEmpty()
+
+        preparer().run(list = sparse, atEnd = { true }) shouldBe false
+
+        fetcher.asked.toSet().size shouldBe 100
+    }
+
+    @Test
+    fun `without scrolling the visit limit stays and there is more to come`() = runTest {
+        mostlyEmpty()
+        val preparer = preparer()
+
+        preparer.run(list = sparse) shouldBe true
+        preparer.run(list = sparse) shouldBe true
+
+        fetcher.asked.size shouldBe ForYouLimits.VISIT_REQUESTS
+    }
+
+    @Test
+    fun `beyond the limit the requests come slower`() = runTest {
+        fetcher.answer = { emptyList() }
+        val preparer = preparer()
+        preparer.run(list = sparse)
+        val started = testScheduler.currentTime
+
+        var batches = 0
+        preparer.run(list = sparse, atEnd = { batches++ < 6 })
+
+        (testScheduler.currentTime - started >= 3 * ForYouLimits.PAUSE_BEYOND_LIMIT) shouldBe true
+        (fetcher.asked.size < 20) shouldBe true
+    }
+
+    @Test
+    fun `there is nothing more to wait for without internet or with every extension failed`() = runTest {
+        online = false
+        preparer().run(atEnd = { true }) shouldBe false
+
+        online = true
+        fetcher.answer = { throw IOException("down") }
+        preparer().run(atEnd = { true }) shouldBe false
+        fetcher.asked.size shouldBe 3
     }
 
     @Test

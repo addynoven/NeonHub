@@ -71,6 +71,9 @@ object ForYouLimits {
 
     const val MAX_AT_ONCE = 2
 
+    /** The wait before each batch past the visit's limit. */
+    const val PAUSE_BEYOND_LIMIT = 1_000L
+
     private const val DAY = 24 * 60 * 60 * 1000L
     const val MAX_AGE = 7 * DAY
     const val EMPTY_RETRY = 30 * DAY

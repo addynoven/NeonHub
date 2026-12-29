@@ -80,6 +80,7 @@ import tachiyomi.presentation.core.util.collectAsState
 private const val GRID_COLUMNS = 3
 private const val GRID_CARDS = 6
 private val ROW_COVER_WIDTH = 108.dp
+private const val FOR_YOU_END = "for-you-end"
 
 /** The Home page: the continue banner and rows of covers, each a search of its own. */
 @Composable
@@ -109,6 +110,15 @@ fun NeonHomeScreen() {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { keys[it.key] } }
             .distinctUntilChanged()
             .collect(forYou::onVisible)
+    }
+    LaunchedEffect(listState) {
+        // Also true of a page too short to scroll, which nobody could scroll to the end of
+        snapshotFlow {
+            !listState.canScrollForward &&
+                listState.layoutInfo.visibleItemsInfo.any { it.key == FOR_YOU_END }
+        }
+            .distinctUntilChanged()
+            .collect(forYou::onEnd)
     }
 
     val openCard: (HomeCard) -> Unit = { card -> scope.launch { navigator.push(viewModel.routeFor(card)) } }
@@ -218,8 +228,10 @@ fun NeonHomeScreen() {
                             onLongClick = { hiding = row },
                         )
                     }
-                    item(key = "for-you-end") {
-                        ForYouFooter(loading = !forYouState.ready || forYouState.preparing)
+                    item(key = FOR_YOU_END) {
+                        ForYouFooter(
+                            loading = !forYouState.ready || forYouState.preparing || forYouState.more,
+                        )
                     }
                 }
             }

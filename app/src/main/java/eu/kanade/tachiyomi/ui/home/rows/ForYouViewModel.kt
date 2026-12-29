@@ -77,6 +77,8 @@ class ForYouViewModel(
         val ready: Boolean = false,
         /** Whether more rows are being asked for right now. */
         val preparing: Boolean = false,
+        /** Whether a candidate is left that may still be asked for: not yet the end of the list. */
+        val more: Boolean = true,
     )
 
     /** The one switch of this part. */
@@ -108,6 +110,9 @@ class ForYouViewModel(
 
     /** The furthest row the user has seen; what is above it does not change under them. */
     private val lastSeen = MutableStateFlow<String?>(null)
+
+    /** Whether the user can scroll no further. */
+    private val atEnd = MutableStateFlow(false)
 
     @Volatile
     private var onScreen: Set<String> = emptySet()
@@ -159,7 +164,7 @@ class ForYouViewModel(
                         throw e
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to choose the For you rows" }
-                        mutableState.update { it.copy(ready = true) }
+                        mutableState.update { it.copy(ready = true, more = false) }
                     }
                 }
         }
@@ -302,6 +307,11 @@ class ForYouViewModel(
         visits.update { it + 1 }
     }
 
+    /** Whether the end of the list is on screen with nothing further to scroll to. */
+    fun onEnd(reached: Boolean) {
+        atEnd.value = reached
+    }
+
     /** The rows of this part that are on screen. */
     fun onVisible(keys: List<String>) {
         onScreen = keys.toHashSet()
@@ -317,23 +327,27 @@ class ForYouViewModel(
                 snapshot.filterNotNull(),
                 top.filterNotNull(),
                 store.subscribeRows(),
-                lastSeen,
+                // What the user has seen, and whether they wait at the end
+                combine(lastSeen, atEnd) { _, _ -> },
                 enabled.changes(),
             ) { snapshot, content, stored, _, _ -> Triple(snapshot, content, stored) }
                 .conflate()
                 .collect { (snapshot, content, stored) ->
                     try {
-                        preparer.prepare(
+                        val more = preparer.prepare(
                             candidates = snapshot.sendable,
                             hidden = hiddenForYou(stored),
                             seed = uiPreferences.homeForYouSeed.get(),
                             lastSeen = { shownKeys.indexOf(lastSeen.value) },
                             onScreen = { onScreen },
+                            atEnd = { atEnd.value },
                         ) { saved -> ready(snapshot, saved, stored, content).map { it.key } }
+                        mutableState.update { it.copy(more = more) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to prepare For you rows" }
+                        mutableState.update { it.copy(more = false) }
                     } finally {
                         mutableState.update { it.copy(preparing = false) }
                     }
