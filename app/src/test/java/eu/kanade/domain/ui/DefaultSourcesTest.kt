@@ -24,21 +24,20 @@ class DefaultSourcesTest {
     fun `shipped asset parses and keeps the owner order`() {
         val text = File("src/main/assets/default-sources.json").readText()
         val c = DefaultSourcesConfig.parse(text, 1)!!
-        assertEquals(6, c.revision)
+        assertEquals(7, c.revision)
         assertEquals(listOf("mangafire", "mangadex", "mangakakalot"), c.entries("manga").map { it.id })
-        assertEquals(listOf("anikoto", "reanime"), c.entries("anime").map { it.id })
+        assertEquals(listOf("anikoto"), c.entries("anime").map { it.id })
         assertEquals(
             listOf(
                 "eu.kanade.tachiyomi.extension.all.mangafire",
                 "eu.kanade.tachiyomi.extension.all.mangadex",
                 "eu.kanade.tachiyomi.extension.en.mangakakalot",
                 "eu.kanade.tachiyomi.animeextension.en.anikoto",
-                "eu.kanade.tachiyomi.animeextension.en.reanime",
             ),
             c.suggested(ContentVisibility()).flatMap { it.entries }.map { it.pkg },
         )
         assertEquals(3, c.activeCount("manga"))
-        assertEquals(2, c.activeCount("anime"))
+        assertEquals(1, c.activeCount("anime"))
         assertTrue(c.entries("movies").isEmpty())
         assertTrue(c.entries("novels").isEmpty())
     }
@@ -121,19 +120,29 @@ class DefaultSourcesTest {
     @Test
     fun `a pending setup installs what is missing for the ticked types`() {
         assertEquals(
-            listOf("mangafire", "mangadex", "mangakakalot", "anikoto", "reanime"),
+            listOf("mangafire", "mangadex", "mangakakalot", "anikoto"),
             plan()!!.toInstall.map { it.id },
         )
         assertEquals(
-            listOf("anikoto", "reanime"),
+            listOf("anikoto"),
             plan(visibility = ContentVisibility(manga = false))!!.toInstall.map { it.id },
         )
         assertEquals(
             listOf("mangadex"),
-            plan(installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime"))!!.toInstall.map {
+            plan(installed = setOf("mangafire", "mangakakalot", "anikoto"))!!.toInstall.map {
                 it.id
             },
         )
+    }
+
+    @Test
+    fun `reanime is no longer suggested but not blocked, so an installed one is left alone`() {
+        assertTrue(shipped.blocked.isEmpty())
+        val suggested = shipped.suggested(ContentVisibility()).flatMap { it.entries }
+        assertTrue(suggested.none { it.id == "reanime" })
+        val all = suggested.map { it.id }.toSet()
+        assertTrue(plan(installed = all + "reanime")!!.finished)
+        assertNull(plan(pending = false, installed = setOf("reanime")))
     }
 
     @Test
@@ -147,7 +156,7 @@ class DefaultSourcesTest {
     @Test
     fun `an entry the loaded listing never has ends after repeated failures`() {
         val health = SourceHealth()
-        val installed = setOf("mangafire", "mangakakalot", "anikoto", "reanime")
+        val installed = setOf("mangafire", "mangakakalot", "anikoto")
         repeat(2) { health.failure("mangadex") }
         assertFalse(plan(dead = health.dead(), installed = installed)!!.finished)
         health.failure("mangadex")
