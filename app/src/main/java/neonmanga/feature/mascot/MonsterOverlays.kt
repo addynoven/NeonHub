@@ -1,5 +1,7 @@
 package neonmanga.feature.mascot
 
+import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -24,12 +26,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -58,6 +63,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import mihon.app.di.appGraph
+import mihon.core.navigation.HomeRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.NewUpdateRoute
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -80,10 +88,15 @@ fun MonsterOverlays(plainStart: Boolean) {
 
     WatchDownloads(on)
 
+    val navigator = LocalNavigator.current
+    val preferences = remember { context.appGraph.uiPreferences }
+    val info = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val version = remember { PackageInfoCompat.getLongVersionCode(info).toInt() }
+    // Saveable, so a card still waiting is not lost when the activity is recreated.
+    var waiting by rememberSaveable { mutableStateOf(false) }
+    CancelOnNewIntent { waiting = false }
+
     LaunchedEffect(Unit) {
-        val preferences = context.appGraph.uiPreferences
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        val version = PackageInfoCompat.getLongVersionCode(info).toInt()
         val step = whatsNewStep(
             seenVersion = preferences.monsterWhatsNewSeen.get(),
             version = version,
@@ -91,13 +104,15 @@ fun MonsterOverlays(plainStart: Boolean) {
             plainStart = plainStart,
             hasText = whatsNewFor(version) != null,
         )
-        if (step == WhatsNewStep.Show) {
-            if (!MonsterEvents.offer(MonsterMoment.WhatsNew)) return@LaunchedEffect
-        }
-        if (step != WhatsNewStep.Nothing) preferences.monsterWhatsNewSeen.set(version)
+        if (step == WhatsNewStep.Show) waiting = true
+        if (step == WhatsNewStep.Remember) preferences.monsterWhatsNewSeen.set(version)
     }
 
     val playing = MonsterEvents.playing
+    val onMainTab = navigator.current == HomeRoute
+    LaunchedEffect(waiting, onMainTab, playing) {
+        if (whatsNewMayShow(waiting, onMainTab) && MonsterEvents.offer(MonsterMoment.WhatsNew)) waiting = false
+    }
     Panel(
         visible = playing == MonsterMoment.FinishedSeries,
         onShown = {
@@ -116,13 +131,27 @@ fun MonsterOverlays(plainStart: Boolean) {
         )
     }
     if (playing == MonsterMoment.DownloadDone) Cheer()
-    if (playing == MonsterMoment.WhatsNew) {
+    // A tap on the update notification can open that page while the card is up: the card steps aside.
+    if (playing == MonsterMoment.WhatsNew && navigator.current !is NewUpdateRoute) {
+        LaunchedEffect(Unit) { preferences.monsterWhatsNewSeen.set(version) }
         // A debug build can ask for the card before the release that has its text.
         val lines = remember {
             whatsNewFor(BuildConfig.VERSION_CODE)
                 ?: whatsNewFor(BuildConfig.VERSION_CODE + 1).takeIf { BuildConfig.DEBUG }.orEmpty()
         }
         WhatsNewCard(lines) { MonsterEvents.finish(MonsterMoment.WhatsNew) }
+    }
+}
+
+/** A link or a notification that arrives while the card is still waiting calls it off for this run. */
+@Composable
+private fun CancelOnNewIntent(onCancel: () -> Unit) {
+    val activity = LocalContext.current as? ComponentActivity ?: return
+    val cancel by rememberUpdatedState(onCancel)
+    DisposableEffect(activity) {
+        val listener = Consumer<Intent> { if (it.action != Intent.ACTION_MAIN) cancel() }
+        activity.addOnNewIntentListener(listener)
+        onDispose { activity.removeOnNewIntentListener(listener) }
     }
 }
 

@@ -65,6 +65,16 @@ fun whatsNewStep(
 }
 
 /**
+ * The card waits behind the update page, and any other screen, until a main tab is in front.
+ *
+ * @param waiting [whatsNewStep] said [WhatsNewStep.Show] and the card has not come up yet.
+ */
+fun whatsNewMayShow(waiting: Boolean, onMainTab: Boolean): Boolean = waiting && onMainTab
+
+/** The update page never opens over the card; it waits until the card is closed. */
+fun updatePageMayOpen(playing: MonsterMoment?): Boolean = playing != MonsterMoment.WhatsNew
+
+/**
  * Cheers once when the download queue empties because everything in it was downloaded. Anything that
  * failed stays in the queue, and anything taken out by hand spoils the cheer for that batch.
  */

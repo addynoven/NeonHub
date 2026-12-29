@@ -1,8 +1,13 @@
 # Releasing
 
-Two workflows, and nothing else builds a release:
+Releases are built on our own machine and published by hand. The GitHub workflows `release.yml` and
+`sync-upstream.yml` are disabled on purpose.
 
-1. **Weekly Safe Upstream Sync** (`sync-upstream.yml`) merges upstream into `custom`, compile-checks it, and fast-forwards `custom` if the merge is clean. It publishes nothing.
-2. **Release** (`release.yml`) runs on pushes to `custom` and publishes a GitHub release only when `versionName` in `app/build.gradle.kts` changed. To ship: bump `versionName` and `versionCode`, push to `custom`. The release is tagged `v<versionName>-custom` and carries every APK. An existing tag is never rebuilt. It can also be run by hand from the Actions tab.
-
-Signing uses four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+1. Bump `versionName` and `versionCode` in `app/build.gradle.kts` and merge to `custom`. Keep three version parts:
+   the updater compares them one by one. Add the version code to `whatsNewFor` when the update has a card.
+2. Put `keystore.properties` in the checkout (never commit it) and run
+   `safe-gradle :app:assembleRelease -Penable-updater=true`. Without that property the app never looks for updates.
+3. Run every test: `safe-gradle testDebugUnitTest :domain:test --continue`.
+4. Install the published version on an emulator, fill its library, update to the new file and compare the data.
+5. `gh release create v<versionName>-custom --target custom` with only `app-arm64-v8a-release.apk` and
+   `app-universal-release.apk`. Checksums go in the notes, never as files.
