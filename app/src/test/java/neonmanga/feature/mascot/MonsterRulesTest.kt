@@ -90,12 +90,18 @@ class MonsterRulesTest {
     }
 
     @Test
-    fun `the card has text for 169 to 171 only, two or three lines`() {
+    fun `the card has text for 169 to 172 only, two or three lines`() {
         assertNull(whatsNewFor(168))
-        assertNull(whatsNewFor(172))
+        assertNull(whatsNewFor(173))
         assertNotNull(whatsNewFor(169))
         assertTrue(whatsNewFor(170)!!.size in 2..3)
         assertTrue(whatsNewFor(171)!!.size in 2..3)
+        assertTrue(whatsNewFor(172)!!.size in 2..3)
+    }
+
+    @Test
+    fun `172 has its own card, also for whoever saw the one of 171`() {
+        assertEquals(172, whatsNewCardOf(172))
     }
 
     @Test

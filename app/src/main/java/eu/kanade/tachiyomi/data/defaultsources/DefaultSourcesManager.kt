@@ -294,7 +294,7 @@ class DefaultSourcesManager(
     companion object {
         const val ASSET = "default-sources.json"
         const val REMOTE_URL =
-            "https://raw.githubusercontent.com/addynoven/NeonHub/custom/config/default-sources.json"
+            "https://raw.githubusercontent.com/addynoven/ikki/custom/config/default-sources.json"
         private const val MAX_STORE_RETRIES = 3
         private const val INSTALL_TIMEOUT_MS = 180_000L
         private const val LISTING_TIMEOUT_MS = 15_000L

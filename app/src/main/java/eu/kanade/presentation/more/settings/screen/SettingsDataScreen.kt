@@ -442,7 +442,7 @@ data object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("neon_manga_library.csv")
+                    saveFileLauncher.launch("ikki_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )

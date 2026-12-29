@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -49,9 +50,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.collections.immutable.persistentListOf
@@ -74,6 +77,8 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -87,6 +92,7 @@ private const val FOR_YOU_END = "for-you-end"
 fun NeonHomeScreen() {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val resultEventBus = LocalResultEventBus.current
     val scope = rememberCoroutineScope()
     val viewModel = metroViewModel<NeonHomeViewModel>()
     var adding by remember { mutableStateOf(false) }
@@ -182,6 +188,8 @@ fun NeonHomeScreen() {
         val rows = content.rows.filterNot {
             it.cards == null && it.spec.type.isAutomatic && it.spec.key in state.failed
         }
+        // A first run: no history to go on and no row of the user's own, so only the way in is shown
+        val nothingYet = content.banner == null && rows.isEmpty() && forYouState.rows.isEmpty()
         PullRefresh(
             refreshing = state.refreshing,
             enabled = true,
@@ -191,6 +199,25 @@ fun NeonHomeScreen() {
             },
             indicatorPadding = contentPadding,
         ) {
+            if (nothingYet) {
+                EmptyScreen(
+                    stringRes = TLMR.strings.home_welcome,
+                    modifier = Modifier.padding(contentPadding),
+                    actions = listOf(
+                        EmptyScreenAction(
+                            stringRes = MR.strings.browse,
+                            icon = Icons.Outlined.Explore,
+                            onClick = { resultEventBus.sendResult<TabEvent>(TabEvent.Browse()) },
+                        ),
+                        EmptyScreenAction(
+                            stringRes = TLMR.strings.home_add_row,
+                            icon = Icons.Outlined.Add,
+                            onClick = { adding = true },
+                        ),
+                    ),
+                )
+                return@PullRefresh
+            }
             ScrollbarLazyColumn(
                 state = listState,
                 contentPadding = contentPadding,

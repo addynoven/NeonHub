@@ -98,11 +98,9 @@ class BackupCreator(
                 // Get dir of file and create
                 val dir = UniFile.fromUri(context, uri)
                 // Delete older backups
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS - 1)
-                    .forEach { it.delete() }
+                val backups = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty()
+                val outdated = outdatedBackups(backups.mapNotNull { it.name })
+                backups.filter { it.name in outdated }.forEach { it.delete() }
                 // Create new file to place backup
                 dir?.createFile(getFilename())
             } else {
@@ -299,11 +297,19 @@ class BackupCreator(
 
     companion object {
         private const val MAX_AUTO_BACKUPS: Int = 4
-        private val FILENAME_REGEX = """(?:${BuildConfig.APPLICATION_ID}|neon_manga)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
+        private const val DATE_LENGTH = "yyyy-MM-dd_HH-mm".length
+        private val FILENAME_REGEX = """(?:${BuildConfig.APPLICATION_ID}|ikki|neon_manga)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
+
+        /** What to delete before making one more. By date, as the start of the name has changed over time. */
+        internal fun outdatedBackups(names: List<String>): Set<String> = names
+            .filter(FILENAME_REGEX::matches)
+            .sortedByDescending { it.removeSuffix(".tachibk").takeLast(DATE_LENGTH) }
+            .drop(MAX_AUTO_BACKUPS - 1)
+            .toSet()
 
         fun getFilename(): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
-            return "neon_manga_$date.tachibk"
+            return "ikki_$date.tachibk"
         }
     }
 }

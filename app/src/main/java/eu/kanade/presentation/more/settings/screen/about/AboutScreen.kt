@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,7 +103,9 @@ fun AboutScreen() {
                         Image(
                             painter = painterResource(R.drawable.ic_neonhub_lettering),
                             contentDescription = stringResource(MR.strings.app_name),
-                            modifier = Modifier.padding(bottom = 40.dp),
+                            modifier = Modifier
+                                .padding(bottom = 40.dp)
+                                .width(156.dp),
                         )
                     },
                 )
@@ -212,7 +215,7 @@ fun AboutScreen() {
                     LinkIcon(
                         label = "GitHub",
                         icon = SimpleIcons.Github,
-                        url = "https://github.com/addynoven/NeonHub",
+                        url = "https://github.com/addynoven/ikki",
                     )
                 }
             }

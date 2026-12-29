@@ -18,6 +18,7 @@ import com.google.api.services.drive.Drive
 import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -53,9 +54,8 @@ class GoogleDriveSyncService(
         ERROR,
     }
 
-    private val appName = context.stringResource(MR.strings.app_name)
-
-    private val remoteFileName = "${appName}_sync.proto.gz"
+    // Under the old name on purpose: the file is looked up by it, in a Drive folder nobody can browse
+    private val remoteFileName = "${context.getString(R.string.old_app_name)}_sync.proto.gz"
 
     private val googleDriveService = GoogleDriveService(context)
 

@@ -89,9 +89,9 @@
     <string name="special_services">Special Services</string>
     <string name="pref_category_connections">Connections</string>
     <string name="pref_connections_summary">Discord status</string>
-    <string name="connections_info">Special Services that are unique to Neon Hub and enhance the way you use the app</string>
+    <string name="connections_info">Special Services that are unique to iKKi and enhance the way you use the app</string>
     <string name="connections_discord">Discord</string>
-    <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and Neon Hub does not share it anywhere else</string>
+    <string name="connections_discord_info">This Discord Service works through token logging. Use at your own risk. Your token is stored locally and iKKi does not share it anywhere else</string>
     <string name="pref_discord_rpc">Discord Rich Presence</string>
     <string name="show_chapters_titles_title">Show Episodes/Chapters Titles</string>
     <string name="show_chapters_titles_subtitle">Show the title of the episode/chapter you are reading</string>
@@ -237,7 +237,7 @@
 
 
     <string name="channel_app_update">App updates</string>
-    <string name="notification_app_update_title">Neon Hub %1$s is available</string>
+    <string name="notification_app_update_title">iKKi %1$s is available</string>
     <string name="notification_app_update_text">Tap to see what\'s new and install it.</string>
     <string name="pref_background_update_check">Check for app updates in the background</string>
     <string name="pref_background_update_check_summary">Once a day, notify when a new version is out</string>
@@ -721,8 +721,8 @@
     <string name="pref_remember_track_choices_summary">Starts other episodes and anime of the same extension with the subtitles and audio you last picked, when they offer them. Otherwise full subtitles are picked over signs and songs only</string>
     <string name="pref_video_cache">Video loading and cache</string>
     <string name="pref_video_disk_cache">Disk cache</string>
-    <string name="pref_video_disk_cache_summary">Neon Hub keeps what you watched for the next time. mpv uses a temporary file: it loads up to 10 minutes ahead, takes up to the size of the video and is deleted when you close it. Applies the next time the player opens. Current: %s</string>
-    <string name="video_disk_cache_animetail">Neon Hub</string>
+    <string name="pref_video_disk_cache_summary">iKKi keeps what you watched for the next time. mpv uses a temporary file: it loads up to 10 minutes ahead, takes up to the size of the video and is deleted when you close it. Applies the next time the player opens. Current: %s</string>
+    <string name="video_disk_cache_animetail">iKKi</string>
     <string name="video_disk_cache_mpv">mpv (temporary)</string>
     <string name="pref_video_cache_size">Video cache size</string>
     <string name="pref_video_cache_size_summary">Keeps what you watched on the device so it starts instantly next time. If it fails, the video is played without it. Current: %s</string>
@@ -997,7 +997,7 @@
     <string name="google_cast_sheet_subtitle">Pick a TV or Chromecast on your Wi-Fi</string>
     <string name="cast_available_devices">Available devices</string>
     <string name="cast_nothing_playing">Nothing is playing yet</string>
-    <string name="pref_google_cast_custom_picker">Neon Hub device picker for Google Cast</string>
+    <string name="pref_google_cast_custom_picker">iKKi device picker for Google Cast</string>
     <string name="pref_google_cast_custom_picker_summary">When off, Google’s own cast dialog is used</string>
     <string name="cast_tv_volume">TV volume</string>
     <string name="cast_mute">Mute</string>
@@ -1362,7 +1362,7 @@
     <string name="app_icon_golden">Golden</string>
     <string name="midnight_monster_unlocked">Midnight Monster unlocked. Look under Appearance.</string>
     <string name="night_owl_line">one more chapter?</string>
-    <string name="birthday_thanks">Thanks for another year with Neon Hub!</string>
+    <string name="birthday_thanks">Thanks for another year with iKKi!</string>
     <string name="rawr_surprise">Rawr! You found me.</string>
     <string name="pref_split_tall_images">Split tall images</string>
     <string name="pref_split_tall_images_summary">Cuts very tall manga pages into parts while downloading</string>
@@ -1629,6 +1629,7 @@
     <string name="home_edit">Edit Home</string>
     <string name="home_your_rows">Your rows</string>
     <string name="home_add_row">Add a row</string>
+    <string name="home_welcome">Your next story starts in Browse. What you read and watch will show up here.</string>
     <string name="home_suggested">Suggested from your habits</string>
     <string name="home_suggest_author">Author: %1$s</string>
     <string name="home_suggest_author_summary">%1$s · you read or watched %2$s of their titles</string>
@@ -1667,7 +1668,13 @@
     <string name="pref_monster_moments_summary">The monster turns up for small things, never while you wait on something that failed</string>
     <string name="monster_back_online">Back online</string>
     <string name="monster_downloads_finished">Downloads finished</string>
-    <string name="whats_new_title">New in 1.1</string>
+    <string name="whats_new_title">New in 1.2</string>
+    <string name="whats_new_rename_title">A new name: iKKi</string>
+    <string name="whats_new_rename_body">Same app, same monster.</string>
+    <string name="whats_new_home_first_title">Home opens first</string>
+    <string name="whats_new_home_first_body">You can switch it off in Settings, Appearance.</string>
+    <string name="whats_new_reanime_title">Suggested extensions</string>
+    <string name="whats_new_reanime_body">Re:ANIME is no longer in the suggested extensions.</string>
     <string name="whats_new_recents_title">Updates and History are one page</string>
     <string name="whats_new_recents_body">It\'s called Recents now.</string>
     <string name="whats_new_tracking_title">Tracking can start by itself</string>

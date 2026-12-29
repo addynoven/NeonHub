@@ -36,6 +36,9 @@ class WebDavSyncServiceTest {
     private var refuseUpload = false
     private var lastETag = ""
     private var sentIfMatch: String? = null
+    private val oldFiles = mutableSetOf<String>()
+    private var folder = "/apps/ikki/"
+    private var folderChosen = true
 
     @BeforeEach
     fun start() {
@@ -55,13 +58,37 @@ class WebDavSyncServiceTest {
         service().doSync(library("/local"))?.urls() shouldBe listOf("/local")
 
         requests shouldContainExactly listOf(
-            "GET /dav/apps/neonhub/neonhub_sync.proto",
+            "HEAD /dav/apps/ikki/neonhub_sync.proto",
+            "GET /dav/apps/ikki/ikki_sync.proto",
             "MKCOL /dav/apps",
-            "MKCOL /dav/apps/neonhub",
-            "PUT /dav/apps/neonhub/neonhub_sync.proto",
+            "MKCOL /dav/apps/ikki",
+            "PUT /dav/apps/ikki/ikki_sync.proto",
         )
         storedUrls() shouldBe listOf("/local")
         lastETag shouldBe "\"one\""
+    }
+
+    @Test
+    fun `a file under the old name goes on being used`() = runTest {
+        stored = encode(library("/remote"))
+        oldFiles += "/dav/apps/ikki/neonhub_sync.proto"
+
+        service().doSync(library("/local"))
+
+        requests.last() shouldBe "PUT /dav/apps/ikki/neonhub_sync.proto"
+    }
+
+    @Test
+    fun `without a chosen folder the old one is kept when it has the file`() = runTest {
+        folder = "ikki"
+        folderChosen = false
+        stored = encode(library("/remote"))
+        oldFiles += "/dav/neonhub/neonhub_sync.proto"
+
+        service().doSync(library("/local"))
+
+        folder shouldBe "neonhub"
+        requests.last() shouldBe "PUT /dav/neonhub/neonhub_sync.proto"
     }
 
     @Test
@@ -122,6 +149,8 @@ class WebDavSyncServiceTest {
         val body = requestBody.readBytes()
         val current = stored
         when (requestMethod) {
+            "HEAD" -> reply(if (requestURI.path in oldFiles) 200 else 404)
+
             "MKCOL" -> reply(201)
 
             "PUT" -> {
@@ -157,7 +186,9 @@ class WebDavSyncServiceTest {
             every { webDavUrl().get() } returns url
             every { webDavUsername().get() } returns "user"
             every { webDavPassword().get() } returns password
-            every { webDavFolder().get() } returns "/apps/neonhub/"
+            every { webDavFolder().get() } answers { folder }
+            every { webDavFolder().isSet() } answers { folderChosen }
+            every { webDavFolder().set(any()) } answers { folder = firstArg() }
             every { lastSyncEtag().get() } answers { lastETag }
             every { lastSyncEtag().set(any()) } answers { lastETag = firstArg() }
         }

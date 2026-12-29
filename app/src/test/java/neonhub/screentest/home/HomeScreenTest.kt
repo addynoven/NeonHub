@@ -12,6 +12,7 @@ import neonhub.screentest.ScreenTest
 import neonhub.screentest.library.WithViewModels
 import org.junit.Test
 import tachiyomi.domain.home.HomeRowType
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 
 class HomeScreenTest : ScreenTest() {
@@ -34,7 +35,16 @@ class HomeScreenTest : ScreenTest() {
         showHome(NeonHomeViewModel.State(content = HomeContent(null, emptyList())))
 
         compose.onNodeWithText(string(TLMR.strings.home_add_row)).assertIsDisplayed()
+        compose.onNodeWithText(string(MR.strings.browse)).assertIsDisplayed()
+        compose.onNodeWithText(string(TLMR.strings.home_for_you)).assertDoesNotExist()
         snapshot("home/empty")
+    }
+
+    @Test
+    fun `history keeps the For you part when there is no row`() {
+        showHome(NeonHomeViewModel.State(content = HomeContent(HomeFakes.banner, emptyList())))
+
+        compose.onNodeWithText(string(TLMR.strings.home_for_you)).assertIsDisplayed()
     }
 
     @Test

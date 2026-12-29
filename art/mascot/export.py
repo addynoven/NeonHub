@@ -571,7 +571,7 @@ def export():
         write(HERE / "out" / f"horizontal-{tone}.svg", horizontal_svg(dark))
 
     write(KOTLIN, kotlin())
-    write(MAIN_RES / "drawable/ic_neonhub_lettering.xml", lettering_vector_xml())
+    # The About lettering and the TV banner carry the iKKi name and come from the new art, not from here
     write(MAIN_RES / "drawable-v31/avd_monster_wake.xml", wake_avd())
 
     # launcher foregrounds: same resource names as before, so aliases and shortcuts keep working
@@ -590,7 +590,6 @@ def export():
         render(stat, MAIN_RES / f"drawable-{density}/ic_stat_neon.png", px)
 
     # TV banner, store art, README and repository images
-    render(horizontal_svg(True, size=(320, 180)), MAIN_RES / "mipmap-xhdpi/ic_banner.png", 320, 180)
     render(store_icon(), ROOT / "app/src/main/ic_launcher-playstore.png", 512)
     render(store_icon(), MAIN_RES / "mipmap/ic_official_store.png", 200)
     render(store_icon(), ROOT / "fastlane/metadata/android/en-US/images/icon.png", 512)
