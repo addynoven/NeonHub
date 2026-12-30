@@ -180,7 +180,9 @@ sealed interface AnimeDownloadItemState {
 
             AnimeDownload.State.DOWNLOADING -> when {
                 conversion != null -> if (conversion < 1f) Converting(conversion) else Finishing
+
                 transferred -> Finishing
+
                 else -> {
                     val progress = estimate?.let { TransferEstimator.progress(it, nowMs) }
                     if ((progress?.fraction ?: 0f) >= 1f) Finishing else Downloading(progress)

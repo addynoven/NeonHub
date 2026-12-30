@@ -20,12 +20,15 @@ internal fun LibraryJobState.titleOf(kind: LibraryJobKind): StringResource = whe
         restore?.isSync == true -> MR.strings.syncing_library
         else -> MR.strings.restoring_backup
     }
+
     LibraryJobKind.BACKUP -> MR.strings.creating_backup
+
     LibraryJobKind.UPDATE -> when (updatePhase) {
         LibraryUpdatePhase.DETAILS -> TLMR.strings.progress_loading_details
         LibraryUpdatePhase.FINISHING -> TLMR.strings.progress_finishing
         else -> MR.strings.updating_library
     }
+
     LibraryJobKind.SYNC -> MR.strings.syncing_library
 }
 
