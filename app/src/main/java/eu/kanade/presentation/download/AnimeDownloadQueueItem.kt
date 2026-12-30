@@ -106,7 +106,9 @@ private fun DownloadProgressBar(state: AnimeDownloadItemState?, fraction: Float?
         fraction != null -> LinearProgressIndicator(progress = { animated }, modifier = modifier, color = color)
 
         // Working, but how far along can't be told: no report yet, or no known size or duration
-        state is AnimeDownloadItemState.Downloading || state == AnimeDownloadItemState.Starting ->
+        state is AnimeDownloadItemState.Downloading ||
+            state == AnimeDownloadItemState.Starting ||
+            state == AnimeDownloadItemState.Finishing ->
             LinearProgressIndicator(modifier = modifier, color = color)
     }
 }
@@ -124,6 +126,8 @@ private fun StatusText(state: AnimeDownloadItemState) {
             ?: (stringResource(TLMR.strings.download_state_preparing) to null)
 
         is AnimeDownloadItemState.Converting -> stringResource(TLMR.strings.download_state_converting) to null
+
+        AnimeDownloadItemState.Finishing -> stringResource(TLMR.strings.progress_finishing) to null
 
         AnimeDownloadItemState.Unfinished ->
             stringResource(TLMR.strings.download_state_unfinished) to MaterialTheme.colorScheme.tertiary

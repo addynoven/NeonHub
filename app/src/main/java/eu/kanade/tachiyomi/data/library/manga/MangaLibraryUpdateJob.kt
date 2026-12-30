@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateError
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
+import eu.kanade.tachiyomi.data.library.LibraryUpdatePhase
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
 import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
@@ -41,6 +42,8 @@ import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.library.details.DetailsBackfill
 import eu.kanade.tachiyomi.data.library.details.lacksDetails
 import eu.kanade.tachiyomi.data.library.details.loadDetails
+import eu.kanade.tachiyomi.data.library.isCountFinished
+import eu.kanade.tachiyomi.data.library.runUpdatePhases
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.AppTrackerCompletion
@@ -56,15 +59,10 @@ import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
@@ -456,7 +454,6 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
      */
     @Suppress("MagicNumber", "LongMethod")
     private suspend fun updateChapterList() {
-        val semaphore = Semaphore(5)
         val progressCount = AtomicInteger(0)
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
@@ -469,77 +466,106 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = mangaFetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
 
-        coroutineScope {
-            val updatesBySource = mangaToUpdate.groupBy { it.manga.source }
-            val detailsBySource = missingDetails.groupBy { it.source }
-            (updatesBySource.keys + detailsBySource.keys)
-                .sortedByDescending { updatesBySource[it]?.size ?: 0 }
-                .map { sourceId ->
-                    async {
-                        semaphore.withPermit {
-                            updatesBySource[sourceId].orEmpty().forEach { libraryManga ->
-                                val manga = libraryManga.manga
-                                ensureActive()
+        runUpdatePhases(
+            checks = mangaToUpdate.groupBy { it.manga.source },
+            details = missingDetails.groupBy { it.source },
+            parallelSources = 5,
+            check = check@{ libraryManga ->
+                val manga = libraryManga.manga
 
-                                // Don't continue to update if manga is not in library
-                                if (getManga.await(manga.id)?.favorite != true) {
-                                    return@forEach
-                                }
+                // Don't continue to update if manga is not in library
+                if (getManga.await(manga.id)?.favorite != true) {
+                    return@check
+                }
 
-                                withUpdateNotification(currentlyUpdatingManga, progressCount, manga) {
-                                    try {
-                                        val newChapters = updateManga(manga, fetchWindow)
-                                            .sortedByDescending { it.sourceOrder }
-                                        // KMK -->
-                                        mergedSourceRefresher.refreshManga(manga, download = true, skipFavorites = true)
-                                        // KMK <--
-                                        DeadLinkTracker.instance.recordSuccess(
-                                            DeadLinkTracker.Key(isManga = true, entryId = manga.id),
-                                            manga.source,
-                                        )
+                withUpdateNotification(currentlyUpdatingManga, progressCount, manga) {
+                    try {
+                        val newChapters = updateManga(manga, fetchWindow)
+                            .sortedByDescending { it.sourceOrder }
+                        // KMK -->
+                        mergedSourceRefresher.refreshManga(manga, download = true, skipFavorites = true)
+                        // KMK <--
+                        DeadLinkTracker.instance.recordSuccess(
+                            DeadLinkTracker.Key(isManga = true, entryId = manga.id),
+                            manga.source,
+                        )
 
-                                        if (newChapters.isNotEmpty()) {
-                                            val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
-                                            if (chaptersToDownload.isNotEmpty()) {
-                                                downloadChapters(manga, chaptersToDownload)
-                                                hasDownloads.set(true)
-                                            }
-                                            libraryPreferences.newMangaUpdatesCount
-                                                .getAndSet { it + newChapters.size }
-
-                                            // Convert to the manga that contains new chapters
-                                            newUpdates.add(manga to newChapters.toTypedArray())
-                                        }
-                                    } catch (e: Throwable) {
-                                        if (DeadLinkTracker.isNotFound(e, libraryManga.totalChapters > 0)) {
-                                            deadLinkSuspects.add(libraryManga)
-                                        }
-                                        val errorMessage = when (e) {
-                                            is NoChaptersException -> context.stringResource(
-                                                MR.strings.no_chapters_error,
-                                            )
-
-                                            // failedUpdates will already have the source, don't need to copy it into the message
-                                            is SourceNotInstalledException -> context.stringResource(
-                                                MR.strings.loader_not_implemented_error,
-                                            )
-
-                                            else -> e.message
-                                        }
-                                        failedUpdates.add(manga to errorMessage)
-                                    }
-                                    checkedIds.add(manga.id)
-                                }
+                        if (newChapters.isNotEmpty()) {
+                            val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
+                            if (chaptersToDownload.isNotEmpty()) {
+                                downloadChapters(manga, chaptersToDownload)
+                                hasDownloads.set(true)
                             }
-                            detailsBySource[sourceId].orEmpty().forEach { loadMissingDetails(it) }
+                            libraryPreferences.newMangaUpdatesCount
+                                .getAndSet { it + newChapters.size }
+
+                            // Convert to the manga that contains new chapters
+                            newUpdates.add(manga to newChapters.toTypedArray())
                         }
+                    } catch (e: Throwable) {
+                        if (DeadLinkTracker.isNotFound(e, libraryManga.totalChapters > 0)) {
+                            deadLinkSuspects.add(libraryManga)
+                        }
+                        val errorMessage = when (e) {
+                            is NoChaptersException -> context.stringResource(
+                                MR.strings.no_chapters_error,
+                            )
+
+                            // failedUpdates will already have the source, don't need to copy it into the message
+                            is SourceNotInstalledException -> context.stringResource(
+                                MR.strings.loader_not_implemented_error,
+                            )
+
+                            else -> e.message
+                        }
+                        failedUpdates.add(manga to errorMessage)
+                    }
+                    checkedIds.add(manga.id)
+                }
+            },
+            loadDetails = { loadMissingDetails(it) },
+            report = { phase, done, total ->
+                showPhase(phase, done, total, newUpdates.size, failedUpdates.size)
+            },
+            onChecked = {
+                if (newUpdates.isNotEmpty()) {
+                    // Entries in a secret category update quietly, their titles and covers would give them away
+                    val secretIds = secretEntryIds()
+                    newUpdates.filterNot { it.first.id in secretIds }
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { notifier.showUpdateNotifications(it) }
+                    if (hasDownloads.get()) {
+                        downloadManager.startDownloads()
                     }
                 }
-                .awaitAll()
-        }
 
-        notifier.cancelProgressNotification()
-        libraryJobProgress.finishUpdate(LibraryUpdateKind.MANGA)
+                // Neither the error list nor the notification's report may name entries in a secret category
+                val visibleFailures = if (failedUpdates.isEmpty()) {
+                    emptyList()
+                } else {
+                    val secretIds = secretEntryIds()
+                    failedUpdates.filterNot { it.first.id in secretIds }
+                }
+                recordErrors(checkedIds, visibleFailures)
+
+                if (visibleFailures.isNotEmpty()) {
+                    val errorFile = writeErrorFile(visibleFailures)
+                    notifier.showUpdateErrorNotification(
+                        visibleFailures.size,
+                        errorFile.getUriCompat(context),
+                    )
+                }
+
+                // Scheduled updates skip the same entries every time, so only the ones the user starts tell
+                if (
+                    skippedUpdates.isNotEmpty() &&
+                    !tags.contains(WORK_NAME_AUTO) &&
+                    libraryPreferences.notifySkippedUpdates.get()
+                ) {
+                    showSkippedNotification()
+                }
+            },
+        )
 
         // Silent confirmation refresh once the whole batch is done, so "other entries of this source are ok" is known
         deadLinkSuspects.forEach { suspect ->
@@ -550,43 +576,6 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             ) {
                 updateManga(suspect.manga, fetchWindow, fetchDetails = true)
             }
-        }
-
-        if (newUpdates.isNotEmpty()) {
-            // Entries in a secret category update quietly, their titles and covers would give them away
-            val secretIds = secretEntryIds()
-            newUpdates.filterNot { it.first.id in secretIds }
-                .takeIf { it.isNotEmpty() }
-                ?.let { notifier.showUpdateNotifications(it) }
-            if (hasDownloads.get()) {
-                downloadManager.startDownloads()
-            }
-        }
-
-        // Neither the error list nor the notification's report may name entries in a secret category
-        val visibleFailures = if (failedUpdates.isEmpty()) {
-            emptyList()
-        } else {
-            val secretIds = secretEntryIds()
-            failedUpdates.filterNot { it.first.id in secretIds }
-        }
-        recordErrors(checkedIds, visibleFailures)
-
-        if (visibleFailures.isNotEmpty()) {
-            val errorFile = writeErrorFile(visibleFailures)
-            notifier.showUpdateErrorNotification(
-                visibleFailures.size,
-                errorFile.getUriCompat(context),
-            )
-        }
-
-        // Scheduled updates skip the same entries every time, so only the ones the user starts tell
-        if (
-            skippedUpdates.isNotEmpty() &&
-            !tags.contains(WORK_NAME_AUTO) &&
-            libraryPreferences.notifySkippedUpdates.get()
-        ) {
-            showSkippedNotification()
         }
     }
 
@@ -686,6 +675,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         newUpdates: Collection<*>,
         failedUpdates: Collection<*>,
     ) {
+        // The last check: what comes next is reported as its own phase, the bar never shows 100%
+        if (isCountFinished(completed, mangaToUpdate.size)) return
         notifier.showProgressNotification(updatingManga, completed, mangaToUpdate.size)
         libraryJobProgress.reportUpdate(
             LibraryUpdateKind.MANGA,
@@ -697,6 +688,25 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 failed = failedUpdates.size,
                 startedAt = startedAt,
                 reportedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    /** What the update does once every title is checked. */
+    private fun showPhase(phase: LibraryUpdatePhase, done: Int, total: Int, withNewItems: Int, failed: Int) {
+        notifier.showPhaseNotification(phase, done, total)
+        libraryJobProgress.reportUpdate(
+            LibraryUpdateKind.MANGA,
+            LibraryUpdateProgress(
+                completed = done,
+                total = total,
+                updatingTitles = emptyList(),
+                withNewItems = withNewItems,
+                failed = failed,
+                startedAt = startedAt,
+                reportedAt = System.currentTimeMillis(),
+                phase = phase,
+                checkTotal = mangaToUpdate.size,
             ),
         )
     }

@@ -64,7 +64,8 @@ fun BatchRecommendationsScreen(anime: Boolean, ids: List<Long>) {
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 LinearProgressIndicator(
-                    progress = { if (current.total == 0) 0f else current.current / current.total.toFloat() },
+                    // current is the title being looked up, so the ones before it are done
+                    progress = { if (current.total == 0) 0f else (current.current - 1) / current.total.toFloat() },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(text = stringResource(TLMR.strings.batch_recommendations_progress, current.current, current.total))

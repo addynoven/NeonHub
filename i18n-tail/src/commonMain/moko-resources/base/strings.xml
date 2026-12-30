@@ -1697,4 +1697,10 @@
     <string name="tracking_list_import_summary">Find your titles in your sources and add them to the library</string>
     <string name="pref_update_skip_tracker_completed">Skip titles completed on your tracker</string>
     <string name="skipped_reason_tracker_completed">Skipped because your tracker says it is completed</string>
+    <string name="progress_loading_details">Loading details…</string>
+    <string name="progress_count_of">%1$d of %2$d</string>
+    <string name="progress_finishing">Finishing…</string>
+    <string name="progress_finishing_restore">Finishing restore…</string>
+    <string name="progress_finishing_sync">Finishing sync…</string>
+    <string name="progress_banner_tile_details">Details</string>
 </resources>

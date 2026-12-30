@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.RestoreProgress
+import eu.kanade.tachiyomi.data.library.isCountFinished
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.tail.TLMR
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -108,7 +110,21 @@ class BackupNotifier(
                 setContentText(content)
             }
 
-            setProgress(maxAmount, progress, false)
+            if (isCountFinished(progress, maxAmount)) {
+                setContentTitle(
+                    context.stringResource(
+                        if (sync) {
+                            TLMR.strings.progress_finishing_sync
+                        } else {
+                            TLMR.strings.progress_finishing_restore
+                        },
+                    ),
+                )
+                setContentText(null)
+                setProgress(0, 0, true)
+            } else {
+                setProgress(maxAmount, progress, false)
+            }
             setOnlyAlertOnce(true)
 
             clearActions()

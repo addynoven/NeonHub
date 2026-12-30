@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -102,8 +103,11 @@ class AnimeDownloadNotifier(
                 )
             }
 
+            val finishing = download.episodeProgress.isFinishing
             val conversion = download.conversion
-            val downloadingProgressText = if (conversion != null) {
+            val downloadingProgressText = if (finishing) {
+                context.stringResource(TLMR.strings.progress_finishing)
+            } else if (conversion != null) {
                 context.stringResource(TLMR.strings.download_converting_progress, (conversion * 100).toInt())
             } else if (download.progress == 0) {
                 context.stringResource(AYMR.strings.downloading)
@@ -124,7 +128,9 @@ class AnimeDownloadNotifier(
                 setContentTitle("$title - $episode".chop(30))
                 setContentText(downloadingProgressText)
             }
-            if (conversion != null) {
+            if (finishing) {
+                setProgress(0, 0, true)
+            } else if (conversion != null) {
                 setProgress(100, (conversion * 100).toInt(), false)
             } else if (download.progress == 0) {
                 setProgress(100, download.progress, true)

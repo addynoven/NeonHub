@@ -72,6 +72,7 @@ class AnimeDownloadQueueViewModel(
         val active: Boolean,
         val transfer: AnimeDownload.Transfer?,
         val conversion: Float?,
+        val transferred: Boolean,
     )
 
     private val queueItems = downloadManager.queueState.flatMapLatest { downloads ->
@@ -84,10 +85,23 @@ class AnimeDownloadQueueViewModel(
                         download.statusFlow,
                         download.failureFlow,
                         download.activeFlow,
-                        download.transferFlow,
+                        // The transfer, and whether all of it is done
+                        combine(
+                            download.transferFlow,
+                            download.progressFlow.map { it >= 100 }.distinctUntilChanged(),
+                            ::Pair,
+                        ),
                         download.conversionFlow,
-                    ) { s, f, a, t, c ->
-                        QueueItem(download, status = s, failure = f, active = a, transfer = t, conversion = c)
+                    ) { s, f, a, (t, done), c ->
+                        QueueItem(
+                            download,
+                            status = s,
+                            failure = f,
+                            active = a,
+                            transfer = t,
+                            conversion = c,
+                            transferred = done,
+                        )
                     }
                 },
             ) { it.toList() }
@@ -121,6 +135,7 @@ class AnimeDownloadQueueViewModel(
                 active = item.active,
                 estimate = estimate,
                 conversion = item.conversion,
+                transferred = item.transferred,
                 downloaderRunning = running,
                 nowMs = now,
             )

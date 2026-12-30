@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.library.LibraryJobKind
 import eu.kanade.tachiyomi.data.library.LibraryJobState
+import eu.kanade.tachiyomi.data.library.LibraryUpdatePhase
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.RestoreProgress
 import kotlinx.coroutines.delay
@@ -108,13 +109,20 @@ private fun UpdateSection(
     val errorColor = MaterialTheme.colorScheme.error
     val remaining = remainingText(progress)
     val tiles = buildList {
-        add(
-            StatTile(
-                value = "${progress.completed}/${progress.total}",
-                label = stringResource(TLMR.strings.progress_banner_tile_checked),
-                color = contentColor,
-            ),
-        )
+        if (progress.phase != LibraryUpdatePhase.FINISHING) {
+            val label = if (progress.phase == LibraryUpdatePhase.DETAILS) {
+                TLMR.strings.progress_banner_tile_details
+            } else {
+                TLMR.strings.progress_banner_tile_checked
+            }
+            add(
+                StatTile(
+                    value = "${progress.completed}/${progress.total}",
+                    label = stringResource(label),
+                    color = contentColor,
+                ),
+            )
+        }
         if (progress.withNewItems > 0) {
             add(
                 StatTile(

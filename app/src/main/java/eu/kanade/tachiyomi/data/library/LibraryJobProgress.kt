@@ -76,7 +76,11 @@ data class RestoreProgress(
     val total: Int = 0,
 ) {
     /** Share restored, or `null` while the restorer hasn't counted what it restores yet. */
-    val fraction: Float? get() = if (total <= 0) null else (current.toFloat() / total).coerceIn(0f, 1f)
+    val fraction: Float?
+        get() = if (total <= 0 || isFinishing) null else (current.toFloat() / total).coerceIn(0f, 1f)
+
+    /** Every entry is restored, and what comes after them still runs. */
+    val isFinishing: Boolean get() = isCountFinished(current, total)
 }
 
 /** The jobs the banner names, the one shown first when several run at once first. */
@@ -85,14 +89,16 @@ enum class LibraryJobKind { RESTORE, BACKUP, UPDATE, SYNC }
 enum class LibraryUpdateKind { ANIME, MANGA }
 
 /**
- * @property completed entries already checked.
- * @property total entries this update checks.
+ * @property completed entries already checked, or whose details are loaded in that phase.
+ * @property total entries of the current phase.
  * @property updatingTitles entries being checked right now.
  * @property withNewItems checked entries that got new episodes or chapters.
  * @property failed checked entries whose update failed.
  * @property startedAt when the update started, in epoch milliseconds.
  * @property reportedAt when this progress was reported, in epoch milliseconds.
  * @property estimatedEndAt when the update should end, in epoch milliseconds; see [withEstimateFrom].
+ * @property phase what the update is busy with.
+ * @property checkTotal entries this update checks, kept after the checking is done.
  * @property recentCompletions when the last entries finished, oldest first, starting from [startedAt].
  */
 data class LibraryUpdateProgress(
@@ -105,8 +111,16 @@ data class LibraryUpdateProgress(
     val reportedAt: Long = startedAt,
     val estimatedEndAt: Long? = null,
     val recentCompletions: List<Long> = emptyList(),
+    val phase: LibraryUpdatePhase = LibraryUpdatePhase.CHECKING,
+    val checkTotal: Int = total,
 ) {
-    val fraction: Float get() = if (total == 0) 0f else (completed.toFloat() / total).coerceIn(0f, 1f)
+    /** Share of the current phase that is done, or `null` when there is nothing left to count. */
+    val fraction: Float?
+        get() = when {
+            phase == LibraryUpdatePhase.FINISHING || isCountFinished(completed, total) -> null
+            total == 0 -> 0f
+            else -> (completed.toFloat() / total).coerceIn(0f, 1f)
+        }
 
     private val left: Int get() = (total - completed).coerceAtLeast(0)
 
@@ -131,6 +145,8 @@ data class LibraryUpdateProgress(
      * clearly too early.
      */
     fun withEstimateFrom(previous: LibraryUpdateProgress?): LibraryUpdateProgress {
+        // Only the checking has an end estimate
+        if (phase != LibraryUpdatePhase.CHECKING) return copy(estimatedEndAt = null)
         val sameRun = previous?.takeIf { it.startedAt == startedAt }
         if (completed == 0) return copy(estimatedEndAt = null, recentCompletions = listOf(startedAt))
         if (sameRun != null && completed <= sameRun.completed) {
@@ -204,17 +220,40 @@ data class LibraryJobState(
     /** Share done of [kind], or `null` when that job doesn't report one. */
     fun fractionOf(kind: LibraryJobKind): Float? = when (kind) {
         LibraryJobKind.RESTORE -> restore?.fraction
-        LibraryJobKind.UPDATE -> updateFraction.takeIf { isUpdating }
+        LibraryJobKind.UPDATE -> updateFraction
         LibraryJobKind.BACKUP, LibraryJobKind.SYNC -> null
     }
 
-    /** Share of every running update that is done, as one value in 0..1. */
-    val updateFraction: Float
+    /** What the running updates are busy with: checking while any of them checks. */
+    val updatePhase: LibraryUpdatePhase?
+        get() = listOfNotNull(animeUpdate, mangaUpdate).minOfOrNull { it.phase }
+
+    /**
+     * Share of the running updates' [updatePhase] that is done, or `null` when there is nothing left
+     * to count. An update already past its checks counts as fully checked, so the bar never goes back
+     * when it moves on.
+     */
+    val updateFraction: Float?
         get() {
-            val updates = listOfNotNull(animeUpdate, mangaUpdate)
-            val total = updates.sumOf { it.total }
+            val phase = updatePhase ?: return null
+            if (phase == LibraryUpdatePhase.FINISHING) return null
+            var done = 0
+            var total = 0
+            listOfNotNull(animeUpdate, mangaUpdate).forEach {
+                when {
+                    it.phase == phase -> {
+                        done += it.completed
+                        total += it.total
+                    }
+
+                    phase == LibraryUpdatePhase.CHECKING -> {
+                        done += it.checkTotal
+                        total += it.checkTotal
+                    }
+                }
+            }
             if (total == 0) return 0f
-            return (updates.sumOf { it.completed }.toFloat() / total).coerceIn(0f, 1f)
+            return if (done >= total) null else done.toFloat() / total
         }
 
     fun updateOf(kind: LibraryUpdateKind): LibraryUpdateProgress? = when (kind) {

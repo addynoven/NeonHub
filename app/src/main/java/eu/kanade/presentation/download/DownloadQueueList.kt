@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.tachiyomi.data.library.isCountFinished
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -390,7 +391,11 @@ private fun MangaDownloadItemBody(download: DownloadQueueEntry.Manga, modifier: 
             )
             progress?.let {
                 Text(
-                    text = "${it.downloadedPages}/${it.pageCount}",
+                    text = if (it.finishing) {
+                        stringResource(TLMR.strings.progress_finishing)
+                    } else {
+                        "${it.downloadedPages}/${it.pageCount}"
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -402,12 +407,14 @@ private fun MangaDownloadItemBody(download: DownloadQueueEntry.Manga, modifier: 
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall,
         )
-        LinearProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = MaterialTheme.padding.extraSmall),
-        )
+        val barModifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MaterialTheme.padding.extraSmall)
+        if (progress?.finishing == true) {
+            LinearProgressIndicator(modifier = barModifier)
+        } else {
+            LinearProgressIndicator(progress = { animatedProgress }, modifier = barModifier)
+        }
     }
 }
 
@@ -532,6 +539,7 @@ private class PagesProgress(
     val totalProgress: Int,
 ) {
     val fraction = if (pageCount == 0) 0f else totalProgress / (pageCount * 100f)
+    val finishing = isCountFinished(downloadedPages, pageCount)
 }
 
 /**

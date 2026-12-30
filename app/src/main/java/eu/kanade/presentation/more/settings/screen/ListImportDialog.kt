@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.data.library.isCountFinished
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.listimport.Hit
 import eu.kanade.tachiyomi.data.track.listimport.ImportMessage
@@ -151,7 +152,10 @@ private fun Review(state: ImportState) {
     val running = state.stage == ImportState.Stage.MATCHING || state.stage == ImportState.Stage.ADDING
     val ticked = state.rows.count { it.ticked }
 
-    if (running) {
+    if (running && isCountFinished(state.done, state.total)) {
+        Text(stringResource(TLMR.strings.progress_finishing))
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    } else if (running) {
         Text(
             if (state.stage == ImportState.Stage.ADDING) {
                 stringResource(TLMR.strings.list_import_adding, state.done, state.total)

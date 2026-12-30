@@ -75,7 +75,9 @@ private fun DownloadProgress(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = when (download.status) {
-                    AnimeDownload.State.DOWNLOADING -> if (download.progress.isConverting) {
+                    AnimeDownload.State.DOWNLOADING -> if (download.progress.isFinishing) {
+                        stringResource(TLMR.strings.progress_finishing)
+                    } else if (download.progress.isConverting) {
                         stringResource(TLMR.strings.download_state_converting)
                     } else {
                         stringResource(AYMR.strings.player_download_progress)
@@ -89,7 +91,7 @@ private fun DownloadProgress(
                 color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            if (download.status == AnimeDownload.State.DOWNLOADING) {
+            if (download.status == AnimeDownload.State.DOWNLOADING && !download.progress.isFinishing) {
                 Text(
                     text = "${download.progress.percent}%",
                     style = MaterialTheme.typography.labelLarge,
@@ -107,10 +109,14 @@ private fun DownloadProgress(
             )
         }
         when (download.status) {
-            AnimeDownload.State.DOWNLOADING -> LinearProgressIndicator(
-                progress = { download.progress.percent / 100f },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            AnimeDownload.State.DOWNLOADING -> if (download.progress.isFinishing) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(
+                    progress = { download.progress.percent / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             AnimeDownload.State.QUEUE -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
