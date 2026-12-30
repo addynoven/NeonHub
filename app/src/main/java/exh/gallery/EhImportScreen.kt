@@ -31,6 +31,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.tachiyomi.data.library.isCountFinished
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.ResolvableSource
@@ -227,7 +228,10 @@ fun EhImportScreen() {
                 OutlinedButton(onClick = viewModel::cancel) {
                     Text(stringResource(MR.strings.action_cancel))
                 }
-                if (state.total > 0) {
+                if (isCountFinished(state.results.size, state.total)) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(TLMR.strings.progress_finishing))
+                } else if (state.total > 0) {
                     LinearProgressIndicator(
                         progress = { state.results.size.toFloat() / state.total },
                         modifier = Modifier.fillMaxWidth(),

@@ -86,6 +86,8 @@ internal class DownloadConverter(
             val converted = hardwareDecoding.isNotEmpty() &&
                 encode(hardwareDecoding, DownloadConversionPlan.FAST_ENCODING)
             if (!converted && !encode(emptyList(), emptyList())) return false
+            // FFmpeg's last report can stop short of the end
+            onProgress(1f)
             replaceVideo(tmpDir, video, output, workName, "$filename.$extension")
             return true
         } catch (e: Exception) {

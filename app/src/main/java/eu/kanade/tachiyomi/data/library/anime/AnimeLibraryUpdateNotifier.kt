@@ -21,6 +21,9 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloader
+import eu.kanade.tachiyomi.data.library.LibraryUpdatePhase
+import eu.kanade.tachiyomi.data.library.isCountFinished
+import eu.kanade.tachiyomi.data.library.showPhase
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -101,7 +104,12 @@ class AnimeLibraryUpdateNotifier(
      * @param total the total progress.
      */
     fun showProgressNotification(anime: List<Anime>, current: Int, total: Int) {
+        if (isCountFinished(current, total)) {
+            showPhaseNotification(LibraryUpdatePhase.FINISHING, current, total)
+            return
+        }
         progressNotificationBuilder
+            .setContentText(null)
             .setContentTitle(
                 context.stringResource(
                     MR.strings.notification_updating_progress,
@@ -119,6 +127,14 @@ class AnimeLibraryUpdateNotifier(
             progressNotificationBuilder
                 .setProgress(total, current, false)
                 .build(),
+        )
+    }
+
+    /** The notification once every title is checked. */
+    fun showPhaseNotification(phase: LibraryUpdatePhase, done: Int, total: Int) {
+        context.notify(
+            Notifications.ID_LIBRARY_PROGRESS,
+            progressNotificationBuilder.showPhase(context, phase, done, total).build(),
         )
     }
 

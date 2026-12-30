@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import eu.kanade.tachiyomi.data.library.isCountFinished
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import java.util.regex.Pattern
 
 /**
@@ -97,11 +99,17 @@ class MangaDownloadNotifier(
                 )
             }
 
-            val downloadingProgressText = context.stringResource(
-                MR.strings.chapter_downloading_progress,
-                download.downloadedImages,
-                download.pages!!.size,
-            )
+            // After the last page the chapter is still checked, archived or moved
+            val finishing = isCountFinished(download.downloadedImages, download.pages!!.size)
+            val downloadingProgressText = if (finishing) {
+                context.stringResource(TLMR.strings.progress_finishing)
+            } else {
+                context.stringResource(
+                    MR.strings.chapter_downloading_progress,
+                    download.downloadedImages,
+                    download.pages!!.size,
+                )
+            }
 
             if (preferences.hideNotificationContent.get()) {
                 setContentTitle(downloadingProgressText)
@@ -117,7 +125,11 @@ class MangaDownloadNotifier(
                 setContentText(downloadingProgressText)
             }
 
-            setProgress(download.pages!!.size, download.downloadedImages, false)
+            if (finishing) {
+                setProgress(0, 0, true)
+            } else {
+                setProgress(download.pages!!.size, download.downloadedImages, false)
+            }
             setOngoing(true)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)

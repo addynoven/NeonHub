@@ -719,6 +719,9 @@ class AnimeDownloader(
                 }
             }
             if (!converted) notifier.onWarning(context.stringResource(TLMR.strings.download_conversion_failed))
+            // Moving the files into place is still left
+            download.conversion = null
+            notifier.onProgressChange(download)
         } finally {
             download.conversion = null
         }
@@ -927,6 +930,7 @@ class AnimeDownloader(
 
             video.videoUrl = file.uri.path ?: ""
             download.progress = 100
+            notifier.onProgressChange(download)
             video.status = Video.State.READY
             return null
         } catch (e: Exception) {
@@ -1160,6 +1164,12 @@ class AnimeDownloader(
                     localTmpFile?.delete()
                 }
             }
+        }
+
+        // The transfer is over; checking and saving the file can take long
+        if (relay.failure == null) {
+            download.progress = 100
+            notifier.onProgressChange(download)
         }
 
         relay.failure?.let {

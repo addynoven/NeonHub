@@ -140,7 +140,7 @@ private fun DownloadingIndicator(
         val stroke = Stroke(width = with(LocalDensity.current) { IndicatorStrokeWidth.toPx() }, cap = StrokeCap.Round)
         val downloadProgress = downloadProgressProvider()
         val indeterminate = downloadState == MangaDownload.State.QUEUE ||
-            (downloadState == MangaDownload.State.DOWNLOADING && downloadProgress == 0)
+            (downloadState == MangaDownload.State.DOWNLOADING && (downloadProgress == 0 || downloadProgress >= 100))
         if (indeterminate) {
             CircularWavyProgressIndicator(
                 modifier = IndicatorModifier,

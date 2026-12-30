@@ -127,6 +127,26 @@ class AnimeDownloadProgressTest {
         assertEquals(1, AnimeDownloadQueueSummary.of(listOf(state), downloaderRunning = true).active)
     }
 
+    @Test
+    fun `a transferred episode that is still being saved is finishing, not full`() {
+        fun of(transferred: Boolean, conversion: Float?) = AnimeDownloadItemState.of(
+            status = AnimeDownload.State.DOWNLOADING,
+            failure = null,
+            active = true,
+            estimate = null,
+            conversion = conversion,
+            downloaderRunning = true,
+            nowMs = 0,
+            transferred = transferred,
+        )
+
+        assertEquals(AnimeDownloadItemState.Finishing, of(transferred = true, conversion = null))
+        assertEquals(AnimeDownloadItemState.Finishing, of(transferred = true, conversion = 1f))
+        assertEquals(AnimeDownloadItemState.Converting(0.4f), of(transferred = true, conversion = 0.4f))
+        val summary = AnimeDownloadQueueSummary.of(listOf(AnimeDownloadItemState.Finishing), downloaderRunning = true)
+        assertEquals(1, summary.active)
+    }
+
     companion object {
         private const val MB = 1_000_000L
         private val HOUR_MS = 1.hours.inWholeMilliseconds

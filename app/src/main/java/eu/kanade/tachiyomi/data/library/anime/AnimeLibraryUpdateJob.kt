@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.data.library.LibraryJobProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateError
 import eu.kanade.tachiyomi.data.library.LibraryUpdateErrorLog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateKind
+import eu.kanade.tachiyomi.data.library.LibraryUpdatePhase
 import eu.kanade.tachiyomi.data.library.LibraryUpdateProgress
 import eu.kanade.tachiyomi.data.library.LibraryUpdateSelection
 import eu.kanade.tachiyomi.data.library.MergedSourceRefresher
@@ -40,6 +41,8 @@ import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.library.details.DetailsBackfill
 import eu.kanade.tachiyomi.data.library.details.lacksDetails
 import eu.kanade.tachiyomi.data.library.details.loadDetails
+import eu.kanade.tachiyomi.data.library.isCountFinished
+import eu.kanade.tachiyomi.data.library.runUpdatePhases
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.AppTrackerCompletion
@@ -52,17 +55,12 @@ import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
@@ -474,7 +472,6 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
      */
     @Suppress("MagicNumber", "LongMethod")
     private suspend fun updateEpisodeList() {
-        val semaphore = Semaphore(5)
         val progressCount = AtomicInteger(0)
         val newUpdates = CopyOnWriteArrayList<Pair<Anime, Array<Episode>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Anime, String?>>()
@@ -486,79 +483,108 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val deadLinkSuspects = CopyOnWriteArrayList<LibraryAnime>()
         val fetchWindow = animeFetchInterval.getWindow(ZonedDateTime.now())
 
-        coroutineScope {
-            val updatesBySource = animeToUpdate.groupBy { it.anime.source }
-            val detailsBySource = missingDetails.groupBy { it.source }
-            (updatesBySource.keys + detailsBySource.keys)
-                .sortedByDescending { updatesBySource[it]?.size ?: 0 }
-                .map { sourceId ->
-                    async {
-                        semaphore.withPermit {
-                            updatesBySource[sourceId].orEmpty().forEach { libraryAnime ->
-                                val anime = libraryAnime.anime
-                                ensureActive()
+        runUpdatePhases(
+            checks = animeToUpdate.groupBy { it.anime.source },
+            details = missingDetails.groupBy { it.source },
+            parallelSources = 5,
+            check = check@{ libraryAnime ->
+                val anime = libraryAnime.anime
 
-                                // Don't continue to update if anime is not in library
-                                if (anime.parentId == null && getAnime.await(anime.id)?.favorite != true) {
-                                    return@forEach
-                                }
+                // Don't continue to update if anime is not in library
+                if (anime.parentId == null && getAnime.await(anime.id)?.favorite != true) {
+                    return@check
+                }
 
-                                withUpdateNotification(currentlyUpdatingAnime, progressCount, anime) {
-                                    try {
-                                        val newEpisodes = updateAnime(anime, fetchWindow)
-                                            .sortedByDescending { it.sourceOrder }
-                                        // KMK -->
-                                        mergedSourceRefresher.refreshAnime(anime, download = true, skipFavorites = true)
-                                        // KMK <--
-                                        DeadLinkTracker.instance.recordSuccess(
-                                            DeadLinkTracker.Key(isManga = false, entryId = anime.id),
-                                            anime.source,
-                                        )
+                withUpdateNotification(currentlyUpdatingAnime, progressCount, anime) {
+                    try {
+                        val newEpisodes = updateAnime(anime, fetchWindow)
+                            .sortedByDescending { it.sourceOrder }
+                        // KMK -->
+                        mergedSourceRefresher.refreshAnime(anime, download = true, skipFavorites = true)
+                        // KMK <--
+                        DeadLinkTracker.instance.recordSuccess(
+                            DeadLinkTracker.Key(isManga = false, entryId = anime.id),
+                            anime.source,
+                        )
 
-                                        if (newEpisodes.isNotEmpty()) {
-                                            val episodesToDownload = filterEpisodesForDownload.await(anime, newEpisodes)
+                        if (newEpisodes.isNotEmpty()) {
+                            val episodesToDownload = filterEpisodesForDownload.await(anime, newEpisodes)
 
-                                            if (episodesToDownload.isNotEmpty()) {
-                                                downloadEpisodes(anime, episodesToDownload)
-                                                hasDownloads.set(true)
-                                            }
-
-                                            libraryPreferences.newAnimeUpdatesCount
-                                                .getAndSet { it + newEpisodes.size }
-
-                                            // Convert to the anime that contains new episodes
-                                            newUpdates.add(anime to newEpisodes.toTypedArray())
-                                        }
-                                    } catch (e: Throwable) {
-                                        if (DeadLinkTracker.isNotFound(e, libraryAnime.totalCount > 0)) {
-                                            deadLinkSuspects.add(libraryAnime)
-                                        }
-                                        val errorMessage = when (e) {
-                                            is NoEpisodesException -> context.stringResource(
-                                                AYMR.strings.no_episodes_error,
-                                            )
-
-                                            // failedUpdates will already have the source, don't need to copy it into the message
-                                            is AnimeSourceNotInstalledException -> context.stringResource(
-                                                MR.strings.loader_not_implemented_error,
-                                            )
-
-                                            else -> e.message
-                                        }
-                                        failedUpdates.add(anime to errorMessage)
-                                    }
-                                    checkedIds.add(anime.id)
-                                }
+                            if (episodesToDownload.isNotEmpty()) {
+                                downloadEpisodes(anime, episodesToDownload)
+                                hasDownloads.set(true)
                             }
-                            detailsBySource[sourceId].orEmpty().forEach { loadMissingDetails(it) }
+
+                            libraryPreferences.newAnimeUpdatesCount
+                                .getAndSet { it + newEpisodes.size }
+
+                            // Convert to the anime that contains new episodes
+                            newUpdates.add(anime to newEpisodes.toTypedArray())
                         }
+                    } catch (e: Throwable) {
+                        if (DeadLinkTracker.isNotFound(e, libraryAnime.totalCount > 0)) {
+                            deadLinkSuspects.add(libraryAnime)
+                        }
+                        val errorMessage = when (e) {
+                            is NoEpisodesException -> context.stringResource(
+                                AYMR.strings.no_episodes_error,
+                            )
+
+                            // failedUpdates will already have the source, don't need to copy it into the message
+                            is AnimeSourceNotInstalledException -> context.stringResource(
+                                MR.strings.loader_not_implemented_error,
+                            )
+
+                            else -> e.message
+                        }
+                        failedUpdates.add(anime to errorMessage)
+                    }
+                    checkedIds.add(anime.id)
+                }
+            },
+            loadDetails = { loadMissingDetails(it) },
+            report = { phase, done, total ->
+                showPhase(phase, done, total, newUpdates.size, failedUpdates.size)
+            },
+            onChecked = {
+                if (newUpdates.isNotEmpty()) {
+                    // Entries in a secret category update quietly, their titles and covers would give them away
+                    val secretIds = secretEntryIds()
+                    newUpdates.filterNot { it.first.isSecret(secretIds) }
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { notifier.showUpdateNotifications(it) }
+                    if (hasDownloads.get()) {
+                        downloadManager.startDownloads()
                     }
                 }
-                .awaitAll()
-        }
 
-        notifier.cancelProgressNotification()
-        libraryJobProgress.finishUpdate(LibraryUpdateKind.ANIME)
+                // Neither the error list nor the notification's report may name entries in a secret category
+                val visibleFailures = if (failedUpdates.isEmpty()) {
+                    emptyList()
+                } else {
+                    val secretIds = secretEntryIds()
+                    failedUpdates.filterNot { it.first.isSecret(secretIds) }
+                }
+                recordErrors(checkedIds, visibleFailures)
+
+                if (visibleFailures.isNotEmpty()) {
+                    val errorFile = writeErrorFile(visibleFailures)
+                    notifier.showUpdateErrorNotification(
+                        visibleFailures.size,
+                        errorFile.getUriCompat(context),
+                    )
+                }
+
+                // Scheduled updates skip the same entries every time, so only the ones the user starts tell
+                if (
+                    skippedUpdates.isNotEmpty() &&
+                    !tags.contains(WORK_NAME_AUTO) &&
+                    libraryPreferences.notifySkippedUpdates.get()
+                ) {
+                    showSkippedNotification()
+                }
+            },
+        )
 
         // Silent confirmation refresh once the whole batch is done, so "other entries of this source are ok" is known
         deadLinkSuspects.forEach { suspect ->
@@ -569,43 +595,6 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
             ) {
                 updateAnime(suspect.anime, fetchWindow, fetchDetails = true)
             }
-        }
-
-        if (newUpdates.isNotEmpty()) {
-            // Entries in a secret category update quietly, their titles and covers would give them away
-            val secretIds = secretEntryIds()
-            newUpdates.filterNot { it.first.isSecret(secretIds) }
-                .takeIf { it.isNotEmpty() }
-                ?.let { notifier.showUpdateNotifications(it) }
-            if (hasDownloads.get()) {
-                downloadManager.startDownloads()
-            }
-        }
-
-        // Neither the error list nor the notification's report may name entries in a secret category
-        val visibleFailures = if (failedUpdates.isEmpty()) {
-            emptyList()
-        } else {
-            val secretIds = secretEntryIds()
-            failedUpdates.filterNot { it.first.isSecret(secretIds) }
-        }
-        recordErrors(checkedIds, visibleFailures)
-
-        if (visibleFailures.isNotEmpty()) {
-            val errorFile = writeErrorFile(visibleFailures)
-            notifier.showUpdateErrorNotification(
-                visibleFailures.size,
-                errorFile.getUriCompat(context),
-            )
-        }
-
-        // Scheduled updates skip the same entries every time, so only the ones the user starts tell
-        if (
-            skippedUpdates.isNotEmpty() &&
-            !tags.contains(WORK_NAME_AUTO) &&
-            libraryPreferences.notifySkippedUpdates.get()
-        ) {
-            showSkippedNotification()
         }
     }
 
@@ -695,6 +684,8 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         newUpdates: Collection<*>,
         failedUpdates: Collection<*>,
     ) {
+        // The last check: what comes next is reported as its own phase, the bar never shows 100%
+        if (isCountFinished(completed, animeToUpdate.size)) return
         notifier.showProgressNotification(updatingAnime, completed, animeToUpdate.size)
         libraryJobProgress.reportUpdate(
             LibraryUpdateKind.ANIME,
@@ -706,6 +697,25 @@ class AnimeLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 failed = failedUpdates.size,
                 startedAt = startedAt,
                 reportedAt = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    /** What the update does once every title is checked. */
+    private fun showPhase(phase: LibraryUpdatePhase, done: Int, total: Int, withNewItems: Int, failed: Int) {
+        notifier.showPhaseNotification(phase, done, total)
+        libraryJobProgress.reportUpdate(
+            LibraryUpdateKind.ANIME,
+            LibraryUpdateProgress(
+                completed = done,
+                total = total,
+                updatingTitles = emptyList(),
+                withNewItems = withNewItems,
+                failed = failed,
+                startedAt = startedAt,
+                reportedAt = System.currentTimeMillis(),
+                phase = phase,
+                checkTotal = animeToUpdate.size,
             ),
         )
     }

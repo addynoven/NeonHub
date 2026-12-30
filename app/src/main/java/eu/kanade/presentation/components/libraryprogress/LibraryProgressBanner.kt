@@ -35,6 +35,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.ProgressBannerStyle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
+import java.math.RoundingMode
 import java.text.NumberFormat
 
 val LibraryProgressBannerBackgroundColor: Color
@@ -107,7 +108,8 @@ private fun BannerHeader(
     onCancel: () -> Unit,
 ) {
     val main = state.running.firstOrNull() ?: return
-    val percentFormat = remember { NumberFormat.getPercentInstance() }
+    // Rounded down: 99.6% done must not read as 100%
+    val percentFormat = remember { NumberFormat.getPercentInstance().apply { roundingMode = RoundingMode.DOWN } }
     val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
     val others = state.running.size - 1
     Row(

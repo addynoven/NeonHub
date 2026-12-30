@@ -167,7 +167,10 @@ private fun DownloadingIndicator(
         val trackColor = color.copy(alpha = TRACK_ALPHA)
         val stroke = Stroke(width = with(LocalDensity.current) { IndicatorStrokeWidth.toPx() }, cap = StrokeCap.Round)
         val indeterminate = downloadState == AnimeDownload.State.QUEUE ||
-            (downloadState == AnimeDownload.State.DOWNLOADING && downloadProgress.percent == 0)
+            (
+                downloadState == AnimeDownload.State.DOWNLOADING &&
+                    (downloadProgress.percent == 0 || downloadProgress.isFinishing)
+                )
         if (indeterminate) {
             CircularWavyProgressIndicator(
                 modifier = IndicatorModifier,

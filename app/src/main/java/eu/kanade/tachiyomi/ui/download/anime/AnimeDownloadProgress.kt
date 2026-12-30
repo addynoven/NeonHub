@@ -151,6 +151,9 @@ sealed interface AnimeDownloadItemState {
     /** Downloaded and being converted to the format picked in the settings, [fraction] from 0 to 1. */
     data class Converting(val fraction: Float) : AnimeDownloadItemState
 
+    /** Downloaded (and converted); the file is still being checked, saved or moved. */
+    data object Finishing : AnimeDownloadItemState
+
     /** Stopped while downloading (Stop, no network); it starts again with the queue. */
     data object Unfinished : AnimeDownloadItemState
 
@@ -169,13 +172,22 @@ sealed interface AnimeDownloadItemState {
             conversion: Float? = null,
             downloaderRunning: Boolean,
             nowMs: Long,
+            transferred: Boolean = false,
         ): AnimeDownloadItemState = when (status) {
             AnimeDownload.State.DOWNLOADED -> Finished
 
             AnimeDownload.State.ERROR -> failure?.let(::Failed) ?: Unfinished
 
-            AnimeDownload.State.DOWNLOADING -> conversion?.let(::Converting)
-                ?: Downloading(estimate?.let { TransferEstimator.progress(it, nowMs) })
+            AnimeDownload.State.DOWNLOADING -> when {
+                conversion != null -> if (conversion < 1f) Converting(conversion) else Finishing
+
+                transferred -> Finishing
+
+                else -> {
+                    val progress = estimate?.let { TransferEstimator.progress(it, nowMs) }
+                    if ((progress?.fraction ?: 0f) >= 1f) Finishing else Downloading(progress)
+                }
+            }
 
             AnimeDownload.State.QUEUE, AnimeDownload.State.NOT_DOWNLOADED -> when {
                 active -> Starting
@@ -203,7 +215,11 @@ data class AnimeDownloadQueueSummary(
         fun of(states: Collection<AnimeDownloadItemState>, downloaderRunning: Boolean): AnimeDownloadQueueSummary {
             val downloading = states.filterIsInstance<AnimeDownloadItemState.Downloading>()
             val active = downloading.size +
-                states.count { it == AnimeDownloadItemState.Starting || it is AnimeDownloadItemState.Converting }
+                states.count {
+                    it == AnimeDownloadItemState.Starting ||
+                        it == AnimeDownloadItemState.Finishing ||
+                        it is AnimeDownloadItemState.Converting
+                }
             val speeds = downloading.mapNotNull { it.progress?.bytesPerSecond }
             val timesLeft = downloading.map { it.progress?.timeLeft }
             return AnimeDownloadQueueSummary(
