@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -77,10 +78,10 @@ fun BottomReaderBar(
         }
 
         if (ReaderBottomButton.Share.isIn(enabledButtons) && onClickShare != null) {
-            IconButton(onClick = onClickOrientation) {
+            IconButton(onClick = onClickShare) {
                 Icon(
-                    imageVector = orientation.icon,
-                    contentDescription = stringResource(MR.strings.rotation_type),
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = stringResource(MR.strings.action_share),
                 )
             }
         }
@@ -116,8 +117,8 @@ fun BottomReaderBar(
 
         if (
             !dualPageSplitEnabled &&
-            ReaderBottomButton.PageLayout.isIn(enabledButtons)
-            // && ReadingMode.isPagerType(readingMode.flagValue) Leave it for now
+            ReaderBottomButton.PageLayout.isIn(enabledButtons) &&
+            ReadingMode.isPagerType(readingMode.flagValue)
         ) {
             IconButton(onClick = onClickPageLayout) {
                 Icon(

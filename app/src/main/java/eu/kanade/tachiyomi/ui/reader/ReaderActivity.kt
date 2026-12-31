@@ -661,6 +661,7 @@ class ReaderActivity : BaseActivity() {
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },
+            onSharePage = ::sharePageMenu,
 
             chapterNavigatorType = if (!verticalNavigator) {
                 if (currentViewer is R2LPagerViewer || (currentViewer as? WebGpuViewer)?.isReversed ?: false) {
@@ -1109,6 +1110,16 @@ class ReaderActivity : BaseActivity() {
             val intent = it.toUri().toShareIntent(this, type = "text/plain")
             startActivity(intent)
         }
+    }
+
+    /**
+     * Opens the page menu (the same one as a long tap on a page) for the page being read, so its
+     * Share action shares that page.
+     */
+    private fun sharePageMenu() {
+        val state = viewModel.state.value
+        val page = state.currentChapter?.pages?.getOrNull(state.currentPage - 1) ?: return
+        onPageLongTap(page)
     }
 
     private fun showReadingModeToast(mode: Int) {

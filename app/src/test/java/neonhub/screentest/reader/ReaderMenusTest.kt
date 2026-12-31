@@ -37,6 +37,7 @@ class ReaderMenusTest : ScreenTest() {
                 onOpenInWebView = {},
                 onOpenInBrowser = {},
                 onShare = {},
+                onSharePage = {},
                 chapterNavigatorType = ChapterNavigatorType.HORIZONTAL_LTR,
                 verticalNavigatorHeight = 0.7f,
                 onNextChapter = {},

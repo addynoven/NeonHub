@@ -68,6 +68,7 @@ fun ReaderAppBars(
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
+    onSharePage: (() -> Unit)?,
 
     chapterNavigatorType: ChapterNavigatorType,
     verticalNavigatorHeight: Float,
@@ -288,7 +289,7 @@ fun ReaderAppBars(
                     dualPageSplitEnabled = dualPageSplitEnabled,
                     doublePages = doublePages,
                     onClickWebView = onOpenInWebView,
-                    onClickShare = onShare,
+                    onClickShare = onSharePage,
                     onClickPageLayout = onClickPageLayout,
                     onClickShiftPage = onClickShiftPage,
                 )
